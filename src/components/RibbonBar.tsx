@@ -66,7 +66,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           }`}
         >
           <span className="font-medium">Dashboard</span>
-          <span className="text-[12px]">(ড্যাশবোর্ড)</span>
+          <span className="text-[12px]">(Dashboard)</span>
         </button>
 
         <button
@@ -78,7 +78,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           }`}
         >
           <span className="font-medium">Sales</span>
-          <span className="text-[12px]">(বিক্রয়)</span>
+          <span className="text-[12px]">(Sales)</span>
         </button>
 
         <button
@@ -90,7 +90,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           }`}
         >
           <span className="font-medium">Purchase</span>
-          <span className="text-[12px]">(ক্রয়)</span>
+          <span className="text-[12px]">(Purchases)</span>
         </button>
 
         <button
@@ -102,7 +102,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           }`}
         >
           <span className="font-medium">Expense</span>
-          <span className="text-[12px]">(খরচ)</span>
+          <span className="text-[12px]">(Expenses)</span>
         </button>
 
         <button
@@ -114,7 +114,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           }`}
         >
           <span className="font-medium">Chart of Accounts</span>
-          <span className="text-[12px]">(৩৩টি খাত)</span>
+          <span className="text-[12px]">(33 Heads)</span>
         </button>
 
         <button
@@ -154,7 +154,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <PlusCircle className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform mb-0.5" />
               <span className="font-semibold text-[11px]">New Voucher</span>
-              <span className="text-[9px] text-emerald-600/80">নতুন ভাউচার</span>
+              <span className="text-[9px] text-emerald-600/80">New Voucher</span>
             </button>
           )}
 
@@ -166,7 +166,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <PlusCircle className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform mb-0.5" />
               <span className="font-semibold text-[11px]">New Invoice</span>
-              <span className="text-[9px] text-emerald-600/80">নতুন সেলস</span>
+              <span className="text-[9px] text-emerald-600/80">New Sale</span>
             </button>
           )}
 
@@ -178,7 +178,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <PlusCircle className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform mb-0.5" />
               <span className="font-semibold text-[11px]">New PO</span>
-              <span className="text-[9px] text-emerald-600/80">নতুন ক্রয়</span>
+              <span className="text-[9px] text-emerald-600/80">New Purchase</span>
             </button>
           )}
 
@@ -190,7 +190,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <RefreshCw className="w-5 h-5 text-blue-600 group-hover:scale-110 transition-transform mb-0.5" />
               <span className="font-semibold text-[11px]">Refresh</span>
-              <span className="text-[9px] text-slate-500">রিফ্রেশ</span>
+              <span className="text-[9px] text-slate-500">Refresh</span>
             </button>
           )}
 
@@ -202,7 +202,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <RefreshCw className="w-4 h-4 text-blue-600 mb-0.5" />
               <span className="text-[11px] font-medium">Refresh</span>
-              <span className="text-[9px] text-slate-500">রিফ্রেশ</span>
+              <span className="text-[9px] text-slate-500">Refresh</span>
             </button>
           )}
 
@@ -221,7 +221,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
               <span className="text-[11px] font-medium">
                 {selectedCount > 1 ? `Delete (${selectedCount})` : 'Delete'}
               </span>
-              <span className="text-[9px] text-slate-500">মুছে ফেলুন</span>
+              <span className="text-[9px] text-slate-500">Delete</span>
             </button>
           )}
         </div>
@@ -250,7 +250,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
               <span className="font-semibold text-[11px]">
                 {selectedCount > 1 ? `Print (${selectedCount})` : 'Print'}
               </span>
-              <span className="text-[9px] text-slate-500">প্রিন্ট কপি</span>
+              <span className="text-[9px] text-slate-500">Print Copy</span>
             </button>
 
             {onExportPdf && (
@@ -262,7 +262,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
               >
                 <FileDown className="w-4 h-4 text-rose-600 group-hover:scale-110 transition-transform mb-0.5" />
                 <span className="text-[11px] font-semibold text-rose-800">Export PDF</span>
-                <span className="text-[9px] text-slate-500">পিডিএফ কপি</span>
+                <span className="text-[9px] text-slate-500">PDF Copy</span>
               </button>
             )}
 
@@ -274,7 +274,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform mb-0.5" />
               <span className="text-[11px] font-medium">Export CSV</span>
-              <span className="text-[9px] text-slate-500">এক্সেল এক্সপোর্ট</span>
+              <span className="text-[9px] text-slate-500">Export Excel</span>
             </button>
           </div>
         )}
@@ -288,7 +288,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           >
             <HardDriveDownload className="w-5 h-5 text-amber-700 group-hover:scale-110 transition-transform mb-0.5" />
             <span className="font-semibold text-[11px]">SQL Backup</span>
-            <span className="text-[9px] text-amber-700/80">অটো ব্যাকআপ</span>
+            <span className="text-[9px] text-amber-700/80">Auto Backup</span>
           </button>
 
           <button
@@ -298,7 +298,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           >
             <Database className="w-4 h-4 text-indigo-600 mb-0.5" />
             <span className="text-[11px] font-medium">Switch DB</span>
-            <span className="text-[9px] text-slate-500">ডাটাবেস পরিবর্তন</span>
+            <span className="text-[9px] text-slate-500">Switch DB</span>
           </button>
 
           {onOpenProgramSettings && (
@@ -309,7 +309,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <Sliders className="w-4 h-4 text-amber-600 mb-0.5" />
               <span className="text-[11px] font-medium">Settings</span>
-              <span className="text-[9px] text-slate-500">প্রোগ্রাম সেটিংস</span>
+              <span className="text-[9px] text-slate-500">Settings</span>
             </button>
           )}
 
@@ -321,7 +321,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
             >
               <FileCode2 className="w-4 h-4 text-blue-600 mb-0.5" />
               <span className="text-[11px] font-medium">Model</span>
-              <span className="text-[9px] text-slate-500">মডেল এডিটর</span>
+              <span className="text-[9px] text-slate-500">Model Editor</span>
             </button>
           )}
         </div>
@@ -336,7 +336,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           >
             <BookOpen className="w-4 h-4 text-purple-600 mb-0.5" />
             <span className="text-[11px]">33 Heads</span>
-            <span className="text-[9px] text-slate-500">৩৩টি খাত</span>
+            <span className="text-[9px] text-slate-500">33 Heads</span>
           </button>
 
           <button
@@ -347,7 +347,7 @@ export const RibbonBar: React.FC<RibbonBarProps> = ({
           >
             <BarChart3 className="w-4 h-4 text-cyan-700 mb-0.5" />
             <span className="text-[11px]">Reports</span>
-            <span className="text-[9px] text-slate-500">রিপোর্ট</span>
+            <span className="text-[9px] text-slate-500">Reports</span>
           </button>
         </div>
       </div>

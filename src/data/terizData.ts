@@ -1,12 +1,12 @@
 export interface StockItem {
   id: string;
-  name: string; // মালের নাম
-  inQty: number; // আমদানী
-  outQty: number; // বিক্রয়
-  currentStock: number; // বর্তমান মজুদ
-  inValue: number; // আমদানী মূল্য
-  outValue: number; // বিক্রয় মূল্য
-  stockValue: number; // মজুদ মূল্য
+  name: string; // Item name
+  inQty: number; // Purchased qty
+  outQty: number; // Sold qty
+  currentStock: number; // Current stock
+  inValue: number; // Purchase value
+  outValue: number; // Sales value
+  stockValue: number; // Stock value
   unit?: string;
 }
 
@@ -17,9 +17,9 @@ export interface CashBookEntry {
   description: string;
   subHead: string;
   receiptNo: string;
-  deposit: number; // জমা
-  expense: number; // খরচ
-  balance: number; // ব্যালান্স
+  deposit: number; // Deposit / Income
+  expense: number; // Expense
+  balance: number; // Balance
 }
 
 export interface JournalBookEntry {
@@ -113,16 +113,16 @@ export const TERIZ_LEDGER_ENTRIES: LedgerEntry[] = [];
 export const TERIZ_SALES_REGISTER: SalesRegisterItem[] = [];
 
 export const TERIZ_REGIONS = [
-  'মেঘনা:অঞ্চল-২৮',
-  'শেখেরচর:অঞ্চল-০৩',
-  'কেন্দুয়া:অঞ্চল-২৪',
-  'কোম্পানীগঞ্জ:অঞ্চল-০৯',
-  'সৈয়দপুর:অঞ্চল-০৭',
-  'নওগাঁ:অঞ্চল-৩৫',
-  'নওয়াপাড়া:অঞ্চল-১৯',
-  'নরসিংদী:অঞ্চল-১০',
-  'নারায়ণগঞ্জ:অঞ্চল-৪১',
-  'খুলনা:অঞ্চল-১৫',
-  'বগুড়া:অঞ্চল-০২',
-  'চট্টগ্রাম:অঞ্চল-২২',
+  'Meghna: Zone-28',
+  'Shekherchar: Zone-03',
+  'Kendua: Zone-24',
+  'Companiganj: Zone-09',
+  'Saidpur: Zone-07',
+  'Naogaon: Zone-35',
+  'Noapara: Zone-19',
+  'Narsingdi: Zone-10',
+  'Narayanganj: Zone-41',
+  'Khulna: Zone-15',
+  'Bogura: Zone-02',
+  'Chattogram: Zone-22',
 ];

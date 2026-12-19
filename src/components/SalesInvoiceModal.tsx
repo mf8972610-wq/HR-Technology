@@ -109,7 +109,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
         <div className="bg-slate-800 px-4 py-3 flex items-center justify-between text-white">
           <div>
             <h2 className="text-sm font-bold tracking-wide flex items-center gap-2">
-              <span>Create New Invoice (নতুন সেলস)</span>
+              <span>Create New Invoice</span>
             </h2>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition-colors">
@@ -146,7 +146,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
             {/* Row 2: Customer Info */}
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Name (কাস্টমারের নাম) *</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Name *</label>
                 <input
                   type="text"
                   value={formData.customerName || ''}
@@ -159,7 +159,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
                 )}
               </div>
               <div className="col-span-1">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Address (ঠিকানা)</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Address</label>
                 <input
                   type="text"
                   value={formData.customerAddress || ''}
@@ -169,7 +169,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
                 />
               </div>
               <div className="col-span-1">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Phone (ফোন নম্বর)</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Customer Phone</label>
                 <input
                   type="text"
                   value={formData.customerPhone || ''}
@@ -182,7 +182,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
 
             {/* Items Table */}
             <div className="mt-4">
-               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Items Details (মালের বিবরণ) *</label>
+               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Items Details *</label>
                {errors.items && (
                   <span className="text-[10px] text-rose-600 mb-2 block">{errors.items}</span>
                 )}
@@ -191,9 +191,9 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
                    <thead className="bg-slate-200 text-slate-700 border-b border-slate-300">
                      <tr>
                        <th className="p-2 font-medium">Item Description</th>
-                       <th className="p-2 font-medium w-24 text-center">Qty (পিস)</th>
-                       <th className="p-2 font-medium w-32 text-right">Unit Price (দর)</th>
-                       <th className="p-2 font-medium w-32 text-right">Total (মোট)</th>
+                       <th className="p-2 font-medium w-24 text-center">Qty</th>
+                       <th className="p-2 font-medium w-32 text-right">Unit Price</th>
+                       <th className="p-2 font-medium w-32 text-right">Total</th>
                        <th className="p-2 font-medium w-12 text-center"></th>
                      </tr>
                    </thead>
@@ -270,8 +270,8 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
                    className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 focus:bg-white focus:outline-none focus:border-blue-500"
                 >
-                  <option value="Paid">Paid (পরিশোধিত)</option>
-                  <option value="Unpaid">Unpaid (বাকি)</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Unpaid">Unpaid</option>
                   <option value="Draft">Draft</option>
                 </select>
               </div>
@@ -295,7 +295,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
             className="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5 shadow-sm text-sm"
           >
             <Save className="w-4 h-4" />
-            <span>Save Invoice (সংরক্ষণ)</span>
+            <span>Save Invoice</span>
           </button>
         </div>
       </div>

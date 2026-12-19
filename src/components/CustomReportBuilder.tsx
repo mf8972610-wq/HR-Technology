@@ -510,7 +510,7 @@ export const CustomReportBuilder: React.FC<CustomReportBuilderProps> = ({
               </div>
               <div>
                 <span>Status: </span>
-                <strong className="text-emerald-700">সক্রিয় (Active)</strong>
+                <strong className="text-emerald-700">Active</strong>
               </div>
             </div>
           </div>

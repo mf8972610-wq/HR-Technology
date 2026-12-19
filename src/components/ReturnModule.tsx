@@ -50,13 +50,13 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
   const [formPartyPhone, setFormPartyPhone] = useState('');
   const [formPartyAddress, setFormPartyAddress] = useState('');
   const [formRefInvoice, setFormRefInvoice] = useState('');
-  const [formReason, setFormReason] = useState('পরিমাপে ভুল (Wrong Dimension)');
+  const [formReason, setFormReason] = useState('Wrong Dimension');
   const [formCondition, setFormCondition] = useState<'Resellable' | 'Damaged/Scrapped'>('Resellable');
   const [formPaymentMode, setFormPaymentMode] = useState<'Cash Refund' | 'Adjusted to Due' | 'Credit Note'>('Cash Refund');
   const [formDeduction, setFormDeduction] = useState<number>(0);
   const [formRemarks, setFormRemarks] = useState('');
   const [formItems, setFormItems] = useState<Array<{ description: string; quantity: number; unit: string; unitPrice: number; amount: number; reason?: string }>>([
-    { description: 'থাই অ্যালুমিনিয়াম স্লাইডিং উইন্ডো ফ্রেম', quantity: 1, unit: 'Pcs', unitPrice: 4500, amount: 4500, reason: 'পরিমাপ ভুল' }
+    { description: '', quantity: 1, unit: 'Pcs', unitPrice: 0, amount: 0, reason: '' }
   ]);
 
   // Save returns to localStorage
@@ -164,7 +164,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
     setFormRemarks('');
     setFormDeduction(0);
     setFormItems([
-      { description: 'থাই অ্যালুমিনিয়াম স্লাইডিং উইন্ডো ফ্রেম', quantity: 1, unit: 'Pcs', unitPrice: 4500, amount: 4500, reason: 'পরিমাপ ভুল' }
+      { description: '', quantity: 1, unit: 'Pcs', unitPrice: 0, amount: 0, reason: '' }
     ]);
   };
 
@@ -188,7 +188,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               </span>
             </h2>
             <p className="text-xs text-slate-400">
-              মালামাল বিক্রয় ফেরত (Sales Return), ক্রয় ফেরত (Purchase Return) ও ক্রেডিট নোট রেজিস্টার
+              Sales Returns, Purchase Returns &amp; Credit Note Register
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
             className="flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg shadow-md transition-all active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ নতুন ফেরত এন্ট্রি (New Return)</span>
+            <span>New Return</span>
           </button>
         </div>
       </div>
@@ -210,52 +210,52 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
         {/* Total Returns */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            মোট রিটার্ন সংখ্যা (Total Returns)
+            Total Returns
           </span>
           <div className="text-xl font-black font-mono text-white mt-1">
-            {metrics.totalCount} টি
+            {metrics.totalCount}
           </div>
           <span className="text-[10px] text-slate-400 mt-0.5 block">
-            বিক্রয়: {metrics.salesReturnCount} | ক্রয়: {metrics.purchaseReturnCount}
+            Sales: {metrics.salesReturnCount} | Purchase: {metrics.purchaseReturnCount}
           </span>
         </div>
 
         {/* Sales Return Value */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider block">
-            বিক্রয় ফেরত মূল্য (Sales Return Value)
+            Sales Return Value
           </span>
           <div className="text-xl font-black font-mono text-rose-400 mt-1">
             ৳ {formatTaka(metrics.totalSalesReturnValue)}
           </div>
           <span className="text-[10px] text-slate-400 mt-0.5 block">
-            গ্রাহক থেকে ফেরত মালের মূল্য
+            Value of goods returned by customers
           </span>
         </div>
 
         {/* Purchase Return Value */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block">
-            ক্রয় ফেরত মূল্য (Purchase Return Value)
+            Purchase Return Value
           </span>
           <div className="text-xl font-black font-mono text-amber-400 mt-1">
             ৳ {formatTaka(metrics.totalPurchaseReturnValue)}
           </div>
           <span className="text-[10px] text-slate-400 mt-0.5 block">
-            সাপ্লায়ারকে ফেরত দেওয়া মালের দাবি
+            Claim value of goods returned to suppliers
           </span>
         </div>
 
         {/* Damage / Restocking Deduction */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">
-            কর্তন ও সার্ভিস ফি (Deduction Fee)
+            Deduction Fee
           </span>
           <div className="text-xl font-black font-mono text-emerald-400 mt-1">
             ৳ {formatTaka(metrics.totalDeductions)}
           </div>
           <span className="text-[10px] text-slate-400 mt-0.5 block">
-            ক্ষতিপূরণ ও রিস্টকিং কর্তন
+            Damage &amp; restocking deductions
           </span>
         </div>
       </div>
@@ -286,7 +286,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              {t === 'All' ? 'সকল রিটার্ন' : t === 'Sales Return' ? 'বিক্রয় ফেরত (Sales)' : 'ক্রয় ফেরত (Purchase)'}
+              {t === 'All' ? 'All Returns' : t === 'Sales Return' ? 'Sales Return' : 'Purchase Return'}
             </button>
           ))}
         </div>
@@ -315,7 +315,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               {filteredReturns.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="px-4 py-8 text-center text-slate-500 italic">
-                    কোনো রিটার্ন বা ফেরত রেকর্ড পাওয়া যায়নি।
+                    No return records found.
                   </td>
                 </tr>
               ) : (
@@ -341,12 +341,12 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                         {ret.type === 'Sales Return' ? (
                           <>
                             <ArrowDownLeft className="w-3 h-3 text-rose-400" />
-                            <span>বিক্রয় ফেরত</span>
+                            <span>Sales Return</span>
                           </>
                         ) : (
                           <>
                             <ArrowUpRight className="w-3 h-3 text-amber-400" />
-                            <span>ক্রয় ফেরত</span>
+                            <span>Purchase Return</span>
                           </>
                         )}
                       </span>
@@ -396,7 +396,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                           ? 'bg-emerald-950/70 text-emerald-300'
                           : 'bg-rose-950/70 text-rose-300'
                       }`}>
-                        {ret.condition === 'Resellable' ? 'পুনর্বিক্রয়যোগ্য' : 'স্ক্র্যাপ / ড্যামেজ'}
+                        {ret.condition === 'Resellable' ? 'Resellable' : 'Damaged / Scrap'}
                       </span>
                     </td>
 
@@ -436,7 +436,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                 <div className="w-8 h-8 rounded-lg bg-rose-600/20 text-rose-400 flex items-center justify-center">
                   <RotateCcw className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-lg text-white">নতুন রিটার্ন ও ক্রেডিট এন্ট্রি (New Return Voucher)</h3>
+                <h3 className="font-bold text-lg text-white">New Return Voucher</h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -459,7 +459,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                   }`}
                 >
                   <ArrowDownLeft className="w-4 h-4" />
-                  <span>বিক্রয় ফেরত (Sales Return - Customer)</span>
+                  <span>Sales Return (Customer)</span>
                 </button>
 
                 <button
@@ -472,7 +472,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                   }`}
                 >
                   <ArrowUpRight className="w-4 h-4" />
-                  <span>ক্রয় ফেরত (Purchase Return - Supplier)</span>
+                  <span>Purchase Return (Supplier)</span>
                 </button>
               </div>
 
@@ -480,20 +480,20 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-slate-300 font-semibold block">
-                    {formType === 'Sales Return' ? 'কাস্টমারের নাম (Customer Name):' : 'সাপ্লায়ারের নাম (Vendor Name):'}
+                    {formType === 'Sales Return' ? 'Customer Name:' : 'Vendor / Supplier Name:'}
                   </label>
                   <input
                     type="text"
                     required
                     value={formPartyName}
                     onChange={(e) => setFormPartyName(e.target.value)}
-                    placeholder="যেমন: করিম কনস্ট্রাকশন"
+                    placeholder="Enter party name..."
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-rose-500 focus:outline-hidden"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold block">মোবাইল নম্বর (Phone):</label>
+                  <label className="text-slate-300 font-semibold block">Phone Number:</label>
                   <input
                     type="text"
                     value={formPartyPhone}
@@ -504,7 +504,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold block">আসল ইনভয়েস/বিল নং (Ref No):</label>
+                  <label className="text-slate-300 font-semibold block">Ref Invoice / Bill No:</label>
                   <input
                     type="text"
                     value={formRefInvoice}
@@ -519,7 +519,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               <div className="space-y-2 border border-slate-700/80 rounded-xl p-3 bg-slate-800/40">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-amber-300 uppercase tracking-wide text-[11px]">
-                    ফেরত মালের বিবরণ (Returned Items)
+                    Returned Items
                   </span>
                   <button
                     type="button"
@@ -527,7 +527,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                     className="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded font-semibold text-[10px] flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>+ আইটেম যোগ করুন</span>
+                    <span>Add Item</span>
                   </button>
                 </div>
 
@@ -536,7 +536,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                     <input
                       type="text"
                       required
-                      placeholder="মালের নাম ও স্পেসিফিকেশন..."
+                      placeholder="Item name & specification..."
                       value={item.description}
                       onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
                       className="col-span-5 bg-slate-800 border border-slate-700 rounded px-2.5 py-1 text-white text-xs focus:border-rose-500 focus:outline-hidden"
@@ -545,7 +545,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                       type="number"
                       required
                       min="1"
-                      placeholder="পরিমাণ"
+                      placeholder="Qty"
                       value={item.quantity}
                       onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
                       className="col-span-2 bg-slate-800 border border-slate-700 rounded px-2.5 py-1 text-white text-xs font-mono text-center focus:border-rose-500 focus:outline-hidden"
@@ -554,7 +554,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                       type="number"
                       required
                       min="0"
-                      placeholder="দর (৳)"
+                      placeholder="Rate (৳)"
                       value={item.unitPrice}
                       onChange={(e) => handleItemChange(idx, 'unitPrice', Number(e.target.value))}
                       className="col-span-2 bg-slate-800 border border-slate-700 rounded px-2.5 py-1 text-white text-xs font-mono text-right focus:border-rose-500 focus:outline-hidden"
@@ -579,42 +579,42 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               {/* Settlement and Conditions */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold block">ফেরত নেওয়ার কারণ (Reason):</label>
+                  <label className="text-slate-300 font-semibold block">Return Reason:</label>
                   <select
                     value={formReason}
                     onChange={(e) => setFormReason(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-rose-500 focus:outline-hidden"
                   >
-                    <option value="পরিমাপে ভুল (Wrong Dimension)">পরিমাপে ভুল (Wrong Dimension)</option>
-                    <option value="ফাটল ও স্ক্র্যাচ (Scratch/Breakage)">ফাটল ও স্ক্র্যাচ (Scratch/Breakage)</option>
-                    <option value="রঙের অমিল (Color Mismatch)">রঙের অমিল (Color Mismatch)</option>
-                    <option value="অতিরিক্ত সরবরাহ (Excess Order)">অতিরিক্ত সরবরাহ (Excess Order)</option>
-                    <option value="গ্রাহক অর্ডার বাতিল (Cancellation)">গ্রাহক অর্ডার বাতিল (Cancellation)</option>
+                    <option value="Wrong Dimension">Wrong Dimension</option>
+                    <option value="Scratch/Breakage">Scratch / Breakage</option>
+                    <option value="Color Mismatch">Color Mismatch</option>
+                    <option value="Excess Order">Excess Order</option>
+                    <option value="Cancellation">Order Cancellation</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold block">মালের বর্তমান অবস্থা (Condition):</label>
+                  <label className="text-slate-300 font-semibold block">Item Condition:</label>
                   <select
                     value={formCondition}
                     onChange={(e) => setFormCondition(e.target.value as any)}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-rose-500 focus:outline-hidden"
                   >
-                    <option value="Resellable">পুনর্বিক্রয়যোগ্য (Good / Stock Back)</option>
-                    <option value="Damaged/Scrapped">নষ্ট / স্ক্র্যাপ (Scrapped/Loss)</option>
+                    <option value="Resellable">Resellable (Back to Stock)</option>
+                    <option value="Damaged/Scrapped">Damaged / Scrapped</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold block">টাকা সমন্বয় পদ্ধতি (Settlement):</label>
+                  <label className="text-slate-300 font-semibold block">Settlement Method:</label>
                   <select
                     value={formPaymentMode}
                     onChange={(e) => setFormPaymentMode(e.target.value as any)}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-rose-500 focus:outline-hidden"
                   >
-                    <option value="Cash Refund">নগদ ফেরত (Cash Refund)</option>
-                    <option value="Adjusted to Due">বাকি হিসাবে সমন্বয় (Adjusted to Due)</option>
-                    <option value="Credit Note">ক্রেডিট নোট ভাউচার (Credit Voucher)</option>
+                    <option value="Cash Refund">Cash Refund</option>
+                    <option value="Adjusted to Due">Adjusted to Due</option>
+                    <option value="Credit Note">Credit Note Voucher</option>
                   </select>
                 </div>
               </div>
@@ -622,11 +622,11 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
               {/* Calculations Box */}
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
                 <div className="flex justify-between items-center text-slate-300">
-                  <span>মোট মালের মূল্য (Subtotal):</span>
+                  <span>Subtotal:</span>
                   <span className="font-mono font-bold">৳ {formatTaka(formSubtotal)}</span>
                 </div>
                 <div className="flex justify-between items-center text-rose-400">
-                  <span>কর্তন / রিস্টকিং ফি (Deduction Fee):</span>
+                  <span>Deduction / Restocking Fee:</span>
                   <input
                     type="number"
                     min="0"
@@ -636,19 +636,19 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                   />
                 </div>
                 <div className="flex justify-between items-center text-emerald-400 font-bold border-t border-slate-800 pt-1 text-sm">
-                  <span>নিট ফেরতযোগ্য টাকা (Net Refund Amount):</span>
+                  <span>Net Refund Amount:</span>
                   <span className="font-mono text-base">৳ {formatTaka(formNetRefund)}</span>
                 </div>
               </div>
 
               {/* Remarks */}
               <div className="space-y-1">
-                <label className="text-slate-300 font-semibold block">মন্তব্য (Remarks / Notes):</label>
+                <label className="text-slate-300 font-semibold block">Remarks / Notes:</label>
                 <textarea
                   rows={2}
                   value={formRemarks}
                   onChange={(e) => setFormRemarks(e.target.value)}
-                  placeholder="রিটার্ন সংক্রান্ত কোনো বিশেষ নোট..."
+                  placeholder="Any special notes regarding this return..."
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white focus:border-rose-500 focus:outline-hidden"
                 />
               </div>
@@ -660,13 +660,13 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors cursor-pointer"
                 >
-                  বাতিল (Cancel)
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg shadow-md transition-colors cursor-pointer"
                 >
-                  সংরক্ষণ করুন (Save Return)
+                  Save Return
                 </button>
               </div>
             </form>
@@ -708,7 +708,7 @@ export const ReturnModule: React.FC<ReturnModuleProps> = ({ companyProfile }) =>
                 <h3 className="text-xs font-bold text-slate-700">{companyProfile.bengaliName}</h3>
                 <p className="text-[10px] text-slate-500">{companyProfile.address} | Phone: {companyProfile.phone}</p>
                 <div className="mt-2 inline-block bg-rose-800 text-white px-3 py-0.5 rounded text-[10px] font-bold">
-                  {activePrintRecord.type === 'Sales Return' ? 'বিক্রয় ফেরত ও ক্রেডিট নোট (SALES RETURN)' : 'ক্রয় ফেরত ভাউচার (PURCHASE RETURN)'}
+                  {activePrintRecord.type === 'Sales Return' ? 'SALES RETURN & CREDIT NOTE' : 'PURCHASE RETURN VOUCHER'}
                 </div>
               </div>
 

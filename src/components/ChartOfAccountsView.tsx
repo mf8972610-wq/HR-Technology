@@ -217,7 +217,7 @@ export const ChartOfAccountsView: React.FC<ChartOfAccountsViewProps> = ({
           <thead className="sticky top-0 bg-gradient-to-b from-slate-100 to-slate-200 border-b border-slate-300 text-slate-700 font-semibold text-[11px] select-none shadow-2xs z-10">
             <tr>
               <th className="p-2 border-r border-slate-300 w-16 text-center">Code</th>
-              <th className="p-2 border-r border-slate-300">Account Head Name (খাতের নাম)</th>
+              <th className="p-2 border-r border-slate-300">Account Head Name</th>
               <th className="p-2 border-r border-slate-300 w-36">Category Group</th>
               <th className="p-2 border-r border-slate-300 text-right w-28">Monthly Budget</th>
               <th className="p-2 border-r border-slate-300 text-right w-28">Actual Spent (৳)</th>
@@ -314,7 +314,7 @@ export const ChartOfAccountsView: React.FC<ChartOfAccountsViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded border border-slate-300">
-          <span className="text-slate-600 text-[10px] uppercase">মোট ব্যয় (Total Spent):</span>
+          <span className="text-slate-600 text-[10px] uppercase">Total Spent:</span>
           <span className="font-mono font-bold text-emerald-700 text-sm">
             ৳ {totalActualSpent.toLocaleString('en-US')}
           </span>

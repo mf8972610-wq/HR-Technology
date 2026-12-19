@@ -259,7 +259,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-amber-400" />
             <span className="font-semibold text-sm">
-              {editingVoucher ? 'Edit Debit Voucher' : 'New Debit / Expense Voucher (ডেবিট ভাউচার)'}
+              {editingVoucher ? 'Edit Debit Voucher' : 'New Debit / Expense Voucher'}
             </span>
           </div>
           <button
@@ -438,7 +438,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-[11px] font-semibold text-slate-700">
-                Expense Account Head (খরচের খাত - ৩৩টি তালিকা থেকে) *
+                Expense Account Head *
               </label>
               <span className="text-[10px] text-blue-600 font-medium">
                 Category: {formData.category}
@@ -461,7 +461,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Paid To (প্রাপকের নাম / প্রতিষ্ঠান) *
+                Paid To (Payee / Company) *
               </label>
               <input
                 type="text"
@@ -477,7 +477,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Payment Mode (পরিশোধের মাধ্যম) *
+                Payment Mode *
               </label>
               <select
                 value={formData.paymentMode || 'Cash'}
@@ -486,9 +486,9 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
                 }
                 className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-medium focus:bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="Cash">Cash (নগদ টাকা)</option>
-                <option value="Bank Transfer">Bank Transfer (ব্যাংক ট্রান্সফার)</option>
-                <option value="Cheque">Cheque (ব্যাংক চেক)</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
                 <option value="bKash/MFS">bKash / Nagad / MFS</option>
               </select>
             </div>
@@ -498,7 +498,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Amount (টাকা ৳) *
+                Amount (৳) *
               </label>
               <div className="relative">
                 <span className="absolute left-2.5 top-1.5 text-slate-400 font-bold">৳</span>
@@ -519,7 +519,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Ref / Invoice / Slip No (ঐচ্ছিক)
+                Ref / Invoice / Slip No (Optional)
               </label>
               <input
                 type="text"
@@ -534,7 +534,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
           {/* Row 5: Remarks / Description */}
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Remarks / Description (বিবরণ ও উদ্দেশ্য)
+              Remarks / Description
             </label>
             <textarea
               rows={2}
@@ -550,7 +550,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 font-semibold text-[11px] text-slate-700">
                 <Camera className="w-3.5 h-3.5 text-blue-600" />
-                <span>Physical Receipt / Cash Memo Photo (রসিদ / মেমোর ছবি)</span>
+                <span>Physical Receipt / Cash Memo Photo</span>
               </div>
               {formData.receiptImage ? (
                 <span className="text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded font-medium flex items-center gap-1 shadow-2xs">
@@ -631,7 +631,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
                   title="Capture a photo of physical receipt using device camera"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Camera (ক্যামেরা)</span>
+                  <span>Camera</span>
                 </button>
 
                 <button
@@ -734,7 +734,7 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
                 className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Save className="w-4 h-4" />
-                <span>{editingVoucher ? 'Update Voucher' : 'Save & Post (সংরক্ষণ)'}</span>
+                <span>{editingVoucher ? 'Update Voucher' : 'Save & Post'}</span>
               </button>
             </div>
           </div>

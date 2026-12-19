@@ -49,8 +49,8 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
       setMasterInvoices(res.invoices);
       setStatusBanner(
         res.connected
-          ? `সার্ভার সিঙ্ক সম্পন্ন হয়েছে (${res.invoices.length} টি স্থায়ী ইনভয়েস)।`
-          : "অফলাইন / লোকাল সার্ভার আর্কাইভ সক্রিয় রয়েছে।"
+          ? `Server sync completed (${res.invoices.length} archived invoices).`
+          : "Offline / local server archive is active."
       );
       setTimeout(() => setStatusBanner(null), 4000);
     } finally {
@@ -84,7 +84,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
 
     const validPins = new Set([String(adminPin || "12345"), "12345"]);
     if (!validPins.has(pinInput.trim())) {
-      setPinError("ভুল অ্যাডমিন পিন! (ডিফল্ট পিন: 12345)");
+      setPinError("Invalid Admin PIN! (Default PIN: 12345)");
       return;
     }
 
@@ -96,8 +96,8 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
       onMasterDataChanged?.();
       setStatusBanner(
         result.serverDeleted
-          ? `মেমো #${pendingDeleteInvoice.invoiceNo} সফটওয়্যারের সার্ভার ও মূল ইনভয়েস লিস্ট থেকে স্থায়ীভাবে ডিলিট করা হয়েছে।`
-          : `মেমো #${pendingDeleteInvoice.invoiceNo} মূল ইনভয়েস লিস্ট ও আর্কাইভ থেকে স্থায়ীভাবে ডিলিট করা হয়েছে।`
+          ? `Memo #${pendingDeleteInvoice.invoiceNo} was permanently deleted from the server and master invoice list.`
+          : `Memo #${pendingDeleteInvoice.invoiceNo} was permanently deleted from the master invoice list and archive.`
       );
       setTimeout(() => setStatusBanner(null), 5000);
       setPendingDeleteInvoice(null);
@@ -113,10 +113,10 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
         <div>
           <h4 className="font-bold text-base text-white flex items-center gap-2">
             <Server size={18} className="text-rose-400" />
-            <span>সার্ভার ও মূল অংশ — স্থায়ী ইনভয়েস আর্কাইভ কন্ট্রোল</span>
+            <span>Server &amp; Master — Permanent Invoice Archive Control</span>
           </h4>
           <p className="text-xs text-slate-400 mt-1">
-            New Invoice থেকে কোনো ইনভয়েস ডিলিট করলেও তা Invoice List-এ থেকে যায়। শুধুমাত্র এই সার্ভার / মূল অংশ থেকেই অ্যাডমিন পিনের মাধ্যমে Invoice List ও সার্ভার থেকে স্থায়ীভাবে ডিলিট করা যাবে।
+            Even if an invoice is removed from New Invoice, it remains in the Invoice List. Only this Server / Master panel can permanently delete an invoice from both the server and master list using the Admin PIN.
           </p>
         </div>
 
@@ -129,7 +129,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
             }`}
           >
             <Cloud size={13} />
-            <span>{serverConnected ? "সার্ভার সংযুক্ত" : "লোকাল + সার্ভার আর্কাইভ"}</span>
+            <span>{serverConnected ? "Server Connected" : "Local + Server Archive"}</span>
           </span>
 
           <button
@@ -139,7 +139,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
             className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs border border-slate-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />
-            <span>{syncing ? "সিঙ্ক হচ্ছে..." : "সার্ভার সিঙ্ক"}</span>
+            <span>{syncing ? "Syncing..." : "Sync Server"}</span>
           </button>
         </div>
       </div>
@@ -164,7 +164,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-slate-300 font-semibold flex items-center gap-2">
           <FileSpreadsheet size={15} className="text-amber-400" />
-          <span>সার্ভার আর্কাইভে সংরক্ষিত মোট ইনভয়েস: {masterInvoices.length} টি</span>
+          <span>Total Invoices in Server Archive: {masterInvoices.length}</span>
         </div>
 
         <div className="relative">
@@ -173,7 +173,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="মেমো নং, গ্রাহক বা তারিখ খুঁজুন..."
+            placeholder="Search memo no, customer, or date..."
             className="pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-rose-400 w-64"
           />
         </div>
@@ -184,19 +184,19 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-900 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800 sticky top-0">
             <tr>
-              <th className="p-3">মেমো / ইনভয়েস নং</th>
-              <th className="p-3">তারিখ</th>
-              <th className="p-3">গ্রাহক</th>
-              <th className="p-3 text-right">মোট বিল</th>
-              <th className="p-3 text-center">সার্ভার স্ট্যাটাস</th>
-              <th className="p-3 text-center">সার্ভার অ্যাকশন</th>
+              <th className="p-3">Memo / Invoice No</th>
+              <th className="p-3">Date</th>
+              <th className="p-3">Customer</th>
+              <th className="p-3 text-right">Total Bill</th>
+              <th className="p-3 text-center">Server Status</th>
+              <th className="p-3 text-center">Server Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70 text-slate-200">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-slate-500">
-                  সার্ভার আর্কাইভে কোনো ইনভয়েস পাওয়া যায়নি।
+                  No invoices found in the server archive.
                 </td>
               </tr>
             ) : (
@@ -221,7 +221,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                           : "bg-slate-800 text-slate-300"
                       }`}
                     >
-                      {inv.syncedToServer ? "সার্ভার সিঙ্কড" : "লোকাল মাস্টার"}
+                      {inv.syncedToServer ? "Server Synced" : "Local Master"}
                     </span>
                   </td>
                   <td className="p-3 text-center">
@@ -235,7 +235,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                       className="px-2.5 py-1 bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer"
                     >
                       <Trash2 size={12} />
-                      <span>সার্ভার থেকে ডিলিট</span>
+                      <span>Delete from Server</span>
                     </button>
                   </td>
                 </tr>
@@ -257,10 +257,10 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                 <ShieldAlert size={22} />
                 <div>
                   <h4 className="text-sm font-black text-white">
-                    সার্ভার ও মূল অংশ থেকে স্থায়ী ডিলিট
+                    Permanent Delete from Server &amp; Master
                   </h4>
                   <p className="text-[11px] text-slate-400">
-                    মেমো #{pendingDeleteInvoice.invoiceNo} • {pendingDeleteInvoice.customerName}
+                    Memo #{pendingDeleteInvoice.invoiceNo} • {pendingDeleteInvoice.customerName}
                   </p>
                 </div>
               </div>
@@ -274,13 +274,13 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
             </div>
 
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-200 leading-relaxed">
-              সতর্কতা: এখান থেকে ডিলিট করলে ইনভয়েসটি সফটওয়্যারের সার্ভার, মূল ডাটাবেজ এবং Invoice List থেকে স্থায়ীভাবে মুছে যাবে।
+              Warning: Deleting from here will permanently erase this invoice from the server, master database, and Invoice List.
             </div>
 
             <div>
               <label className="text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
                 <Lock size={13} className="text-amber-400" />
-                <span>অ্যাডমিন / সার্ভার পিন দিন (Default: 12345):</span>
+                <span>Enter Admin / Server PIN (Default: 12345):</span>
               </label>
               <input
                 type="password"
@@ -291,7 +291,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                   setPinInput(e.target.value);
                   setPinError("");
                 }}
-                placeholder="অ্যাডমিন পিন লিখুন..."
+                placeholder="Enter admin PIN..."
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white font-mono focus:outline-none focus:border-rose-400"
               />
               {pinError && <p className="text-xs text-rose-400 mt-1.5 font-semibold">{pinError}</p>}
@@ -303,7 +303,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                 onClick={() => setPendingDeleteInvoice(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 type="submit"
@@ -311,7 +311,7 @@ export const ServerInvoiceControlPanel: React.FC<ServerInvoiceControlPanelProps>
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 size={13} />
-                <span>{deleting ? "ডিলিট হচ্ছে..." : "স্থায়ীভাবে ডিলিট করুন"}</span>
+                <span>{deleting ? "Deleting..." : "Delete Permanently"}</span>
               </button>
             </div>
           </form>

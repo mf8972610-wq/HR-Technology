@@ -162,7 +162,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
         <div>
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-rose-400" />
-            <span>Employee Advance Entries &amp; Adjustments (কর্মচারী অগ্রিম খাতা)</span>
+            <span>Employee Advance Entries &amp; Adjustments</span>
           </h2>
           <p className="text-xs text-slate-400">
             Track and deduct salary advances automatically for HR Technology
@@ -303,7 +303,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
                 <th className="px-3 py-2.5 text-center">Date</th>
                 <th className="px-3 py-2.5">Advance No</th>
                 <th className="px-3 py-2.5">Employee Name</th>
-                <th className="px-3 py-2.5 text-right">Amount (টাকা)</th>
+                <th className="px-3 py-2.5 text-right">Amount</th>
                 <th className="px-3 py-2.5 text-center">Deduct Month</th>
                 <th className="px-3 py-2.5">Reason / Purpose</th>
                 <th className="px-3 py-2.5 text-center">Mode</th>
@@ -407,7 +407,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
             <div className="flex items-center justify-between p-4 bg-slate-800 border-b border-slate-700">
               <h3 className="font-bold text-sm text-white flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-rose-400" />
-                <span>{editingAdvance ? 'Edit Salary Advance' : 'Disburse Salary Advance (অগ্রিম প্রদান)'}</span>
+                <span>{editingAdvance ? 'Edit Salary Advance' : 'Disburse Salary Advance'}</span>
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -421,7 +421,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
               {/* Employee Selector */}
               <div>
                 <label className="block text-slate-300 font-medium mb-1">
-                  Select Employee (কর্মচারী নির্বাচন) *
+                  Select Employee *
                 </label>
                 <select
                   value={employeeId}
@@ -447,7 +447,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">
-                    Advance Amount (অগ্রিম টাকা ৳) *
+                    Advance Amount (৳) *
                   </label>
                   <input
                     type="number"
@@ -462,7 +462,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
 
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">
-                    Disbursement Date (প্রদানের তারিখ) *
+                    Disbursement Date *
                   </label>
                   <input
                     type="date"
@@ -478,7 +478,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">
-                    Deduct in Salary Month (বেতন কর্তনের মাস) *
+                    Deduct in Salary Month *
                   </label>
                   <input
                     type="month"
@@ -508,7 +508,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
               {/* Reason / Purpose */}
               <div>
                 <label className="block text-slate-300 font-medium mb-1">
-                  Reason / Purpose for Advance (অগ্রিমের কারণ) *
+                  Reason / Purpose for Advance *
                 </label>
                 <input
                   type="text"
@@ -524,7 +524,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">
-                    Approved By (অনুমোদনকারী) *
+                    Approved By *
                   </label>
                   <input
                     type="text"

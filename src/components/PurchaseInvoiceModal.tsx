@@ -120,7 +120,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
         <div className="bg-slate-800 px-4 py-3 flex items-center justify-between text-white">
           <div>
             <h2 className="text-sm font-bold tracking-wide flex items-center gap-2">
-              <span>Create Purchase Order (নতুন ক্রয়)</span>
+              <span>Create Purchase Order</span>
             </h2>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition-colors">
@@ -157,7 +157,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
             {/* Row 2: Dealer Info */}
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer / Vendor Name (ডিলার বা কোম্পানির নাম) *</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer / Vendor Name *</label>
                 <input
                   type="text"
                   value={formData.vendorName || ''}
@@ -170,7 +170,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
                 )}
               </div>
               <div className="col-span-1">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer Address (ঠিকানা)</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer Address</label>
                 <input
                   type="text"
                   value={formData.vendorAddress || ''}
@@ -180,7 +180,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
                 />
               </div>
               <div className="col-span-1">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer Phone (ফোন নম্বর)</label>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Dealer Phone</label>
                 <input
                   type="text"
                   value={formData.vendorPhone || ''}
@@ -193,7 +193,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
 
             {/* Items Table */}
             <div className="mt-4">
-               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Items Details (মালের বিবরণ) *</label>
+               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Items Details *</label>
                {errors.items && (
                   <span className="text-[10px] text-rose-600 mb-2 block">{errors.items}</span>
                 )}
@@ -202,9 +202,9 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
                    <thead className="bg-slate-200 text-slate-700 border-b border-slate-300">
                      <tr>
                        <th className="p-2 font-medium">Item Description</th>
-                       <th className="p-2 font-medium w-24 text-center">Qty (পিস)</th>
-                       <th className="p-2 font-medium w-32 text-right">Unit Price (দর)</th>
-                       <th className="p-2 font-medium w-32 text-right">Total (মোট)</th>
+                       <th className="p-2 font-medium w-24 text-center">Qty</th>
+                       <th className="p-2 font-medium w-32 text-right">Unit Price</th>
+                       <th className="p-2 font-medium w-32 text-right">Total</th>
                        <th className="p-2 font-medium w-12 text-center"></th>
                      </tr>
                    </thead>
@@ -277,17 +277,17 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
                    className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 focus:bg-white focus:outline-none focus:border-orange-500"
                 >
-                  <option value="Completed">Completed (সম্পূর্ণ)</option>
-                  <option value="Pending">Pending (অপেক্ষমাণ)</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
                 </select>
               </div>
               <div className="bg-white p-3 rounded border border-slate-300 space-y-2 shadow-sm">
                  <div className="flex justify-between items-center text-sm">
-                   <span className="text-slate-600">Total Amount (মোট):</span>
+                   <span className="text-slate-600">Total Amount:</span>
                    <span className="font-bold">৳ {totalAmount.toLocaleString()}</span>
                  </div>
                  <div className="flex justify-between items-center text-sm">
-                   <span className="text-slate-600">Deposit (জমা):</span>
+                   <span className="text-slate-600">Deposit:</span>
                    <input
                      type="number"
                      min="0"
@@ -297,7 +297,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
                    />
                  </div>
                  <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm">
-                   <span className="font-bold text-slate-800">Due (বাকি):</span>
+                   <span className="font-bold text-slate-800">Due:</span>
                    <span className={`font-bold ${due > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                      ৳ {due.toLocaleString()}
                    </span>
@@ -323,7 +323,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({
             className="px-4 py-1.5 rounded bg-orange-600 hover:bg-orange-700 text-white font-semibold flex items-center gap-1.5 shadow-sm text-sm"
           >
             <Save className="w-4 h-4" />
-            <span>Save PO (সংরক্ষণ)</span>
+            <span>Save PO</span>
           </button>
         </div>
       </div>

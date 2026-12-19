@@ -89,7 +89,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 px-1.5 py-0.5 rounded text-[9px] text-amber-300 cursor-pointer transition-colors"
         >
           <Globe className="w-2.5 h-2.5" />
-          <span>{showBengaliClock ? 'বাংলা' : 'EN'}</span>
+          <span>{showBengaliClock ? 'BD' : 'EN'}</span>
         </button>
         <span className="text-slate-600">|</span>
         <div className="flex items-center gap-1 text-slate-200">

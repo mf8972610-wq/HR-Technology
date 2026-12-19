@@ -64,7 +64,7 @@ const DEFAULT_SETTINGS: ProgramSettingsData = {
 
   smsApiConnectionString: 'https://api.sms-bangladesh.com/v3/send?api_key=SECRET_KEY_BD_XAF',
   smsInvoiceTemplate: 'Invoice: [InvoiceNo], Date: [InvoiceDate], Customer: [CustomerName], Total: [TotalAmount], Paid: [PaidAmount], Due: [DueAmount]',
-  smsPaymentTemplateBangla: 'প্রিয় গ্রাহক [CustomerName], আপনার [PaidAmount] টাকা জমা হয়েছে। বর্তমান বকেয়া [DueAmount] টাকা। ধন্যবাদ।',
+  smsPaymentTemplateBangla: 'Dear [CustomerName], we have received your payment of [PaidAmount]. Current due balance: [DueAmount]. Thank you.',
   enableSmsOnInvoice: true,
   enableSmsOnCustomerPayment: true,
 

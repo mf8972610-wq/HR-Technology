@@ -537,7 +537,7 @@ export const SalarySheetView: React.FC<SalarySheetViewProps> = ({
         {/* Overtime Total */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            Overtime Wages (ও/টি)
+            Overtime Wages
           </span>
           <div className="text-xl font-bold font-mono text-amber-300 mt-1">
             ৳ {formatTaka(totals.overtimeAmount)}
@@ -550,7 +550,7 @@ export const SalarySheetView: React.FC<SalarySheetViewProps> = ({
         {/* Advances Deducted */}
         <div className="bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            Advances Deducted (অগ্রিম)
+            Advances Deducted
           </span>
           <div className="text-xl font-bold font-mono text-rose-400 mt-1">
             -৳ {formatTaka(totals.advance)}

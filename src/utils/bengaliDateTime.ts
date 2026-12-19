@@ -2,50 +2,40 @@
  * Utility for formatting live Bengali dates and times matching DevExpress ERP desktop displays
  */
 
-const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-
-const BENGALI_WEEKDAYS = [
-  'রবিবার',
-  'সোমবার',
-  'মঙ্গলবার',
-  'বুধবার',
-  'বৃহস্পতিবার',
-  'শুক্রবার',
-  'শনিবার'
+const ENGLISH_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
 ];
 
-const BENGALI_MONTHS = [
-  'জানুয়ারি',
-  'ফেব্রুয়ারি',
-  'মার্চ',
-  'এপ্রিল',
-  'মে',
-  'জুন',
-  'জুলাই',
-  'আগস্ট',
-  'সেপ্টেম্বর',
-  'অক্টোবর',
-  'নভেম্বর',
-  'ডিসেম্বর'
+const ENGLISH_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
 ];
 
 export function toBengaliNumber(num: number | string): string {
-  return String(num)
-    .split('')
-    .map((char) => {
-      const parsed = parseInt(char, 10);
-      return !isNaN(parsed) && BENGALI_DIGITS[parsed] !== undefined
-        ? BENGALI_DIGITS[parsed]
-        : char;
-    })
-    .join('');
+  return String(num);
 }
 
 export function formatBengaliDate(date: Date = new Date()): string {
-  const weekday = BENGALI_WEEKDAYS[date.getDay()];
-  const day = toBengaliNumber(date.getDate());
-  const month = BENGALI_MONTHS[date.getMonth()];
-  const year = toBengaliNumber(date.getFullYear());
+  const weekday = ENGLISH_WEEKDAYS[date.getDay()];
+  const day = date.getDate();
+  const month = ENGLISH_MONTHS[date.getMonth()];
+  const year = date.getFullYear();
 
   return `${weekday}, ${day} ${month}, ${year}`;
 }
@@ -77,19 +67,19 @@ export interface TriCalendarDateTime {
   hj: string;
 }
 
-const BENGALI_HIJRI_MONTHS = [
-  'মহররম',
-  'সফর',
-  'রবিউল আউয়াল',
-  'রবিউস সানি',
-  'জমাদিউল আউয়াল',
-  'জমাদিউস সানি',
-  'রজব',
-  'শাবান',
-  'রমজান',
-  'শাওয়াল',
-  'জিলকদ',
-  'জিলহজ',
+const HIJRI_MONTHS_EN = [
+  'Muharram',
+  'Safar',
+  'Rabi al-Awwal',
+  'Rabi al-Thani',
+  'Jumada al-Ula',
+  'Jumada al-Thani',
+  'Rajab',
+  'Shaban',
+  'Ramadan',
+  'Shawwal',
+  'Dhu al-Qadah',
+  'Dhu al-Hijjah',
 ];
 
 function computeFallbackHijri(date: Date): { day: number; month: number; year: number } {
@@ -158,18 +148,18 @@ export function getTriCalendarDateTime(now: Date = new Date()): TriCalendarDateT
   const en = `${enLine1} ${enYear} | ${enTime}`;
 
   const bnMonths = [
-    'বৈশাখ',
-    'জ্যৈষ্ঠ',
-    'আষাঢ়',
-    'শ্রাবণ',
-    'ভাদ্র',
-    'আশ্বিন',
-    'কার্তিক',
-    'অগ্রহায়ণ',
-    'পৌষ',
-    'মাঘ',
-    'ফাল্গুন',
-    'চৈত্র',
+    'Baishakh',
+    'Joishtho',
+    'Asharh',
+    'Shrabon',
+    'Bhadro',
+    'Ashwin',
+    'Kartik',
+    'Agrahayan',
+    'Poush',
+    'Magh',
+    'Falgun',
+    'Chaitra',
   ];
   const y = now.getFullYear();
   const startThisYear = Date.UTC(y, 3, 14);
@@ -203,9 +193,9 @@ export function getTriCalendarDateTime(now: Date = new Date()): TriCalendarDateT
   // Islamic Hijri day transitions at Maghrib (~6:00 PM local time)
   const hijriEffectiveDate = new Date(now.getTime() + 6 * 60 * 60 * 1000);
   const { day: hjDayNum, month: hjMonthNum, year: hjYearNum } = extractHijriParts(hijriEffectiveDate);
-  const hjWeekday = `${BENGALI_WEEKDAYS[now.getDay()]},`;
-  const hjMonthName = BENGALI_HIJRI_MONTHS[hjMonthNum - 1] || BENGALI_HIJRI_MONTHS[0];
-  const hjDate = `${toBengaliNumber(hjDayNum)} ${hjMonthName}, ${toBengaliNumber(hjYearNum)} হিজরি`;
+  const hjWeekday = `${ENGLISH_WEEKDAYS[now.getDay()]},`;
+  const hjMonthName = HIJRI_MONTHS_EN[hjMonthNum - 1] || HIJRI_MONTHS_EN[0];
+  const hjDate = `${hjDayNum} ${hjMonthName}, ${hjYearNum} AH`;
 
   return {
     enLine1,

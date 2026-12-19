@@ -159,7 +159,7 @@ export const IndividualPayslipModal: React.FC<IndividualPayslipModalProps> = ({
                 {companyProfile.address} | Phone: {companyProfile.phone}
               </p>
               <div className="inline-block mt-2 bg-slate-900 text-white px-3 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
-                SALARY PAY SLIP / বেতন রসিদ ({entry.month})
+                SALARY PAY SLIP ({entry.month})
               </div>
             </div>
 
@@ -196,24 +196,24 @@ export const IndividualPayslipModal: React.FC<IndividualPayslipModalProps> = ({
               {/* Earnings */}
               <div className="border border-slate-300 rounded overflow-hidden">
                 <div className="bg-slate-100 font-bold p-1.5 border-b border-slate-300 text-slate-800 flex justify-between">
-                  <span>EARNINGS (উপার্জন)</span>
+                  <span>EARNINGS</span>
                   <span>AMOUNT (৳)</span>
                 </div>
                 <div className="p-2 space-y-1 text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Basic Salary (মূল বেতন):</span>
+                    <span className="text-slate-600">Basic Salary:</span>
                     <span className="font-mono">{formatTaka(entry.basicSalary)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">House Rent (বাড়ি ভাড়া):</span>
+                    <span className="text-slate-600">House Rent:</span>
                     <span className="font-mono">{formatTaka(entry.houseRent)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Food Allowance (খাবার ভাতা):</span>
+                    <span className="text-slate-600">Food Allowance:</span>
                     <span className="font-mono">{formatTaka(entry.foodAllowance)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Conveyance (যাতায়াত):</span>
+                    <span className="text-slate-600">Conveyance:</span>
                     <span className="font-mono">{formatTaka(entry.conveyance)}</span>
                   </div>
                   {entry.overtimeAmount > 0 && (
@@ -238,12 +238,12 @@ export const IndividualPayslipModal: React.FC<IndividualPayslipModalProps> = ({
               {/* Deductions */}
               <div className="border border-slate-300 rounded overflow-hidden">
                 <div className="bg-slate-100 font-bold p-1.5 border-b border-slate-300 text-slate-800 flex justify-between">
-                  <span>DEDUCTIONS (কর্তন)</span>
+                  <span>DEDUCTIONS</span>
                   <span>AMOUNT (৳)</span>
                 </div>
                 <div className="p-2 space-y-1 text-[11px]">
                   <div className="flex justify-between text-rose-700 font-medium">
-                    <span>Advance (অগ্রিম কর্তন):</span>
+                    <span>Advance:</span>
                     <span className="font-mono">
                       {entry.advanceDeduction > 0 ? `-${formatTaka(entry.advanceDeduction)}` : '0'}
                     </span>
@@ -287,7 +287,7 @@ export const IndividualPayslipModal: React.FC<IndividualPayslipModalProps> = ({
             <div className="bg-emerald-50 border-2 border-emerald-600 rounded p-2.5 flex items-center justify-between mb-4">
               <div>
                 <span className="text-[10px] text-emerald-800 uppercase font-bold block">
-                  NET TAKE HOME PAYABLE SALARY (সর্বমোট নিট প্রদেয় বেতন):
+                  NET TAKE HOME PAYABLE SALARY:
                 </span>
                 <span className="text-xs italic text-slate-700">
                   {numberToWordsInTaka(entry.netPayable)}
@@ -302,7 +302,7 @@ export const IndividualPayslipModal: React.FC<IndividualPayslipModalProps> = ({
             <div className="pt-6 grid grid-cols-2 gap-8 text-center text-[10px]">
               <div>
                 <div className="border-b border-dashed border-slate-400 mb-1 h-6"></div>
-                <span className="text-slate-700">Employee Signature (গ্রহণকারীর স্বাক্ষর)</span>
+                <span className="text-slate-700">Employee Signature</span>
               </div>
               <div>
                 <div className="border-b border-dashed border-slate-400 mb-1 h-6"></div>

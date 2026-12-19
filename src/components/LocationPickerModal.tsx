@@ -107,11 +107,11 @@ export function LocationPickerModal({
       const code = err?.code;
       if (code === 1) {
         setGpsError(
-          "ব্রাউজারে লোকেশন পারমিশন ব্লক করা আছে। অনুগ্রহ করে অ্যাড্রেস বার থেকে Location Allow করুন অথবা নিচে যেকোনো জায়গার নাম সার্চ করুন।"
+          "Location permission is blocked in your browser. Please allow location access from the address bar or search for a place below."
         );
       } else {
         setGpsError(
-          "রিয়েল-টাইম জিপিএস সিগন্যাল পাওয়া যায়নি। আবার চেষ্টা করুন অথবা নিচে যেকোনো জায়গা সার্চ করে সেট করুন।"
+          "Could not get a live GPS signal. Please try again or search for a place below."
         );
       }
     } finally {
@@ -135,7 +135,7 @@ export function LocationPickerModal({
     const lat = parseFloat(manualLat);
     const lon = parseFloat(manualLon);
     if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      setGpsError("সঠিক অক্ষাংশ (Latitude: -90 থেকে 90) এবং দ্রাঘিমাংশ (Longitude: -180 থেকে 180) দিন।");
+      setGpsError("Please enter valid Latitude (-90 to 90) and Longitude (-180 to 180).");
       return;
     }
     setIsLocatingGps(true);
@@ -183,10 +183,10 @@ export function LocationPickerModal({
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-white">
-                লোকেশন সেটআপ ও রিয়েল-টাইম জিপিএস
+                Location Setup &amp; Live GPS
               </h3>
               <p className="text-[11px] text-slate-400">
-                যেকোনো গ্রাম, এলাকা, শহর বা দেশ সেট করুন অথবা রিয়েল-টাইম এক্স্যাক্ট জিপিএস চালু করুন
+                Set any town, area, city, or country, or turn on live GPS
               </p>
             </div>
           </div>
@@ -212,12 +212,12 @@ export function LocationPickerModal({
                     )}
                   >
                     {currentMode === "live-gps"
-                      ? "● রিয়েল-টাইম এক্স্যাক্ট জিপিএস সক্রিয়"
-                      : "● কাস্টম নির্বাচিত লোকেশন"}
+                      ? "● Live Exact GPS Active"
+                      : "● Custom Selected Location"}
                   </span>
                   {currentLocation.accuracyMeters ? (
                     <span className="text-slate-400">
-                      · নির্ভুলতা ±{currentLocation.accuracyMeters}m
+                      · Accuracy ±{currentLocation.accuracyMeters}m
                     </span>
                   ) : null}
                 </div>
@@ -245,7 +245,7 @@ export function LocationPickerModal({
                 ) : (
                   <LocateFixed size={15} />
                 )}
-                <span>রিয়েল-টাইম এক্স্যাক্ট লোকেশন</span>
+                <span>Use Live GPS Location</span>
               </button>
             </div>
 
@@ -270,7 +270,7 @@ export function LocationPickerModal({
           {/* Search ANY Place in the World (Bengali or English) */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-200 block">
-              যেকোনো জায়গার নাম লিখে খুঁজুন (বাংলা বা ইংরেজিতে):
+              Search any place name:
             </label>
             <div className="relative">
               <Search size={16} className="absolute left-3.5 top-3 text-slate-400" />
@@ -279,7 +279,7 @@ export function LocationPickerModal({
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="যেমন: মিরপুর ১০, উত্তরা, সিলেট, টঙ্গী, Makkah, London..."
+                placeholder="e.g., Mirpur 10, Uttara, Sylhet, Tongi, Makkah, London..."
                 className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
               />
               {isSearching && (
@@ -320,7 +320,7 @@ export function LocationPickerModal({
 
             {query.trim().length >= 2 && !isSearching && results.length === 0 && (
               <div className="text-center py-3 text-xs text-slate-400 bg-slate-900/60 rounded-xl border border-slate-800">
-                কোনো জায়গা পাওয়া যায়নি। বানান পরিবর্তন করে বা ইংরেজিতে লিখে চেষ্টা করুন।
+                No locations found. Try checking the spelling or using a broader name.
               </div>
             )}
           </div>
@@ -328,7 +328,7 @@ export function LocationPickerModal({
           {/* Quick Presets */}
           <div className="space-y-2">
             <span className="text-[11px] font-bold text-slate-400 block">
-              দ্রুত লোকেশন নির্বাচন:
+              Quick Location Presets:
             </span>
             <div className="flex flex-wrap gap-2">
               {POPULAR_LOCATIONS.map((preset) => (
@@ -352,7 +352,7 @@ export function LocationPickerModal({
           >
             <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
               <Compass size={12} className="text-amber-400" />
-              <span>সরাসরি অক্ষাংশ ও দ্রাঘিমাংশ (Exact Latitude / Longitude) দিয়ে সেট করুন:</span>
+              <span>Set by Exact Latitude / Longitude:</span>
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
@@ -376,7 +376,7 @@ export function LocationPickerModal({
                 disabled={isLocatingGps}
                 className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-colors cursor-pointer"
               >
-                কোঅর্ডিনেট সেট করুন
+                Set Coordinates
               </button>
             </div>
           </form>

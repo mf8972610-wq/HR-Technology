@@ -177,7 +177,7 @@ export const VoucherCategorySummaryChart: React.FC<VoucherCategorySummaryChartPr
               Expense Distribution by Category
             </span>
             <span className="text-[10px] text-slate-400 hidden sm:inline font-normal">
-              (খরচের খাতভিত্তিক অনুপাত)
+              (Expense ratio by account head)
             </span>
           </div>
 

@@ -88,7 +88,7 @@ export const PurchasesModule: React.FC<PurchasesModuleProps> = ({ activeDatabase
       <div className="flex-1 overflow-auto p-4">
         {purchases.length === 0 ? (
           <div className="text-center p-8 bg-white rounded border border-slate-200">
-            <p className="text-slate-500">কোনো ক্রয় চালান পাওয়া যায়নি। (No purchase orders found)</p>
+            <p className="text-slate-500">No purchase orders found.</p>
           </div>
         ) : (
           <table className="w-full bg-white border border-slate-200 shadow-sm text-sm text-left">

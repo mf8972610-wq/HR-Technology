@@ -323,12 +323,12 @@ export function WeatherApp({}: WeatherAppProps) {
                   onClick={() => setIsLocationModalOpen(true)}
                   className="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-xs font-bold text-sky-300 cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  লোকেশন পরিবর্তন
+                  Change Location
                 </button>
                 <button
                   type="button"
                   onClick={handleSnapToLiveGps}
-                  title="রিয়েল-টাইম এক্স্যাক্ট জিপিএস লোকেশন"
+                  title="Live Exact GPS Location"
                   className={cn(
                     "p-2 rounded-xl border transition-colors cursor-pointer",
                     locationMode === "live-gps"

@@ -109,7 +109,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </h2>
             </div>
             <p className="text-slate-500 text-[11px] mt-0.5">
-              সমন্বিত আর্থিক ও ব্যয় বিবরণী খাতা (Financial Reports & Analytics)
+              Financial Reports &amp; Analytics
             </p>
           </div>
 

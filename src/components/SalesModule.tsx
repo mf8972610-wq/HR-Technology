@@ -126,7 +126,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
     }
     loadSalesFromStorage();
     setNoticeMsg(
-      `মেমো #${saleToDelete.invoiceNo} শুধুমাত্র New Invoice তালিকা থেকে সরানো হয়েছে। Invoice List ও মূল সার্ভারে এটি স্থায়ীভাবে সংরক্ষিত আছে।`
+      `Memo #${saleToDelete.invoiceNo} was removed only from the New Invoice list. It remains permanently archived in the Invoice List and server.`
     );
     setTimeout(() => setNoticeMsg(null), 5000);
   };
@@ -195,25 +195,25 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-xl font-bold text-slate-800 leading-tight">
                 {mode === 'newInvoice'
-                  ? 'New Invoice & Working Bills (নতুন ইনভয়েস)'
-                  : 'All Created Invoices — Server Archive (স্থায়ী ইনভয়েস তালিকা)'}
+                  ? 'New Invoice & Working Bills'
+                  : 'All Created Invoices — Server Archive'}
               </h2>
               {mode === 'invoiceList' && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>সুরক্ষিত স্থায়ী রেকর্ড</span>
+                  <span>Protected Permanent Record</span>
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5 flex-wrap">
               <span>
                 {mode === 'newInvoice'
-                  ? 'এখান থেকে কোনো ইনভয়েস ডিলিট করলেও Invoice List বা সার্ভার থেকে ডিলিট হবে না'
-                  : 'সকল তৈরিকৃত ইনভয়েস · এখান থেকে ডিলিট করার অপশন নেই (শুধুমাত্র সার্ভার / মূল অংশ থেকে ডিলিট করা যাবে)'}
+                  ? 'Deleting an invoice here does not delete it from the Invoice List or server'
+                  : 'All created invoices · Deletion is disabled here (only allowed from Server / Master Control)'}
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums font-bold text-emerald-700">
-                মোট {sales.length} টি ইনভয়েস
+                Total {sales.length} invoices
               </span>
               {mode === 'invoiceList' && serverConnected !== null && (
                 <>
@@ -224,7 +224,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                     }`}
                   >
                     <Cloud className="w-3.5 h-3.5" />
-                    <span>{serverConnected ? 'সার্ভার সিঙ্কড' : 'লোকাল আর্কাইভ সক্রিয়'}</span>
+                    <span>{serverConnected ? 'Server Synced' : 'Local Archive Active'}</span>
                   </span>
                 </>
               )}
@@ -246,7 +246,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {st === 'ALL' ? 'সকল' : st === 'Paid' ? 'পরিশোধিত' : 'বাকি (Due)'}
+                {st === 'ALL' ? 'All' : st === 'Paid' ? 'Paid' : 'Due'}
               </button>
             ))}
           </div>
@@ -257,7 +257,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="মেমো নং, গ্রাহক, মডেল, SN বা র‍্যাক খুঁজুন..."
+              placeholder="Search memo no, customer, model, SN, or rack..."
               className="pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 w-56 sm:w-64"
             />
           </div>
@@ -267,10 +267,10 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
               type="button"
               onClick={onOpenServerControl}
               className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-amber-300 rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="সার্ভার বা মূল অংশ (Setup > ডাটাবেজ কন্ট্রোল) থেকে স্থায়ী ডিলিট করুন"
+              title="Permanently delete from Server / Master (Setup > Database Control)"
             >
               <Server className="w-3.5 h-3.5" />
-              <span>সার্ভার / মূল অংশ</span>
+              <span>Server / Master</span>
             </button>
           )}
 
@@ -280,7 +280,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>নতুন ইনভয়েস (New Invoice)</span>
+            <span>New Invoice</span>
           </button>
         </div>
       </div>
@@ -306,25 +306,25 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
       {sales.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 pt-4 shrink-0">
           <div className="bg-white border border-slate-200 rounded-lg px-4 py-2.5 shadow-2xs">
-            <span className="text-[11px] font-semibold text-slate-500 block">মোট ইনভয়েস সংখ্যা</span>
+            <span className="text-[11px] font-semibold text-slate-500 block">Total Invoices</span>
             <strong className="text-lg font-mono font-bold text-slate-900">
-              {filteredSales.length} টি
+              {filteredSales.length}
             </strong>
           </div>
           <div className="bg-white border border-slate-200 rounded-lg px-4 py-2.5 shadow-2xs">
-            <span className="text-[11px] font-semibold text-slate-500 block">মোট বিক্রয় বিল</span>
+            <span className="text-[11px] font-semibold text-slate-500 block">Total Sales Bill</span>
             <strong className="text-lg font-mono font-bold text-slate-900">
               ৳ {totalSalesAmount.toLocaleString()}
             </strong>
           </div>
           <div className="bg-white border border-emerald-200 rounded-lg px-4 py-2.5 shadow-2xs">
-            <span className="text-[11px] font-semibold text-emerald-700 block">মোট জমা / নগদ আদায়</span>
+            <span className="text-[11px] font-semibold text-emerald-700 block">Total Collected</span>
             <strong className="text-lg font-mono font-bold text-emerald-700">
               ৳ {totalPaidAmount.toLocaleString()}
             </strong>
           </div>
           <div className="bg-white border border-rose-200 rounded-lg px-4 py-2.5 shadow-2xs">
-            <span className="text-[11px] font-semibold text-rose-700 block">মোট অবশিষ্ট বকেয়া</span>
+            <span className="text-[11px] font-semibold text-rose-700 block">Total Due</span>
             <strong className="text-lg font-mono font-bold text-rose-700">
               ৳ {totalDueAmount.toLocaleString()}
             </strong>
@@ -339,11 +339,11 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
             <FileSpreadsheet className="w-12 h-12 text-slate-300 mb-4" />
             <p className="text-base font-medium text-slate-600">
               {mode === 'newInvoice'
-                ? 'New Invoice তালিকায় কোনো ইনভয়েস নেই।'
-                : 'এখনো কোনো বিক্রয় ইনভয়েস তৈরি করা হয়নি। (No invoices found)'}
+                ? 'No invoices in the New Invoice list.'
+                : 'No sales invoices created yet.'}
             </p>
             <p className="text-sm text-slate-400 mt-1.5 max-w-md">
-              নতুন বিক্রয় মেমো বা কাস্টমার ইনভয়েস তৈরি করলে সেটি স্বয়ংক্রিয়ভাবে Invoice List ও সার্ভারে স্থায়ীভাবে সংরক্ষিত হবে।
+              When you create a new sales memo or customer invoice, it is automatically saved permanently to the Invoice List and server archive.
             </p>
             <button
               type="button"
@@ -351,7 +351,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
               className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>নতুন ইনভয়েস তৈরি করুন (New Invoice)</span>
+              <span>Create New Invoice</span>
             </button>
           </div>
         ) : (
@@ -360,14 +360,14 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
               <table className="w-full text-xs sm:text-sm text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
                   <tr>
-                    <th className="py-3 px-4 font-bold whitespace-nowrap"># মেমো / ইনভয়েস নং</th>
-                    <th className="py-3 px-4 font-bold whitespace-nowrap">তারিখ</th>
-                    <th className="py-3 px-4 font-bold">কাস্টমারের তথ্য</th>
-                    <th className="py-3 px-4 font-bold">পণ্য / মডেল / সিরিয়াল / র‍্যাক</th>
-                    <th className="py-3 px-4 font-bold text-right whitespace-nowrap">মোট বিল</th>
-                    <th className="py-3 px-4 font-bold text-right whitespace-nowrap">জমা / বাকি</th>
-                    <th className="py-3 px-4 font-bold whitespace-nowrap">স্ট্যাটাস</th>
-                    <th className="py-3 px-4 font-bold text-center whitespace-nowrap">অ্যাকশন</th>
+                    <th className="py-3 px-4 font-bold whitespace-nowrap"># Memo / Invoice No</th>
+                    <th className="py-3 px-4 font-bold whitespace-nowrap">Date</th>
+                    <th className="py-3 px-4 font-bold">Customer Info</th>
+                    <th className="py-3 px-4 font-bold">Item / Model / Serial / Rack</th>
+                    <th className="py-3 px-4 font-bold text-right whitespace-nowrap">Total Bill</th>
+                    <th className="py-3 px-4 font-bold text-right whitespace-nowrap">Paid / Due</th>
+                    <th className="py-3 px-4 font-bold whitespace-nowrap">Status</th>
+                    <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -381,7 +381,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                         <div>{s.invoiceNo}</div>
                         {s.rackTableNo && (
                           <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
-                            র‍্যাক/টেবিল: {s.rackTableNo}
+                            Rack/Table: {s.rackTableNo}
                           </span>
                         )}
                       </td>
@@ -401,8 +401,8 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                       <td className="py-3 px-4 text-xs text-slate-700 max-w-xs">
                         <div className="font-medium text-slate-800 truncate">
                           {s.items && s.items.length > 0
-                            ? `${s.items[0].description}${s.items.length > 1 ? ` (+${s.items.length - 1} টি আরও)` : ''}`
-                            : 'বিক্রয় চালান'}
+                            ? `${s.items[0].description}${s.items.length > 1 ? ` (+${s.items.length - 1} more)` : ''}`
+                            : 'Sales Invoice'}
                         </div>
                         {s.items && s.items.length > 0 && (s.items[0].modelNo || s.items[0].serialNo) && (
                           <div className="flex flex-wrap gap-1 mt-1">
@@ -424,11 +424,11 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-xs">
                         <div className="text-emerald-700 font-semibold">
-                          জমা: ৳{Number(s.paidAmount || 0).toLocaleString()}
+                          Paid: ৳{Number(s.paidAmount || 0).toLocaleString()}
                         </div>
                         {Number(s.dueAmount || 0) > 0 && (
                           <div className="text-rose-600 font-bold">
-                            বাকি: ৳{Number(s.dueAmount || 0).toLocaleString()}
+                            Due: ৳{Number(s.dueAmount || 0).toLocaleString()}
                           </div>
                         )}
                       </td>
@@ -454,10 +454,10 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                             type="button"
                             onClick={() => setSelectedInvoiceForView(s)}
                             className="px-2 py-1 text-sky-700 bg-sky-50 hover:bg-sky-600 hover:text-white rounded border border-sky-200 text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
-                            title="বিস্তারিত দেখুন ও প্রিন্ট করুন"
+                            title="View details & print"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>দেখুন</span>
+                            <span>View</span>
                           </button>
 
                           {/* Delete is ONLY allowed in New Invoice view (and NEVER deletes from Invoice List / Server) */}
@@ -466,7 +466,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                               type="button"
                               onClick={() => handleDeleteFromNewInvoice(s)}
                               className="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors cursor-pointer"
-                              title="শুধুমাত্র New Invoice তালিকা থেকে সরান (Invoice List ও সার্ভারে সুরক্ষিত থাকবে)"
+                              title="Remove from New Invoice list only (stays safe in Invoice List & Server)"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -478,7 +478,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                   {filteredSales.length === 0 && (
                     <tr>
                       <td colSpan={8} className="py-16 text-center text-slate-500">
-                        অনুসন্ধান অনুযায়ী কোনো ইনভয়েস পাওয়া যায়নি।
+                        No invoices match your search criteria.
                       </td>
                     </tr>
                   )}
@@ -488,10 +488,10 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
 
             <div className="border-t border-slate-200 bg-slate-50 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
               <div className="flex items-center gap-2 font-mono tabular-nums text-xs">
-                <span>মোট প্রদর্শিত ইনভয়েস: {filteredSales.length} টি</span>
+                <span>Showing Invoices: {filteredSales.length}</span>
               </div>
               <div className="flex items-center gap-4">
-                <span className="text-slate-600 font-medium">সর্বমোট বিল (Total):</span>
+                <span className="text-slate-600 font-medium">Grand Total:</span>
                 <strong className="font-mono tabular-nums text-base font-bold text-slate-900">
                   ৳ {totalSalesAmount.toLocaleString()}
                 </strong>
@@ -510,10 +510,10 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                 <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
                 <div>
                   <h3 className="text-sm font-bold">
-                    ইনভয়েস বিস্তারিত — মেমো #{selectedInvoiceForView.invoiceNo}
+                    Invoice Details — Memo #{selectedInvoiceForView.invoiceNo}
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    তারিখ: {selectedInvoiceForView.date} • {selectedInvoiceForView.customerName}
+                    Date: {selectedInvoiceForView.date} • {selectedInvoiceForView.customerName}
                   </p>
                 </div>
               </div>
@@ -524,7 +524,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                   className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>প্রিন্ট করুন</span>
+                  <span>Print</span>
                 </button>
                 <button
                   type="button"
@@ -543,11 +543,11 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                 <div className="text-xs font-semibold text-slate-600 mt-0.5">{activeDatabaseName}</div>
                 {(companyAddress || companyPhone) && (
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    {companyAddress} {companyPhone ? `• ফোন: ${companyPhone}` : ''}
+                    {companyAddress} {companyPhone ? `• Phone: ${companyPhone}` : ''}
                   </div>
                 )}
                 <div className="inline-block mt-2 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold">
-                  বিক্রয় মেমো / ইনভয়েস #{selectedInvoiceForView.invoiceNo}
+                  Sales Memo / Invoice #{selectedInvoiceForView.invoiceNo}
                 </div>
               </div>
 
@@ -556,7 +556,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5 text-slate-800 font-bold">
                     <User className="w-3.5 h-3.5 text-slate-500" />
-                    <span>গ্রাহক: {selectedInvoiceForView.customerName}</span>
+                    <span>Customer: {selectedInvoiceForView.customerName}</span>
                   </div>
                   {selectedInvoiceForView.customerPhone && (
                     <div className="flex items-center gap-1.5 text-slate-600">
@@ -574,12 +574,12 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                 <div className="space-y-1 sm:text-right">
                   <div className="flex sm:justify-end items-center gap-1.5 font-mono text-slate-800 font-semibold">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                    <span>তারিখ: {selectedInvoiceForView.date}</span>
+                    <span>Date: {selectedInvoiceForView.date}</span>
                   </div>
                   {selectedInvoiceForView.rackTableNo && (
                     <div className="flex sm:justify-end items-center gap-1.5 text-amber-800 font-semibold">
                       <Package className="w-3.5 h-3.5 text-amber-600" />
-                      <span>র‍্যাক / টেবিল নং: {selectedInvoiceForView.rackTableNo}</span>
+                      <span>Rack / Table No: {selectedInvoiceForView.rackTableNo}</span>
                     </div>
                   )}
                   <div>
@@ -590,7 +590,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                           : 'bg-rose-100 text-rose-800'
                       }`}
                     >
-                      স্ট্যাটাস: {selectedInvoiceForView.status}
+                      Status: {selectedInvoiceForView.status}
                     </span>
                   </div>
                 </div>
@@ -602,13 +602,13 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                   <thead className="bg-slate-100 text-slate-800 border-b border-slate-300">
                     <tr>
                       <th className="p-2.5 border-r border-slate-200">#</th>
-                      <th className="p-2.5 border-r border-slate-200">পণ্যের বিবরণ</th>
-                      <th className="p-2.5 border-r border-slate-200">মডেল নং</th>
-                      <th className="p-2.5 border-r border-slate-200">সিরিয়াল নং (SN)</th>
-                      <th className="p-2.5 border-r border-slate-200">র‍্যাক/টেবিল</th>
-                      <th className="p-2.5 border-r border-slate-200 text-right">পরিমাণ</th>
-                      <th className="p-2.5 border-r border-slate-200 text-right">দর</th>
-                      <th className="p-2.5 text-right">মোট টাকা</th>
+                      <th className="p-2.5 border-r border-slate-200">Description</th>
+                      <th className="p-2.5 border-r border-slate-200">Model No</th>
+                      <th className="p-2.5 border-r border-slate-200">Serial No (SN)</th>
+                      <th className="p-2.5 border-r border-slate-200">Rack/Table</th>
+                      <th className="p-2.5 border-r border-slate-200 text-right">Qty</th>
+                      <th className="p-2.5 border-r border-slate-200 text-right">Rate</th>
+                      <th className="p-2.5 text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -647,14 +647,14 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                 <div className="text-xs text-slate-500 max-w-sm">
                   {selectedInvoiceForView.notes && (
                     <div>
-                      <strong className="text-slate-700">নোট:</strong> {selectedInvoiceForView.notes}
+                      <strong className="text-slate-700">Note:</strong> {selectedInvoiceForView.notes}
                     </div>
                   )}
                 </div>
                 <div className="w-full sm:w-64 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5 text-xs">
                   {Number(selectedInvoiceForView.discountPercent || 0) > 0 && (
                     <div className="flex justify-between text-slate-600">
-                      <span>ডিসকাউন্ট ({Number(selectedInvoiceForView.discountPercent)}%):</span>
+                      <span>Discount ({Number(selectedInvoiceForView.discountPercent)}%):</span>
                       <span className="font-mono">
                         - ৳{Number(selectedInvoiceForView.discountAmount || 0).toLocaleString()}
                       </span>
@@ -662,7 +662,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                   )}
                   {Number(selectedInvoiceForView.lessAmount || 0) > 0 && (
                     <div className="flex justify-between text-slate-600">
-                      <span>লেস (Less ৳):</span>
+                      <span>Less (৳):</span>
                       <span className="font-mono">
                         - ৳{Number(selectedInvoiceForView.lessAmount).toLocaleString()}
                       </span>
@@ -672,22 +672,22 @@ export const SalesModule: React.FC<SalesModuleProps> = ({
                     !selectedInvoiceForView.discountPercent &&
                     !selectedInvoiceForView.lessAmount && (
                       <div className="flex justify-between text-slate-600">
-                        <span>ডিসকাউন্ট (Discount):</span>
+                        <span>Discount:</span>
                         <span className="font-mono">
                           - ৳{Number(selectedInvoiceForView.discount).toLocaleString()}
                         </span>
                       </div>
                     )}
                   <div className="flex justify-between font-bold text-slate-900 text-sm border-b border-slate-200 pb-1.5">
-                    <span>সর্বমোট বিল:</span>
+                    <span>Grand Total:</span>
                     <span className="font-mono">৳{Number(selectedInvoiceForView.totalAmount || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>নগদ জমা / আদায়:</span>
+                    <span>Paid Amount:</span>
                     <span className="font-mono">৳{Number(selectedInvoiceForView.paidAmount || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between text-rose-700 font-bold">
-                    <span>অবশিষ্ট বকেয়া:</span>
+                    <span>Due Amount:</span>
                     <span className="font-mono">৳{Number(selectedInvoiceForView.dueAmount || 0).toLocaleString()}</span>
                   </div>
                 </div>

@@ -293,7 +293,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'customer_details':
       case 'setup_customer':
         return {
-          title: 'Customer Directory & Accounts (গ্রাহক তালিকা ও হিসাব)',
+          title: 'Customer Directory & Accounts',
           icon: <Users className="w-4 h-4 text-emerald-500" />,
           description: 'Registered client accounts, contact phone numbers, credit limits, and outstanding ledger balances.',
           inputs: [
@@ -308,7 +308,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'advance_booking':
       case 'booking_list':
         return {
-          title: 'Advance Booking & Pre-Orders (অগ্রিম বুকিং অর্ডার)',
+          title: 'Advance Booking & Pre-Orders',
           icon: <Calendar className="w-4 h-4 text-teal-500" />,
           description: 'Track customer advance booking pre-orders, scheduled delivery dates, and advance deposit payments.',
           inputs: [
@@ -321,7 +321,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'customer_payments':
         return {
-          title: 'Customer Payment Collections (গ্রাহক জমা রসিদ)',
+          title: 'Customer Payment Collections',
           icon: <DollarSign className="w-4 h-4 text-emerald-500" />,
           description: 'Post cash, cheque, bank transfer, and mobile payments received against customer accounts.',
           inputs: [
@@ -335,7 +335,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'product_return':
       case 'product_return_list':
         return {
-          title: 'Customer Product Returns (বিক্রয় ফেরত / ক্রেডিট নোট)',
+          title: 'Customer Product Returns',
           icon: <RotateCcw className="w-4 h-4 text-cyan-500" />,
           description: 'Process customer returns for defective or excess materials with ledger balance adjustment.',
           inputs: [
@@ -348,7 +348,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'dealer_details':
       case 'setup_dealer':
         return {
-          title: 'Dealer & Supplier Directory (সরবরাহকারী / ডিলার তালিকা)',
+          title: 'Dealer & Supplier Directory',
           icon: <Building2 className="w-4 h-4 text-amber-500" />,
           description: 'Primary manufacturers, float glass plants, aluminium extruders, and hardware vendors.',
           inputs: [
@@ -361,7 +361,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'dealer_payments':
         return {
-          title: 'Dealer Payments & Disbursements (ডিলার / মহাজন পরিশোধ)',
+          title: 'Dealer Payments & Disbursements',
           icon: <DollarSign className="w-4 h-4 text-green-600" />,
           description: 'Disburse supplier payments with banking cheque numbers and ledger voucher tracking.',
           inputs: [
@@ -373,7 +373,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'return_to_dealer':
         return {
-          title: 'Return Materials to Dealer (ডিলার ফেরত / ডেবিট নোট)',
+          title: 'Return Materials to Dealer',
           icon: <Truck className="w-4 h-4 text-rose-500" />,
           description: 'Return defective raw materials back to suppliers for credit note or replacement.',
           inputs: [
@@ -385,7 +385,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'ledger_transfer':
         return {
-          title: 'Internal Ledger Fund Transfers (জমা-খরচ তহবিল স্থানান্তর)',
+          title: 'Internal Ledger Fund Transfers',
           icon: <Scale className="w-4 h-4 text-purple-500" />,
           description: 'Transfer cash between registers, bank accounts, or petty cash imprest funds.',
           inputs: [
@@ -397,7 +397,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'sms_balance':
         return {
-          title: 'SMS Gateway Gateway & Balance (এসএমএস গেটওয়ে ব্যালেন্স)',
+          title: 'SMS Gateway & Balance',
           icon: <Phone className="w-4 h-4 text-amber-600" />,
           description: 'Monitor active SMS balance credits, sender masking IDs, and dispatch client notification alerts.',
           inputs: [
@@ -408,7 +408,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'current_promotion':
         return {
-          title: 'Promotional Discounts & Campaigns (বিশেষ অফার ও কমিশন)',
+          title: 'Promotional Discounts & Campaigns',
           icon: <Megaphone className="w-4 h-4 text-orange-500" />,
           description: 'Manage active customer discount campaigns, seasonal promotional codes, and volume rebates.',
           inputs: [
@@ -421,7 +421,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'setup_products':
       case 'view_inventory':
         return {
-          title: 'Product Catalog & Real-Time Stock (পণ্য তালিকা ও গুদাম স্টক)',
+          title: 'Product Catalog & Real-Time Stock',
           icon: <Boxes className="w-4 h-4 text-cyan-600" />,
           description: 'Centralized master catalog of architectural glass, aluminium profiles, hardware, and stock levels.',
           inputs: [
@@ -433,7 +433,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'setup_categories':
         return {
-          title: 'Product Categories (পণ্য ক্যাটাগরি কনফিগারেশন)',
+          title: 'Product Categories',
           icon: <FolderTree className="w-4 h-4 text-orange-600" />,
           description: 'Define master classification hierarchy for architectural supplies and materials.',
           inputs: [
@@ -444,18 +444,18 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'setup_units':
         return {
-          title: 'Units of Measurement (পরিমাপের একক / UoM)',
+          title: 'Units of Measurement (UoM)',
           icon: <Ruler className="w-4 h-4 text-amber-600" />,
           description: 'Manage standard inventory conversion units (configurable in Setup).',
           inputs: [
             { name: 'code', label: 'Unit Symbol (Code)', placeholder: 'e.g. ROL' },
-            { name: 'name', label: 'Unit Name (English & Bengali)', placeholder: 'e.g. Roll / রুল' },
+            { name: 'name', label: 'Unit Name', placeholder: 'e.g. Roll' },
             { name: 'detail', label: 'Description & Application', placeholder: 'e.g. Used for rubber gasket & wool pile' },
           ]
         };
       case 'setup_departments':
         return {
-          title: 'Company Departments & Cost Centers (বিভাগ ও শাখা)',
+          title: 'Company Departments & Cost Centers',
           icon: <Briefcase className="w-4 h-4 text-rose-600" />,
           description: 'Operational departments, fabrication workshops, management, and cost center routing.',
           inputs: [
@@ -467,7 +467,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
       case 'setup_warehouses':
       case 'store_transfers':
         return {
-          title: 'Warehouses & Store Locations (গুদাম ও স্টোর ব্যবস্থাপনা)',
+          title: 'Warehouses & Store Locations',
           icon: <Building2 className="w-4 h-4 text-amber-500" />,
           description: 'Primary factory warehouses, showroom godowns, and stock transfer depots.',
           inputs: [
@@ -478,7 +478,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'view_services':
         return {
-          title: 'Maintenance & Technical Services (সার্ভিস ও মেরামত কাজ)',
+          title: 'Maintenance & Technical Services',
           icon: <Tag className="w-4 h-4 text-blue-500" />,
           description: 'Warranty service requests, installation tickets, on-site repairs, and client service billing.',
           inputs: [
@@ -490,25 +490,25 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         };
       case 'admin_task':
         return {
-          title: 'DevExpress SQL System & Admin Tasks (অ্যাডমিন মেইনটেন্যান্স)',
+          title: 'DevExpress SQL System & Admin Tasks',
           icon: <ShieldCheck className="w-4 h-4 text-amber-500" />,
           description: 'Database health checks, index reorganization, storage vacuum, and ledger audit tools.',
         };
       case 'close_day':
         return {
-          title: 'Daily Ledger Reconciliation & Day Close (দৈনিক হিসাব ক্লোজিং)',
+          title: 'Daily Ledger Reconciliation & Day Close',
           icon: <Clock className="w-4 h-4 text-emerald-500" />,
           description: 'Review total revenue, expenses, and cash-in-hand before finalizing the daily books of accounts.',
         };
       case 'about_xaf':
         return {
-          title: 'About DevExpress XAF ERP System (সিস্টেম পরিচিতি)',
+          title: 'About DevExpress XAF ERP System',
           icon: <HelpCircle className="w-4 h-4 text-blue-500" />,
           description: 'Technology @ HR ERP powered by DevExpress eXpressApp Framework (XAF) v21.1.',
         };
       case 'keyboard_shortcuts':
         return {
-          title: 'Keyboard Shortcuts Reference (কীবোর্ড শর্টকাট)',
+          title: 'Keyboard Shortcuts Reference',
           icon: <Keyboard className="w-4 h-4 text-purple-500" />,
           description: 'Speed up your workflow using standard Windows and DevExpress shortcut key combinations.',
         };
@@ -662,7 +662,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add New (নতুন এন্ট্রি)</span>
+                <span>Add New</span>
               </button>
             )}
           </div>
@@ -756,7 +756,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
             <form onSubmit={handleAddNewRecord} className="bg-white p-4 rounded border border-slate-300 shadow-2xs space-y-3">
               <div className="font-semibold text-xs text-slate-800 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
                 <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                <span>নতুন তথ্য এন্ট্রি (Add New Entry)</span>
+                <span>Add New Entry</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {config.inputs.map((field) => (
@@ -790,7 +790,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
                   className="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>Save Record (সংরক্ষণ করুন)</span>
+                  <span>Save Record</span>
                 </button>
               </div>
             </form>
@@ -801,7 +801,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
             <div className="bg-amber-50 border border-amber-300 rounded p-3 text-slate-800 space-y-2 shadow-2xs">
               <div className="font-semibold text-xs text-amber-900 flex items-center gap-1.5">
                 <Send className="w-3.5 h-3.5 text-amber-600" />
-                <span>Send Real-Time Test SMS (পরীক্ষামূলক বার্তা পাঠান)</span>
+                <span>Send Real-Time Test SMS</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
@@ -875,7 +875,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
             <div className="bg-emerald-50 border border-emerald-300 rounded p-3 space-y-2 shadow-2xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-bold text-xs text-emerald-900">End of Day Ledger Balancing (দৈনিক হিসাব সমাপ্তি)</h4>
+                  <h4 className="font-bold text-xs text-emerald-900">End of Day Ledger Balancing</h4>
                   <p className="text-[11px] text-slate-600 mt-0.5">
                     Reconciling day entries for {new Date().toLocaleDateString('en-US')}. All voucher totals and customer payments match ledger registers.
                   </p>
@@ -896,7 +896,7 @@ export const GenericEntityModal: React.FC<GenericEntityModalProps> = ({
         <div className="bg-slate-100 border-t border-slate-300 px-3.5 py-2 flex items-center justify-between shrink-0">
           <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Status: <strong className="text-emerald-700">সক্রিয় ও সিঙ্কড (Online)</strong></span>
+            <span>Status: <strong className="text-emerald-700">Active &amp; Synced (Online)</strong></span>
           </div>
           <button
             onClick={onClose}

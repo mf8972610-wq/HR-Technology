@@ -1154,7 +1154,7 @@ export const DevExpressMdiSales: React.FC<DevExpressMdiSalesProps> = ({
                     <input
                       type="text"
                       value={getDefaultUnit() || ""}
-                      placeholder="একক নির্বাচন করুন"
+                      placeholder="Select unit"
                       readOnly
                       className="w-full mt-1 bg-slate-50 border border-[#c8dcee] rounded px-2.5 py-1.5 text-xs font-medium"
                     />

@@ -197,7 +197,7 @@ export const ReceiptCameraModal: React.FC<ReceiptCameraModalProps> = ({
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-blue-400" />
             <span className="font-bold text-sm text-slate-100">
-              Receipt Camera (রসিদের ছবি তুলুন)
+              Receipt Camera
             </span>
           </div>
 

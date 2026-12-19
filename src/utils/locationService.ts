@@ -282,7 +282,7 @@ export async function searchAnyLocation(query: string): Promise<SavedWeatherLoca
 export function getExactCurrentPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("আপনার ব্রাউজারে জিপিএস লোকেশন সাপোর্ট নেই।"));
+      reject(new Error("Your browser does not support GPS geolocation."));
       return;
     }
 

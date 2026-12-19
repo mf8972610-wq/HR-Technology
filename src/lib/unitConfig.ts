@@ -6,19 +6,19 @@ export interface UnitOption {
 }
 
 export const UNIT_OPTIONS: UnitOption[] = [
-  { value: 'গজ', label: 'গজ (Goj / Yard)' },
-  { value: 'Sft', label: 'Sft (বর্গফুট)' },
-  { value: 'Pcs', label: 'Pcs (পিস)' },
-  { value: 'Kg', label: 'Kg (কেজি)' },
-  { value: 'Ft', label: 'Ft (ফুট)' },
-  { value: 'Meter', label: 'Meter (মিটার)' },
-  { value: 'Box', label: 'Box (বক্স)' },
-  { value: 'Set', label: 'Set (সেট)' },
-  { value: 'Roll', label: 'Roll (রোল)' },
-  { value: 'Bundle', label: 'Bundle (বান্ডেল)' },
-  { value: 'Crate', label: 'Crate (ক্রেট)' },
-  { value: 'Tube', label: 'Tube (টিউব)' },
-  { value: 'Bar', label: 'Bar (বার)' },
+  { value: 'Yard', label: 'Yard' },
+  { value: 'Sft', label: 'Sft (Sq. Ft.)' },
+  { value: 'Pcs', label: 'Pcs (Pieces)' },
+  { value: 'Kg', label: 'Kg (Kilogram)' },
+  { value: 'Ft', label: 'Ft (Feet)' },
+  { value: 'Meter', label: 'Meter' },
+  { value: 'Box', label: 'Box' },
+  { value: 'Set', label: 'Set' },
+  { value: 'Roll', label: 'Roll' },
+  { value: 'Bundle', label: 'Bundle' },
+  { value: 'Crate', label: 'Crate' },
+  { value: 'Tube', label: 'Tube' },
+  { value: 'Bar', label: 'Bar' },
 ];
 
 export function getDefaultUnit(): string {

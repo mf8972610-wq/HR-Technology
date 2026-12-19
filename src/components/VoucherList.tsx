@@ -740,7 +740,7 @@ export const VoucherList: React.FC<VoucherListProps> = ({
             onChange={(e) => setSelectedHead(e.target.value)}
             className="bg-white border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs max-w-[190px]"
           >
-            <option value="ALL">All Account Heads (সকল খাত)</option>
+            <option value="ALL">All Account Heads</option>
             {accountHeads.map((head) => (
               <option key={head.id} value={head.name}>
                 {head.name}
@@ -756,9 +756,9 @@ export const VoucherList: React.FC<VoucherListProps> = ({
             className="bg-white border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs"
           >
             <option value="ALL">All Modes</option>
-            <option value="Cash">Cash (নগদ)</option>
+            <option value="Cash">Cash</option>
             <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cheque">Cheque (চেক)</option>
+            <option value="Cheque">Cheque</option>
             <option value="bKash/MFS">bKash/MFS</option>
           </select>
 
@@ -1127,7 +1127,7 @@ export const VoucherList: React.FC<VoucherListProps> = ({
             </div>
           ) : (
             <span className="text-[10px] text-slate-400 hidden sm:inline">
-              সকল ভাউচার প্রদর্শিত হচ্ছে (All vouchers displayed)
+              All vouchers displayed
             </span>
           )}
         </div>
@@ -1184,7 +1184,7 @@ export const VoucherList: React.FC<VoucherListProps> = ({
                 className="p-2 border-r border-slate-300 cursor-pointer hover:bg-slate-200"
               >
                 <div className="flex items-center gap-1">
-                  <span>Account Head (খরচের খাত)</span>
+                  <span>Account Head</span>
                   <ArrowUpDown className="w-3 h-3 text-slate-400" />
                 </div>
               </th>

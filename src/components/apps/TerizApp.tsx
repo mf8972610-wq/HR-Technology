@@ -36,16 +36,16 @@ import { getDefaultUnit } from '../../lib/unitConfig';
 
 export type TerizActiveView = 
   | 'desktop'
-  | 'purchaseEntry' // মালামাল ক্রয়
-  | 'salesEntry'    // মালামাল বিক্রয়
-  | 'depositEntry'  // বিভিন্ন জমা সমূহ এন্ট্রি
-  | 'expenseEntry'  // বিভিন্ন খরচ সমূহ এন্ট্রি
-  | 'cashBook'      // ক্যাশ বহি
-  | 'journalBook'   // জাবেদা বহি
-  | 'ledgerBook'    // খতিয়ান বহি
-  | 'stockReport'   // মজুদ মালের স্টক ও মূল্য
-  | 'salesReport'   // বিক্রয় বিবরণী
-  | 'registerDialog'; // রেজিস্টার বহি
+  | 'purchaseEntry' // Purchase Entry
+  | 'salesEntry'    // Sales Entry
+  | 'depositEntry'  // Deposit Voucher Entry
+  | 'expenseEntry'  // Expense Voucher Entry
+  | 'cashBook'      // Cash Book
+  | 'journalBook'   // Journal Book
+  | 'ledgerBook'    // Ledger Book
+  | 'stockReport'   // Stock & Valuation Report
+  | 'salesReport'   // Sales Statement
+  | 'registerDialog'; // Register Dialog
 
 export interface TerizAppProps {
   onBackToMain?: () => void;
@@ -91,7 +91,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
 
   // Live Khotiyan (Ledger Book) state synced with saved invoices
   const [ledgerSearch, setLedgerSearch] = useState<string>('');
-  const [selectedLedgerParty, setSelectedLedgerParty] = useState<string>('সকল খতিয়ান (ইনভয়েস ও লেনদেন)');
+  const [selectedLedgerParty, setSelectedLedgerParty] = useState<string>('All Ledgers (Invoices & Transactions)');
   const [savedInvoiceRows, setSavedInvoiceRows] = useState<Array<LedgerEntry & { partyName: string; partyAddress: string }>>([]);
 
   useEffect(() => {
@@ -114,11 +114,11 @@ export const TerizApp: React.FC<TerizAppProps> = ({
           const memo = String(inv.invoiceNo || `INV-${idx + 1}`);
           seenMemos.add(memo);
           const partyName = inv.customerName || 'Walk In Customer';
-          const partyAddress = inv.customerAddress || 'ঢাকা';
+          const partyAddress = inv.customerAddress || '—';
           const dateLabel = inv.date || '';
           const items: any[] = Array.isArray(inv.items) && inv.items.length > 0
             ? inv.items
-            : [{ description: 'বিক্রয় ইনভয়েস', quantity: 1, unitPrice: Number(inv.netTotal || 0), total: Number(inv.netTotal || 0) }];
+            : [{ description: 'Sales Invoice', quantity: 1, unitPrice: Number(inv.netTotal || 0), total: Number(inv.netTotal || 0) }];
 
           items.forEach((it, itemIdx) => {
             const lineTotal = Number(it.total ?? Number(it.quantity || 0) * Number(it.unitPrice || 0));
@@ -127,14 +127,14 @@ export const TerizApp: React.FC<TerizAppProps> = ({
             dynamicEntries.push({
               id: `inv-hist-${inv.id || idx}-${itemIdx}`,
               date: dateLabel,
-              voucherNo: Number(inv.dueAmount || 0) > 0 ? `বাকী ${idx + 1}` : `নগদ ${idx + 1}`,
+              voucherNo: Number(inv.dueAmount || 0) > 0 ? `Due ${idx + 1}` : `Cash ${idx + 1}`,
               memoNo: memo,
               challanNo: memo,
-              itemName: it.description || 'মালামাল বিক্রয়',
+              itemName: it.description || 'Goods Sale',
               quantity: Number(it.quantity || 0),
               rate: Number(it.unitPrice || 0),
               totalPrice: lineTotal,
-              head: 'মালামাল বিক্রয়',
+              head: 'Goods Sale',
               description: partyName,
               deposit: paidShare,
               expense: lineTotal,
@@ -150,10 +150,10 @@ export const TerizApp: React.FC<TerizAppProps> = ({
           if (seenMemos.has(memo)) return;
           seenMemos.add(memo);
           const partyName = sale.customerName || 'Walk In Customer';
-          const partyAddress = sale.customerAddress || 'ঢাকা';
+          const partyAddress = sale.customerAddress || '—';
           const items: any[] = Array.isArray(sale.items) && sale.items.length > 0
             ? sale.items
-            : [{ description: 'বিক্রয় চালান', quantity: 1, unitPrice: Number(sale.totalAmount || 0) }];
+            : [{ description: 'Sales Invoice', quantity: 1, unitPrice: Number(sale.totalAmount || 0) }];
 
           items.forEach((it, itemIdx) => {
             const lineTotal = Number(it.quantity || 0) * Number(it.unitPrice || 0) || Number(sale.totalAmount || 0);
@@ -162,14 +162,14 @@ export const TerizApp: React.FC<TerizAppProps> = ({
             dynamicEntries.push({
               id: `inv-sale-${sale.id || idx}-${itemIdx}`,
               date: sale.date || '',
-              voucherNo: sale.status === 'Paid' ? `নগদ` : `বাকী`,
+              voucherNo: sale.status === 'Paid' ? `Cash` : `Due`,
               memoNo: memo,
               challanNo: memo,
-              itemName: it.description || 'মালামাল বিক্রয়',
+              itemName: it.description || 'Goods Sale',
               quantity: Number(it.quantity || 0),
               rate: Number(it.unitPrice || 0),
               totalPrice: lineTotal,
-              head: 'মালামাল বিক্রয়',
+              head: 'Goods Sale',
               description: partyName,
               deposit: paidShare,
               expense: lineTotal,
@@ -182,7 +182,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
 
         setSavedInvoiceRows(dynamicEntries);
       } catch (err) {
-        console.error('Error syncing invoices to Khotiyan', err);
+        console.error('Error syncing invoices to Ledger', err);
       }
     };
 
@@ -194,14 +194,14 @@ export const TerizApp: React.FC<TerizAppProps> = ({
   const allLedgerRows = useMemo(() => {
     const baseRows = TERIZ_LEDGER_ENTRIES.map((entry) => ({
       ...entry,
-      partyName: 'সোনালী বস্ত্র বিতান',
-      partyAddress: 'খুলনা, খুলনা',
+      partyName: 'General Ledger',
+      partyAddress: '—',
     }));
     return [...baseRows, ...savedInvoiceRows];
   }, [savedInvoiceRows]);
 
   const ledgerPartyOptions = useMemo(() => {
-    const unique = new Set<string>(['সকল খতিয়ান (সোনালী বস্ত্র বিতান ও ইনভয়েস)', 'সোনালী বস্ত্র বিতান']);
+    const unique = new Set<string>(['All Ledgers (Invoices & Transactions)']);
     savedInvoiceRows.forEach((r) => {
       if (r.partyName) unique.add(r.partyName);
     });
@@ -212,7 +212,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
     const q = ledgerSearch.trim().toLowerCase();
     return allLedgerRows.filter((row) => {
       const partyMatch =
-        selectedLedgerParty === 'সকল খতিয়ান (সোনালী বস্ত্র বিতান ও ইনভয়েস)' ||
+        selectedLedgerParty === 'All Ledgers (Invoices & Transactions)' ||
         row.partyName === selectedLedgerParty;
       if (!partyMatch) return false;
       if (!q) return true;
@@ -246,10 +246,10 @@ export const TerizApp: React.FC<TerizAppProps> = ({
     setTimeout(() => setToastMsg(null), 3000);
   };
 
-  // Forms State - Purchase Entry (মালামাল ক্রয়)
+  // Forms State - Purchase Entry
   const [purchaseForm, setPurchaseForm] = useState({
     idNo: '',
-    voucherType: 'নগদ',
+    voucherType: 'Cash',
     challanNo: '',
     vendorName: '',
     date: new Date().toLocaleDateString('en-GB'),
@@ -266,11 +266,11 @@ export const TerizApp: React.FC<TerizAppProps> = ({
     remarks: '',
   });
 
-  // Forms State - Sales Entry (মালামাল বিক্রয়)
+  // Forms State - Sales Entry
   const [salesForm, setSalesForm] = useState({
-    idNo: 'বিক্রয়-',
-    salesType: 'নগদ',
-    customerType: 'ক্রেতা',
+    idNo: 'SLS-',
+    salesType: 'Cash',
+    customerType: 'Customer',
     customerName: '',
     date: new Date().toLocaleDateString('en-GB'),
     unit: getDefaultUnit(),
@@ -280,43 +280,43 @@ export const TerizApp: React.FC<TerizAppProps> = ({
     totalPrice: '',
     netAmount: '',
     cashReceived: '',
-    dueDiscount: '০',
-    cashDiscount: '০',
+    dueDiscount: '0',
+    cashDiscount: '0',
     remarks: '',
   });
 
-  // Forms State - Deposit Entry (বিভিন্ন জমা সমূহ এন্ট্রি)
+  // Forms State - Deposit Entry
   const [depositForm, setDepositForm] = useState({
     voucherNo: '',
     date: new Date().toLocaleDateString('en-GB'),
-    accountHead: 'মালামাল বিক্রয়',
+    accountHead: 'Goods Sale',
     subHead: '',
     address: '',
-    balance: '০',
+    balance: '0',
     memoNo: '',
-    bearer: 'নগদ',
+    bearer: 'Cash',
     description: '',
     cashAmount: '',
   });
 
-  // Forms State - Expense Entry (বিভিন্ন খরচ সমূহ এন্ট্রি)
+  // Forms State - Expense Entry
   const [expenseForm, setExpenseForm] = useState({
     voucherNo: '',
     date: new Date().toLocaleDateString('en-GB'),
     accountHead: '',
     subHead: '',
     address: '',
-    balance: '০',
+    balance: '0',
     memoNo: '',
-    bearer: 'নগদ',
+    bearer: 'Cash',
     description: '',
     cashAmount: '',
   });
 
-  // Register Dialog (Image 8)
-  const [registerDateFrom, setRegisterDateFrom] = useState('14/04/2025');
-  const [registerDateTo, setRegisterDateTo] = useState('22/12/2025');
-  const [selectedRegions, setSelectedRegions] = useState<string[]>(['মেঘনা:অঞ্চল-২৮', 'শেখেরচর:অঞ্চল-০৩']);
+  // Register Dialog
+  const [registerDateFrom, setRegisterDateFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString('en-GB'));
+  const [registerDateTo, setRegisterDateTo] = useState(new Date().toLocaleDateString('en-GB'));
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
 
   const toggleRegion = (region: string) => {
     setSelectedRegions(prev => 
@@ -325,7 +325,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
   };
 
   const handleSavePurchase = () => {
-    showToast('মালামাল ক্রয় এন্ট্রি সফলভাবে সংরক্ষণ করা হয়েছে!');
+    showToast('Purchase entry saved successfully!');
     setActiveView('desktop');
   };
 
@@ -336,7 +336,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       const qtyNum = Number(String(salesForm.qty).replace(/[^\d.]/g, '')) || 1;
       const rateNum = Number(String(salesForm.rate).replace(/[^\d.]/g, '')) || 0;
       const totalNum = Number(String(salesForm.netAmount || salesForm.totalPrice).replace(/[^\d.]/g, '')) || qtyNum * rateNum;
-      const memo = salesForm.idNo && salesForm.idNo !== 'বিক্রয়-' ? salesForm.idNo : `SLS-${Date.now().toString().slice(-6)}`;
+      const memo = salesForm.idNo && salesForm.idNo !== 'SLS-' ? salesForm.idNo : `SLS-${Date.now().toString().slice(-6)}`;
       const newSale = {
         id: `teriz-sale-${Date.now()}`,
         databaseName: companyName,
@@ -344,10 +344,10 @@ export const TerizApp: React.FC<TerizAppProps> = ({
         date: new Date().toISOString().split('T')[0],
         customerName: salesForm.customerName || 'Walk In Customer',
         totalAmount: totalNum,
-        status: salesForm.salesType === 'নগদ' ? 'Paid' : 'Unpaid',
+        status: salesForm.salesType === 'Cash' || salesForm.salesType === '\u09A8\u0997\u09A6' ? 'Paid' : 'Unpaid',
         items: [
           {
-            description: salesForm.itemName || 'মালামাল বিক্রয়',
+            description: salesForm.itemName || 'Goods Sale',
             quantity: qtyNum,
             unitPrice: rateNum || totalNum,
           },
@@ -359,17 +359,17 @@ export const TerizApp: React.FC<TerizAppProps> = ({
     } catch (e) {
       console.error('Failed saving Teriz sale to astgd_sales', e);
     }
-    showToast('মালামাল বিক্রয় এন্ট্রি সফলভাবে সংরক্ষণ করা হয়েছে!');
+    showToast('Sales entry saved successfully!');
     setActiveView('desktop');
   };
 
   const handleSaveDeposit = () => {
-    showToast('জমা ভাউচার সফলভাবে সংরক্ষণ করা হয়েছে!');
+    showToast('Deposit voucher saved successfully!');
     setActiveView('desktop');
   };
 
   const handleSaveExpense = () => {
-    showToast('খরচ ভাউচার সফলভাবে সংরক্ষণ করা হয়েছে!');
+    showToast('Expense voucher saved successfully!');
     setActiveView('desktop');
   };
 
@@ -391,110 +391,110 @@ export const TerizApp: React.FC<TerizAppProps> = ({
         <div className="w-full flex items-center justify-between z-10 px-4">
           <div>
             <div className="text-sm font-semibold text-white drop-shadow">
-              সোমবার, ৮ পৌষ, ১৪৩২ বঙ্গাব্দ।
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </div>
             <div className="text-xs text-blue-100 font-medium">
-              শীতকাল
+              Accounting Suite
             </div>
             <h1 className="text-3xl font-extrabold text-[#D90429] mt-2 drop-shadow-md tracking-tight">
               {bengaliCompanyName}
             </h1>
           </div>
 
-          {/* 4 Interactive Dropdown Command Menus (from Image 4) */}
+          {/* 4 Interactive Dropdown Command Menus */}
           <div className="flex items-start gap-1 text-xs">
-            {/* 1. মালামাল ক্রয়-বিক্রয় এন্ট্রি */}
+            {/* 1. Goods Purchase & Sales */}
             <div className="bg-[#FFE5B4] border border-[#E0A96D] rounded-t-sm shadow-md overflow-hidden w-40">
               <div className="bg-[#D9534F] text-white px-2 py-1 font-bold text-center text-[11px]">
-                মালামাল ক্রয়-বিক্রয় এন্ট্রি
+                Purchase & Sales
               </div>
               <div className="bg-[#FFF8E7] divide-y divide-[#E0A96D]/40 text-slate-800 text-[11px]">
                 <button
                   onClick={() => setActiveView('purchaseEntry')}
                   className="w-full text-center py-1.5 hover:bg-[#D9534F] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  মালামাল ক্রয়
+                  Purchase Entry
                 </button>
                 <button
                   onClick={() => setActiveView('salesEntry')}
                   className="w-full text-center py-1.5 hover:bg-[#D9534F] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  মালামাল বিক্রয়
+                  Sales Entry
                 </button>
               </div>
             </div>
 
-            {/* 2. একাউন্টস ভাউচার এন্ট্রি */}
+            {/* 2. Accounts Voucher Entry */}
             <div className="bg-[#FFE5B4] border border-[#E0A96D] rounded-t-sm shadow-md overflow-hidden w-44">
               <div className="bg-[#1F618D] text-white px-2 py-1 font-bold text-center text-[11px]">
-                একাউন্টস ভাউচার এন্ট্রি
+                Voucher Entry
               </div>
               <div className="bg-[#FFF8E7] divide-y divide-[#E0A96D]/40 text-slate-800 text-[11px]">
                 <button
                   onClick={() => setActiveView('depositEntry')}
                   className="w-full text-center py-1.5 hover:bg-[#1F618D] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  বিভিন্ন জমা সমূহ এন্ট্রি
+                  Deposit Entry
                 </button>
                 <button
                   onClick={() => setActiveView('expenseEntry')}
                   className="w-full text-center py-1.5 hover:bg-[#1F618D] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  বিভিন্ন খরচ সমূহ এন্ট্রি
+                  Expense Entry
                 </button>
               </div>
             </div>
 
-            {/* 3. মালামাল রিপোর্ট */}
+            {/* 3. Inventory Reports */}
             <div className="bg-[#FFE5B4] border border-[#E0A96D] rounded-t-sm shadow-md overflow-hidden w-40">
               <div className="bg-[#2E7D32] text-white px-2 py-1 font-bold text-center text-[11px]">
-                মালামাল রিপোর্ট
+                Inventory Reports
               </div>
               <div className="bg-[#FFF8E7] divide-y divide-[#E0A96D]/40 text-slate-800 text-[11px]">
                 <button
                   onClick={() => setActiveView('stockReport')}
                   className="w-full text-center py-1.5 hover:bg-[#2E7D32] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  স্টক লেজার (মজুদ মাল)
+                  Stock Ledger
                 </button>
                 <button
                   onClick={() => setActiveView('salesReport')}
                   className="w-full text-center py-1.5 hover:bg-[#2E7D32] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  ক্রয়-বিক্রয় রেজিস্টার
+                  Purchase & Sales Register
                 </button>
               </div>
             </div>
 
-            {/* 4. একাউন্টস রিপোর্ট */}
+            {/* 4. Accounts Reports */}
             <div className="bg-[#FFE5B4] border border-[#E0A96D] rounded-t-sm shadow-md overflow-hidden w-44">
               <div className="bg-[#6C3483] text-white px-2 py-1 font-bold text-center text-[11px]">
-                একাউন্টস রিপোর্ট
+                Accounts Reports
               </div>
               <div className="bg-[#FFF8E7] divide-y divide-[#E0A96D]/40 text-slate-800 text-[11px]">
                 <button
                   onClick={() => setActiveView('cashBook')}
                   className="w-full text-center py-1.5 hover:bg-[#6C3483] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  ক্যাশ বহি (Cash Book)
+                  Cash Book
                 </button>
                 <button
                   onClick={() => setActiveView('journalBook')}
                   className="w-full text-center py-1.5 hover:bg-[#6C3483] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  জাবেদা বহি (Journal Book)
+                  Journal Book
                 </button>
                 <button
                   onClick={() => setActiveView('ledgerBook')}
                   className="w-full text-center py-1.5 hover:bg-[#6C3483] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  খতিয়ান বহি (Ledger)
+                  Ledger Book
                 </button>
                 <button
                   onClick={() => setActiveView('registerDialog')}
                   className="w-full text-center py-1.5 hover:bg-[#6C3483] hover:text-white font-medium cursor-pointer transition-colors block"
                 >
-                  রেজিস্টার বহি ডায়ালগ
+                  Register Filter
                 </button>
               </div>
             </div>
@@ -510,27 +510,27 @@ export const TerizApp: React.FC<TerizAppProps> = ({
 
         {/* Bottom Status bar */}
         <div className="w-full bg-[#DCE4EC] border border-[#B0C4DE] px-3 py-1 rounded text-[11px] text-slate-700 flex items-center justify-between shadow-xs">
-          <span>{bengaliCompanyName} • সফটওয়্যার সংস্করণ: 4.2</span>
-          <span>তারিখ: 22/12/2025 (সোম)</span>
+          <span>{bengaliCompanyName} • Version 4.2</span>
+          <span>Date: {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', weekday: 'short' })}</span>
         </div>
       </div>
 
       {/* ========================================================= */}
-      {/* MODAL 1: মালামাল ক্রয় (Goods Purchase) - Matching Image 11 */}
+      {/* MODAL 1: Purchase Entry */}
       {/* ========================================================= */}
       {activeView === 'purchaseEntry' && (
         <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="bg-[#D4E6F1] border-2 border-[#2980B9] w-full max-w-4xl rounded shadow-2xl overflow-hidden flex flex-col text-xs">
             {/* Header */}
             <div className="bg-gradient-to-r from-[#1B4F72] to-[#2E86C1] text-white px-3 py-1.5 flex items-center justify-between font-bold">
-              <span>মালামাল ক্রয় - [{bengaliCompanyName}]</span>
+              <span>Purchase Entry - [{bengaliCompanyName}]</span>
               <button onClick={() => setActiveView('desktop')} className="text-white hover:text-red-200">✕</button>
             </div>
 
             <div className="p-4 space-y-3 bg-[#EAF2F8] overflow-y-auto max-h-[85vh]">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white/70 p-3 rounded border border-[#AED6F1]">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">আইডি নং</label>
+                  <label className="block text-[11px] font-bold text-slate-700">ID No</label>
                   <input 
                     type="text" 
                     value={purchaseForm.idNo} 
@@ -539,18 +539,18 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ভাউচার টাইপ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Voucher Type</label>
                   <select 
                     value={purchaseForm.voucherType} 
                     onChange={e => setPurchaseForm({...purchaseForm, voucherType: e.target.value})}
                     className="w-full bg-white border border-slate-400 px-2 py-1 rounded text-xs"
                   >
-                    <option value="নগদ">নগদ</option>
-                    <option value="বাকী">বাকী</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Due">Due</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">চালান নং</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Challan No</label>
                   <input 
                     type="text" 
                     value={purchaseForm.challanNo} 
@@ -559,7 +559,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">তারিখ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Date</label>
                   <input 
                     type="text" 
                     value={purchaseForm.date} 
@@ -568,7 +568,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">মহাজনের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Supplier Name</label>
                   <input 
                     type="text" 
                     value={purchaseForm.vendorName} 
@@ -577,7 +577,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">মালের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Product Name</label>
                   <input 
                     type="text" 
                     value={purchaseForm.readyItemName} 
@@ -587,7 +587,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700">
-                    পরিমাণ{purchaseForm.unit ? ` (একক: ${purchaseForm.unit})` : ''}
+                    Quantity{purchaseForm.unit ? ` (Unit: ${purchaseForm.unit})` : ''}
                   </label>
                   <input 
                     type="text" 
@@ -597,7 +597,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">দর (টাকা)</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Rate (৳)</label>
                   <input 
                     type="text" 
                     value={purchaseForm.rate} 
@@ -607,25 +607,25 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
               </div>
 
-              {/* Items Grid matching Image 11 */}
+              {/* Items Grid */}
               <div className="bg-white border border-[#2980B9] rounded overflow-hidden">
                 <table className="w-full text-xs">
                   <thead className="bg-[#2980B9] text-white text-[11px]">
                     <tr>
-                      <th className="p-1.5 border border-[#1B4F72] text-left">মালের নাম</th>
-                      <th className="p-1.5 border border-[#1B4F72]">প্রসেস</th>
-                      <th className="p-1.5 border border-[#1B4F72]">রং/ডিজাইন</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-right">পরিমাণ</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-center">একক</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-right">মোট টাকা</th>
-                      <th className="p-1.5 border border-[#1B4F72]">মন্তব্য</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-left">Product Name</th>
+                      <th className="p-1.5 border border-[#1B4F72]">Process</th>
+                      <th className="p-1.5 border border-[#1B4F72]">Color / Design</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-right">Qty</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-center">Unit</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-right">Total</th>
+                      <th className="p-1.5 border border-[#1B4F72]">Remarks</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="bg-blue-50/50">
                       <td className="p-1.5 border border-slate-300 font-semibold">{purchaseForm.readyItemName}</td>
-                      <td className="p-1.5 border border-slate-300 text-center">এক কালার</td>
-                      <td className="p-1.5 border border-slate-300 text-center">প্লেন</td>
+                      <td className="p-1.5 border border-slate-300 text-center">Standard</td>
+                      <td className="p-1.5 border border-slate-300 text-center">Plain</td>
                       <td className="p-1.5 border border-slate-300 text-right font-mono">{purchaseForm.qty}</td>
                       <td className="p-1.5 border border-slate-300 text-center">{purchaseForm.unit}</td>
                       <td className="p-1.5 border border-slate-300 text-right font-bold font-mono">৳ {purchaseForm.totalPrice}</td>
@@ -639,7 +639,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
               <div className="flex items-center justify-between bg-white p-2.5 rounded border border-slate-300">
                 <div className="flex gap-2">
                   <button 
-                    onClick={() => showToast('নতুন আইটেম যোগ করার জন্য রেডি করা হয়েছে!')}
+                    onClick={() => showToast('Ready to add a new item!')}
                     className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold"
                   >
                     Add New
@@ -658,7 +658,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   </button>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-slate-700 mr-2">সর্বমোট মূল্য:</span>
+                  <span className="text-xs font-bold text-slate-700 mr-2">Grand Total:</span>
                   <span className="text-base font-black text-rose-700 font-mono">৳ {purchaseForm.grandTotal}</span>
                 </div>
               </div>
@@ -668,20 +668,20 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 2: মালামাল বিক্রয় (Goods Sales) - Matching Image 9 */}
+      {/* MODAL 2: Sales Entry */}
       {/* ========================================================= */}
       {activeView === 'salesEntry' && (
         <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="bg-[#D4E6F1] border-2 border-[#2980B9] w-full max-w-4xl rounded shadow-2xl overflow-hidden flex flex-col text-xs">
             <div className="bg-gradient-to-r from-[#1B4F72] to-[#2E86C1] text-white px-3 py-1.5 flex items-center justify-between font-bold">
-              <span>মালামাল বিক্রয় - [{bengaliCompanyName}]</span>
+              <span>Sales Entry - [{bengaliCompanyName}]</span>
               <button onClick={() => setActiveView('desktop')} className="text-white hover:text-red-200">✕</button>
             </div>
 
             <div className="p-4 space-y-3 bg-[#EAF2F8] overflow-y-auto max-h-[85vh]">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white/70 p-3 rounded border border-[#AED6F1]">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">আইডি নং</label>
+                  <label className="block text-[11px] font-bold text-slate-700">ID No</label>
                   <input 
                     type="text" 
                     value={salesForm.idNo} 
@@ -690,18 +690,18 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">বিক্রয়ের ধরন</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Sale Type</label>
                   <select 
                     value={salesForm.salesType} 
                     onChange={e => setSalesForm({...salesForm, salesType: e.target.value})}
                     className="w-full bg-white border border-slate-400 px-2 py-1 rounded text-xs"
                   >
-                    <option value="নগদ">নগদ</option>
-                    <option value="বাকী">বাকী</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Due">Due</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ক্রেতা/মহাজনের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Customer / Party Name</label>
                   <input 
                     type="text" 
                     value={salesForm.customerName} 
@@ -710,7 +710,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">তারিখ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Date</label>
                   <input 
                     type="text" 
                     value={salesForm.date} 
@@ -719,7 +719,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">মালের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Product Name</label>
                   <input 
                     type="text" 
                     value={salesForm.itemName} 
@@ -729,7 +729,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700">
-                    পরিমাণ{salesForm.unit ? ` (একক: ${salesForm.unit})` : ''}
+                    Quantity{salesForm.unit ? ` (Unit: ${salesForm.unit})` : ''}
                   </label>
                   <input 
                     type="text" 
@@ -740,7 +740,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700">
-                    দর{salesForm.unit ? ` (প্রতি ${salesForm.unit})` : ' (টাকা)'}
+                    Rate{salesForm.unit ? ` (per ${salesForm.unit})` : ' (৳)'}
                   </label>
                   <input 
                     type="text" 
@@ -750,7 +750,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">নগদ গ্রহণ (টাকা)</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Cash Received (৳)</label>
                   <input 
                     type="text" 
                     value={salesForm.cashReceived} 
@@ -760,24 +760,24 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
               </div>
 
-              {/* Items Grid matching Image 9 */}
+              {/* Items Grid */}
               <div className="bg-white border border-[#2980B9] rounded overflow-hidden">
                 <table className="w-full text-xs">
                   <thead className="bg-[#2980B9] text-white text-[11px]">
                     <tr>
-                      <th className="p-1.5 border border-[#1B4F72] text-left">মালের নাম</th>
-                      <th className="p-1.5 border border-[#1B4F72]">প্রসেস</th>
-                      <th className="p-1.5 border border-[#1B4F72]">রং/ডিজাইন</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-right">পরিমাণ</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-center">একক</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-right">দর</th>
-                      <th className="p-1.5 border border-[#1B4F72] text-right">মোট টাকা</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-left">Product Name</th>
+                      <th className="p-1.5 border border-[#1B4F72]">Process</th>
+                      <th className="p-1.5 border border-[#1B4F72]">Color / Design</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-right">Qty</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-center">Unit</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-right">Rate</th>
+                      <th className="p-1.5 border border-[#1B4F72] text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="bg-blue-50/50">
                       <td className="p-1.5 border border-slate-300 font-semibold">{salesForm.itemName}</td>
-                      <td className="p-1.5 border border-slate-300 text-center">এক কালার</td>
+                      <td className="p-1.5 border border-slate-300 text-center">Standard</td>
                       <td className="p-1.5 border border-slate-300 text-center">-</td>
                       <td className="p-1.5 border border-slate-300 text-right font-mono">{salesForm.qty}</td>
                       <td className="p-1.5 border border-slate-300 text-center">{salesForm.unit}</td>
@@ -791,7 +791,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
               <div className="flex items-center justify-between bg-white p-2.5 rounded border border-slate-300">
                 <div className="flex gap-2">
                   <button 
-                    onClick={() => showToast('নতুন বিক্রয় চালান প্রস্তুত')}
+                    onClick={() => showToast('New sales invoice ready')}
                     className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold"
                   >
                     Add New
@@ -810,7 +810,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   </button>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-slate-700 mr-2">নীট প্রদেয় টাকা:</span>
+                  <span className="text-xs font-bold text-slate-700 mr-2">Net Payable:</span>
                   <span className="text-base font-black text-emerald-700 font-mono">৳ {salesForm.netAmount}</span>
                 </div>
               </div>
@@ -820,20 +820,20 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 3: বিভিন্ন জমা সমূহ এন্ট্রি - Matching Image 2 */}
+      {/* MODAL 3: Deposit Voucher Entry */}
       {/* ========================================================= */}
       {activeView === 'depositEntry' && (
         <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="bg-[#D4E6F1] border-2 border-[#1F618D] w-full max-w-3xl rounded shadow-2xl overflow-hidden flex flex-col text-xs">
             <div className="bg-gradient-to-r from-[#1B4F72] to-[#2E86C1] text-white px-3 py-1.5 flex items-center justify-between font-bold">
-              <span>বিভিন্ন জমা সমূহ এন্ট্রি - [{bengaliCompanyName}]</span>
+              <span>Deposit Entry - [{bengaliCompanyName}]</span>
               <button onClick={() => setActiveView('desktop')} className="text-white hover:text-red-200">✕</button>
             </div>
 
             <div className="p-4 space-y-3 bg-[#EAF2F8]">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-white/80 p-3 rounded border border-slate-300">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ভাউচার নং</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Voucher No</label>
                   <input 
                     type="text" 
                     value={depositForm.voucherNo} 
@@ -842,7 +842,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">তারিখ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Date</label>
                   <input 
                     type="text" 
                     value={depositForm.date} 
@@ -851,7 +851,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ব্যালান্স</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Balance</label>
                   <input 
                     type="text" 
                     value={depositForm.balance} 
@@ -860,7 +860,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">খাতের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Account Head</label>
                   <input 
                     type="text" 
                     value={depositForm.accountHead} 
@@ -869,7 +869,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">উপখাতের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Sub-Head</label>
                   <input 
                     type="text" 
                     value={depositForm.subHead} 
@@ -878,7 +878,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">নগদ টাকা</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Cash Amount</label>
                   <input 
                     type="text" 
                     value={depositForm.cashAmount} 
@@ -887,7 +887,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div className="col-span-2 md:col-span-3">
-                  <label className="block text-[11px] font-bold text-slate-700">বিবরণ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Description</label>
                   <input 
                     type="text" 
                     value={depositForm.description} 
@@ -902,7 +902,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   <button onClick={handleSaveDeposit} className="px-4 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded font-bold">Save</button>
                   <button onClick={() => setActiveView('desktop')} className="px-3 py-1 bg-slate-600 text-white rounded font-bold">Close</button>
                 </div>
-                <span className="font-bold text-slate-700">মোট জমা: ৳ {depositForm.cashAmount}</span>
+                <span className="font-bold text-slate-700">Total Deposit: ৳ {depositForm.cashAmount}</span>
               </div>
             </div>
           </div>
@@ -910,20 +910,20 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 4: বিভিন্ন খরচ সমূহ এন্ট্রি - Matching Image 3 */}
+      {/* MODAL 4: Expense Voucher Entry */}
       {/* ========================================================= */}
       {activeView === 'expenseEntry' && (
         <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="bg-[#D4E6F1] border-2 border-[#1F618D] w-full max-w-3xl rounded shadow-2xl overflow-hidden flex flex-col text-xs">
             <div className="bg-gradient-to-r from-[#1B4F72] to-[#2E86C1] text-white px-3 py-1.5 flex items-center justify-between font-bold">
-              <span>বিভিন্ন খরচ সমূহ এন্ট্রি - [{bengaliCompanyName}]</span>
+              <span>Expense Entry - [{bengaliCompanyName}]</span>
               <button onClick={() => setActiveView('desktop')} className="text-white hover:text-red-200">✕</button>
             </div>
 
             <div className="p-4 space-y-3 bg-[#EAF2F8]">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-white/80 p-3 rounded border border-slate-300">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ভাউচার নং</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Voucher No</label>
                   <input 
                     type="text" 
                     value={expenseForm.voucherNo} 
@@ -932,7 +932,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">তারিখ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Date</label>
                   <input 
                     type="text" 
                     value={expenseForm.date} 
@@ -941,7 +941,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">ব্যালান্স</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Balance</label>
                   <input 
                     type="text" 
                     value={expenseForm.balance} 
@@ -950,7 +950,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">খাতের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Account Head</label>
                   <input 
                     type="text" 
                     value={expenseForm.accountHead} 
@@ -959,7 +959,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">উপখাতের নাম</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Sub-Head</label>
                   <input 
                     type="text" 
                     value={expenseForm.subHead} 
@@ -968,7 +968,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700">নগদ খরচ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Cash Expense</label>
                   <input 
                     type="text" 
                     value={expenseForm.cashAmount} 
@@ -977,7 +977,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   />
                 </div>
                 <div className="col-span-2 md:col-span-3">
-                  <label className="block text-[11px] font-bold text-slate-700">বিবরণ</label>
+                  <label className="block text-[11px] font-bold text-slate-700">Description</label>
                   <input 
                     type="text" 
                     value={expenseForm.description} 
@@ -992,7 +992,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   <button onClick={handleSaveExpense} className="px-4 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded font-bold">Save</button>
                   <button onClick={() => setActiveView('desktop')} className="px-3 py-1 bg-slate-600 text-white rounded font-bold">Close</button>
                 </div>
-                <span className="font-bold text-slate-700">মোট খরচ: ৳ {expenseForm.cashAmount}</span>
+                <span className="font-bold text-slate-700">Total Expense: ৳ {expenseForm.cashAmount}</span>
               </div>
             </div>
           </div>
@@ -1000,7 +1000,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* REPORT 1: ক্যাশ বহি (Cash Book) - Matching Image 1 */}
+      {/* REPORT 1: Cash Book */}
       {/* ========================================================= */}
       {activeView === 'cashBook' && (
         <div className="absolute inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
@@ -1009,7 +1009,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
             <div className="bg-slate-800 text-white px-4 py-2 flex items-center justify-between font-bold text-xs print:hidden">
               <span className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-amber-400" />
-                ক্যাশ বহি - [{bengaliCompanyName}]
+                Cash Book - [{bengaliCompanyName}]
               </span>
               <div className="flex items-center gap-2">
                 <button 
@@ -1017,18 +1017,18 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded flex items-center gap-1 font-semibold"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>প্রিন্ট</span>
+                  <span>Print</span>
                 </button>
                 <button 
                   onClick={() => setActiveView('desktop')}
                   className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded"
                 >
-                  বন্ধ করুন
+                  Close
                 </button>
               </div>
             </div>
 
-            {/* Document Content matching Image 1 */}
+            {/* Document Content */}
             <div className="p-6 bg-[#FCFDFD] space-y-4">
               <div className="text-center space-y-1">
                 <div className="inline-block bg-[#8A9A5B] text-white px-8 py-2 rounded text-2xl font-black shadow-sm tracking-wide">
@@ -1036,11 +1036,11 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
                 <div className="mt-2">
                   <span className="inline-block bg-[#D5D8DC] text-slate-800 px-6 py-1 rounded-full text-sm font-bold">
-                    ক্যাশ বহি
+                    Cash Book
                   </span>
                 </div>
                 <div className="text-xs text-slate-700 font-semibold pt-1">
-                  তারিখ ঃ ৮ পৌষ, ১৪৩২ (সোমবার) • 22 December, 2025 (Monday)
+                  Date: {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
                 </div>
               </div>
 
@@ -1049,12 +1049,12 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#EBF5FB] border-b border-slate-700 text-slate-900 font-bold text-[11px]">
                     <tr>
-                      <th className="p-2 border-r border-slate-700 text-center w-28">তারিখ/ভাউচার নং</th>
-                      <th className="p-2 border-r border-slate-700">বিবরণ / উপখাত</th>
-                      <th className="p-2 border-r border-slate-700 text-center w-20">রশিদ নং</th>
-                      <th className="p-2 border-r border-slate-700 text-right w-28">জমা</th>
-                      <th className="p-2 border-r border-slate-700 text-right w-28">খরচ</th>
-                      <th className="p-2 text-right w-28">ব্যালান্স</th>
+                      <th className="p-2 border-r border-slate-700 text-center w-28">Date / Voucher No</th>
+                      <th className="p-2 border-r border-slate-700">Description / Sub-Head</th>
+                      <th className="p-2 border-r border-slate-700 text-center w-20">Receipt No</th>
+                      <th className="p-2 border-r border-slate-700 text-right w-28">Deposit</th>
+                      <th className="p-2 border-r border-slate-700 text-right w-28">Expense</th>
+                      <th className="p-2 text-right w-28">Balance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-400 font-mono text-xs">
@@ -1071,25 +1071,45 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                           {entry.receiptNo}
                         </td>
                         <td className="p-2 border-r border-slate-700 text-right font-bold text-emerald-800">
-                          {entry.deposit > 0 ? entry.deposit.toLocaleString('bn-BD') : '-'}
+                          {entry.deposit > 0 ? entry.deposit.toLocaleString('en-US') : '-'}
                         </td>
                         <td className="p-2 border-r border-slate-700 text-right font-bold text-rose-800">
-                          {entry.expense > 0 ? entry.expense.toLocaleString('bn-BD') : '-'}
+                          {entry.expense > 0 ? entry.expense.toLocaleString('en-US') : '-'}
                         </td>
                         <td className="p-2 text-right font-bold text-slate-900">
-                          {entry.balance.toLocaleString('bn-BD')}
+                          {entry.balance.toLocaleString('en-US')}
                         </td>
                       </tr>
                     ))}
+                    {cashBookEntries.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center font-sans text-slate-500">
+                          No cash entries yet. New entries will appear here automatically.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
-                  <tfoot className="border-t-2 border-slate-800 bg-[#EAEDED] font-bold text-xs">
-                    <tr>
-                      <td colSpan={3} className="p-2 border-r border-slate-700 text-right font-sans">সর্ব মোট :-</td>
-                      <td className="p-2 border-r border-slate-700 text-right text-emerald-900 font-mono">৭৫,৯১০</td>
-                      <td className="p-2 border-r border-slate-700 text-right text-rose-900 font-mono">২৫,০০০</td>
-                      <td className="p-2 text-right text-blue-950 font-black font-mono">৫০,৯১০</td>
-                    </tr>
-                  </tfoot>
+                  {(() => {
+                    const totalDeposit = cashBookEntries.reduce((sum, e) => sum + (Number(e.deposit) || 0), 0);
+                    const totalExpense = cashBookEntries.reduce((sum, e) => sum + (Number(e.expense) || 0), 0);
+                    const netBalance = totalDeposit - totalExpense;
+                    return (
+                      <tfoot className="border-t-2 border-slate-800 bg-[#EAEDED] font-bold text-xs">
+                        <tr>
+                          <td colSpan={3} className="p-2 border-r border-slate-700 text-right font-sans">Grand Total:</td>
+                          <td className="p-2 border-r border-slate-700 text-right text-emerald-900 font-mono">
+                            {totalDeposit.toLocaleString('en-US')}
+                          </td>
+                          <td className="p-2 border-r border-slate-700 text-right text-rose-900 font-mono">
+                            {totalExpense.toLocaleString('en-US')}
+                          </td>
+                          <td className="p-2 text-right text-blue-950 font-black font-mono">
+                            {netBalance.toLocaleString('en-US')}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    );
+                  })()}
                 </table>
               </div>
             </div>
@@ -1098,7 +1118,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* REPORT 2: জাবেদা বহি (Journal Book) - Matching Image 6 */}
+      {/* REPORT 2: Journal Book */}
       {/* ========================================================= */}
       {activeView === 'journalBook' && (
         <div className="absolute inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
@@ -1106,11 +1126,11 @@ export const TerizApp: React.FC<TerizAppProps> = ({
             <div className="bg-slate-800 text-white px-4 py-2 flex items-center justify-between font-bold text-xs print:hidden">
               <span className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-amber-400" />
-                জাবেদা বহি - [{bengaliCompanyName}]
+                Journal Book - [{bengaliCompanyName}]
               </span>
               <div className="flex items-center gap-2">
-                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">প্রিন্ট</button>
-                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">বন্ধ করুন</button>
+                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">Print</button>
+                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">Close</button>
               </div>
             </div>
 
@@ -1121,94 +1141,114 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
                 <div>
                   <span className="inline-block border-2 border-slate-800 px-6 py-1 rounded text-sm font-extrabold mt-1">
-                    জাবেদা বহি
+                    Journal Book
                   </span>
                 </div>
                 <div className="text-xs text-slate-700 font-semibold pt-1">
-                  ৮ পৌষ, ১৪৩২ (সোমবার) • ইংরেজি : ২২/১২/২০২৫
+                  Date: {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
                 </div>
               </div>
 
-              {/* Dual Column Journal: জমা (Left) vs খরচ (Right) */}
-              <div className="border border-slate-800 grid grid-cols-2 text-xs">
-                {/* জমা (Left Side) */}
-                <div className="border-r border-slate-800">
-                  <div className="bg-[#D2B4DE] p-1.5 font-bold text-center border-b border-slate-800">জমা</div>
-                  <div className="p-3 space-y-2">
-                    <div className="flex justify-between font-semibold">
-                      <span>শুভ কাপড় বিক্রয়</span>
-                      <span></span>
-                    </div>
-                    <div className="flex justify-between pl-4 text-slate-700">
-                      <span>রয়েল পপলিন (৫০০)</span>
-                      <span className="font-mono font-bold">২৭,৫০০.০০</span>
-                    </div>
-                    <div className="border-t border-slate-300 pt-1 flex justify-between font-bold text-emerald-800">
-                      <span>মোট আমদানী</span>
-                      <span className="font-mono">২৭,৫০০.০০</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-slate-700">
-                      <span>সাবেক তহবিল</span>
-                      <span className="font-mono">২,৮২১,০৯৫.০০</span>
-                    </div>
-                    <div className="border-t-2 border-double border-slate-800 pt-1 flex justify-between font-black text-slate-900">
-                      <span>মোট -</span>
-                      <span className="font-mono">২,৮৪৮,৫৯৫.০০</span>
-                    </div>
-                  </div>
-                </div>
+              {(() => {
+                const depositRows = cashBookEntries.filter((e) => (Number(e.deposit) || 0) > 0);
+                const expenseRows = cashBookEntries.filter((e) => (Number(e.expense) || 0) > 0);
+                const totalIncome = depositRows.reduce((sum, e) => sum + (Number(e.deposit) || 0), 0);
+                const totalExpense = expenseRows.reduce((sum, e) => sum + (Number(e.expense) || 0), 0);
+                const prevBalance = 0;
+                const currentBalance = prevBalance + totalIncome - totalExpense;
+                const grandTotal = Math.max(prevBalance + totalIncome, totalExpense + currentBalance);
+                const fmt = (n: number) =>
+                  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-                {/* খরচ (Right Side) */}
-                <div>
-                  <div className="bg-[#D2B4DE] p-1.5 font-bold text-center border-b border-slate-800">খরচ</div>
-                  <div className="p-3 space-y-2">
-                    <div className="flex justify-between font-semibold">
-                      <span>খুচরা কাপড় খরিদ</span>
-                      <span></span>
-                    </div>
-                    <div className="flex justify-between pl-4 text-slate-700">
-                      <span>রয়েল পপলিন (৫০০)</span>
-                      <span className="font-mono font-bold">২৫,০০০.০০</span>
-                    </div>
-                    <div className="border-t border-slate-300 pt-1 flex justify-between font-bold text-rose-800">
-                      <span>মোট খরচ</span>
-                      <span className="font-mono">২৫,০০০.০০</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-slate-700">
-                      <span>বর্তমান তহবিল</span>
-                      <span className="font-mono">২,৮২৩,৫৯৫.০০</span>
-                    </div>
-                    <div className="border-t-2 border-double border-slate-800 pt-1 flex justify-between font-black text-slate-900">
-                      <span>মোট -</span>
-                      <span className="font-mono">২,৮৪৮,৫৯৫.০০</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                return (
+                  <>
+                    {/* Dual Column Journal: Deposit (Left) vs Expense (Right) */}
+                    <div className="border border-slate-800 grid grid-cols-2 text-xs">
+                      {/* Deposit (Left Side) */}
+                      <div className="border-r border-slate-800">
+                        <div className="bg-[#D2B4DE] p-1.5 font-bold text-center border-b border-slate-800">Deposit / Credit</div>
+                        <div className="p-3 space-y-2">
+                          {depositRows.length === 0 ? (
+                            <div className="text-slate-400 text-center py-2">No deposit entries yet</div>
+                          ) : (
+                            depositRows.map((row) => (
+                              <div key={row.id} className="flex justify-between gap-2 text-slate-700">
+                                <span className="truncate">{row.description || row.subHead || 'Deposit'}</span>
+                                <span className="font-mono font-bold shrink-0">{fmt(Number(row.deposit) || 0)}</span>
+                              </div>
+                            ))
+                          )}
+                          <div className="border-t border-slate-300 pt-1 flex justify-between font-bold text-emerald-800">
+                            <span>Total Income</span>
+                            <span className="font-mono">{fmt(totalIncome)}</span>
+                          </div>
+                          <div className="flex justify-between font-bold text-slate-700">
+                            <span>Previous Balance</span>
+                            <span className="font-mono">{fmt(prevBalance)}</span>
+                          </div>
+                          <div className="border-t-2 border-double border-slate-800 pt-1 flex justify-between font-black text-slate-900">
+                            <span>Total</span>
+                            <span className="font-mono">{fmt(grandTotal)}</span>
+                          </div>
+                        </div>
+                      </div>
 
-              {/* জায় মিলানী তহবিল (Trial Balance Block) matching Image 6 */}
-              <div className="border border-slate-800 text-xs">
-                <div className="bg-[#7FB3D5] text-white p-1 text-center font-bold">জায় মিলানী তহবিল</div>
-                <div className="p-3 grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <div className="flex justify-between"><span>সাবেক আমানত:</span><span className="font-mono">২,৫২৬,৪১৬.২৫</span></div>
-                    <div className="flex justify-between"><span>অদ্য আমানত:</span><span className="font-mono">০.০০</span></div>
-                    <div className="flex justify-between border-t border-slate-400 font-bold"><span>মোট আমানত:</span><span className="font-mono">২,৫২৬,৪১৬.২৫</span></div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between"><span>সাবেক হাওলাত:</span><span className="font-mono">২,৭৭২,৬৮৫.০০</span></div>
-                    <div className="flex justify-between"><span>অদ্য হাওলাত:</span><span className="font-mono">০.০০</span></div>
-                    <div className="flex justify-between border-t border-slate-400 font-bold"><span>মোট হাওলাত:</span><span className="font-mono">২,৭৭২,৬৮৫.০০</span></div>
-                  </div>
-                </div>
-              </div>
+                      {/* Expense (Right Side) */}
+                      <div>
+                        <div className="bg-[#D2B4DE] p-1.5 font-bold text-center border-b border-slate-800">Expense / Debit</div>
+                        <div className="p-3 space-y-2">
+                          {expenseRows.length === 0 ? (
+                            <div className="text-slate-400 text-center py-2">No expense entries yet</div>
+                          ) : (
+                            expenseRows.map((row) => (
+                              <div key={row.id} className="flex justify-between gap-2 text-slate-700">
+                                <span className="truncate">{row.description || row.subHead || 'Expense'}</span>
+                                <span className="font-mono font-bold shrink-0">{fmt(Number(row.expense) || 0)}</span>
+                              </div>
+                            ))
+                          )}
+                          <div className="border-t border-slate-300 pt-1 flex justify-between font-bold text-rose-800">
+                            <span>Total Expense</span>
+                            <span className="font-mono">{fmt(totalExpense)}</span>
+                          </div>
+                          <div className="flex justify-between font-bold text-slate-700">
+                            <span>Current Balance</span>
+                            <span className="font-mono">{fmt(currentBalance)}</span>
+                          </div>
+                          <div className="border-t-2 border-double border-slate-800 pt-1 flex justify-between font-black text-slate-900">
+                            <span>Total</span>
+                            <span className="font-mono">{fmt(grandTotal)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Trial Balance Summary */}
+                    <div className="border border-slate-800 text-xs">
+                      <div className="bg-[#7FB3D5] text-white p-1 text-center font-bold">Trial Balance Summary</div>
+                      <div className="p-3 grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <div className="flex justify-between"><span>Previous Deposit:</span><span className="font-mono">{fmt(0)}</span></div>
+                          <div className="flex justify-between"><span>Today&apos;s Deposit:</span><span className="font-mono">{fmt(totalIncome)}</span></div>
+                          <div className="flex justify-between border-t border-slate-400 font-bold"><span>Total Deposit:</span><span className="font-mono">{fmt(totalIncome)}</span></div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between"><span>Previous Advance:</span><span className="font-mono">{fmt(0)}</span></div>
+                          <div className="flex justify-between"><span>Today&apos;s Advance:</span><span className="font-mono">{fmt(totalExpense)}</span></div>
+                          <div className="flex justify-between border-t border-slate-400 font-bold"><span>Total Advance:</span><span className="font-mono">{fmt(totalExpense)}</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
       )}
 
       {/* ========================================================= */}
-      {/* REPORT 3: খতিয়ান বহি (Ledger Book) - Matching Image 5 */}
+      {/* REPORT 3: Ledger Book */}
       {/* ========================================================= */}
       {activeView === 'ledgerBook' && (
         <div className="absolute inset-0 bg-slate-900/85 z-50 flex flex-col p-2 sm:p-4 overflow-y-auto">
@@ -1217,9 +1257,9 @@ export const TerizApp: React.FC<TerizAppProps> = ({
               <span className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-amber-400" />
                 <span>
-                  খতিয়ান বহি (বাকীখাত ও ইনভয়েস হিসাব) - [
-                  {selectedLedgerParty === 'সকল খতিয়ান (সোনালী বস্ত্র বিতান ও ইনভয়েস)'
-                    ? 'সোনালী বস্ত্র বিতান, খুলনা'
+                  Ledger Book (Due & Invoice Accounts) - [
+                  {selectedLedgerParty === 'All Ledgers (Invoices & Transactions)'
+                    ? 'All Accounts'
                     : selectedLedgerParty}
                   ]
                 </span>
@@ -1242,8 +1282,8 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                     type="text"
                     value={ledgerSearch}
                     onChange={(e) => setLedgerSearch(e.target.value)}
-                    placeholder="মেমো, ভাউচার বা মাল খুঁজুন..."
-                    className="pl-7 pr-2 py-1 bg-slate-700 border border-slate-500 rounded text-[11px] text-white placeholder-slate-300 focus:outline-none focus:border-amber-400 w-44"
+                    placeholder="Search memo, voucher, or item..."
+                    className="pl-7 pr-2 py-1 bg-slate-700 border border-slate-500 rounded text-[11px] text-white placeholder-slate-300 focus:outline-none focus:border-amber-400 w-48"
                   />
                 </div>
                 <button
@@ -1251,13 +1291,13 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>প্রিন্ট</span>
+                  <span>Print</span>
                 </button>
                 <button
                   onClick={() => setActiveView('desktop')}
                   className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded cursor-pointer"
                 >
-                  বন্ধ করুন
+                  Close
                 </button>
               </div>
             </div>
@@ -1267,28 +1307,25 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <div className="inline-block bg-[#8A9A5B] text-white px-8 py-1.5 rounded text-2xl font-black shadow-xs">
                   {bengaliCompanyName}
                 </div>
-                <div className="text-sm font-bold text-slate-800">খতিয়ান বহি • বাকীখাত ও বিক্রয় ইনভয়েস হিসাব</div>
+                <div className="text-sm font-bold text-slate-800">Ledger Book • Due Accounts & Sales Invoices</div>
                 <div className="text-xs text-slate-600">
-                  ১ বৈশাখ, ১৪৩২ হইতে ৮ পৌষ, ১৪৩২ পর্যন্ত (14 April, 2025 to 22 December, 2025)
+                  As of {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
                 </div>
               </div>
 
               <div className="bg-slate-100 p-2.5 rounded text-xs flex flex-wrap justify-between gap-2 font-semibold border border-slate-300 shrink-0">
                 <div>
-                  পার্টির নাম ঃ{' '}
+                  Party Name:{' '}
                   <span className="font-bold text-blue-900">
-                    {selectedLedgerParty === 'সকল খতিয়ান (সোনালী বস্ত্র বিতান ও ইনভয়েস)'
-                      ? 'সোনালী বস্ত্র বিতান (ও সংরক্ষিত ইনভয়েসসমূহ)'
+                    {selectedLedgerParty === 'All Ledgers (Invoices & Transactions)'
+                      ? 'All Saved Invoices & Accounts'
                       : selectedLedgerParty}
                   </span>
                 </div>
                 <div>
-                  পার্টির ঠিকানা ঃ{' '}
+                  Address:{' '}
                   <span className="text-slate-700">
-                    {selectedLedgerParty === 'সকল খতিয়ান (সোনালী বস্ত্র বিতান ও ইনভয়েস)' ||
-                    selectedLedgerParty === 'সোনালী বস্ত্র বিতান'
-                      ? 'খুলনা, খুলনা'
-                      : filteredLedgerRows[0]?.partyAddress || 'ঢাকা'}
+                    {filteredLedgerRows[0]?.partyAddress || '—'}
                   </span>
                 </div>
               </div>
@@ -1297,16 +1334,16 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <table className="w-full text-xs border border-slate-700 border-collapse">
                   <thead className="bg-[#EBF5FB] font-bold text-[11px] sticky top-0">
                     <tr>
-                      <th className="p-1.5 border border-slate-700 text-center">তারিখ</th>
-                      <th className="p-1.5 border border-slate-700 text-center">ভাউচার</th>
-                      <th className="p-1.5 border border-slate-700 text-center">মেমো</th>
-                      <th className="p-1.5 border border-slate-700 text-left">মালের নাম / বিবরণ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">পরিমাণ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">দর</th>
-                      <th className="p-1.5 border border-slate-700 text-right">টাকা</th>
-                      <th className="p-1.5 border border-slate-700 text-right">জমা</th>
-                      <th className="p-1.5 border border-slate-700 text-right">খরচ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">ব্যালান্স</th>
+                      <th className="p-1.5 border border-slate-700 text-center">Date</th>
+                      <th className="p-1.5 border border-slate-700 text-center">Voucher</th>
+                      <th className="p-1.5 border border-slate-700 text-center">Memo</th>
+                      <th className="p-1.5 border border-slate-700 text-left">Item / Description</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Qty</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Rate</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Amount</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Deposit</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Expense</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Balance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-400 font-mono text-[11px]">
@@ -1317,36 +1354,36 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                         <td className="p-1.5 border border-slate-700 text-center whitespace-nowrap">{l.memoNo}</td>
                         <td className="p-1.5 border border-slate-700 font-sans font-medium">
                           {l.itemName || l.description}
-                          {l.partyName && l.partyName !== 'সোনালী বস্ত্র বিতান' && (
+                          {l.partyName && l.partyName !== 'General Ledger' && (
                             <span className="ml-1.5 text-[10px] text-blue-700 font-semibold">
                               ({l.partyName})
                             </span>
                           )}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right">
-                          {l.quantity > 0 ? l.quantity.toLocaleString('bn-BD') : ''}
+                          {l.quantity > 0 ? l.quantity.toLocaleString('en-US') : ''}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right">
-                          {l.rate > 0 ? l.rate.toLocaleString('bn-BD') : ''}
+                          {l.rate > 0 ? l.rate.toLocaleString('en-US') : ''}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right">
-                          {l.totalPrice > 0 ? l.totalPrice.toLocaleString('bn-BD') : ''}
+                          {l.totalPrice > 0 ? l.totalPrice.toLocaleString('en-US') : ''}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right text-emerald-800 font-bold">
-                          {l.deposit > 0 ? l.deposit.toLocaleString('bn-BD') : ''}
+                          {l.deposit > 0 ? l.deposit.toLocaleString('en-US') : ''}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right text-rose-800 font-bold">
-                          {l.expense > 0 ? l.expense.toLocaleString('bn-BD') : ''}
+                          {l.expense > 0 ? l.expense.toLocaleString('en-US') : ''}
                         </td>
                         <td className="p-1.5 border border-slate-700 text-right font-black text-slate-900">
-                          {l.balance.toLocaleString('bn-BD')}
+                          {l.balance.toLocaleString('en-US')}
                         </td>
                       </tr>
                     ))}
                     {filteredLedgerRows.length === 0 && (
                       <tr>
                         <td colSpan={10} className="p-8 text-center font-sans text-slate-500">
-                          অনুসন্ধান অনুযায়ী কোনো খতিয়ান এন্ট্রি পাওয়া যায়নি।
+                          No ledger entries found matching your filter.
                         </td>
                       </tr>
                     )}
@@ -1355,23 +1392,23 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                     <tfoot className="bg-[#EAEDED] border-t-2 border-slate-800 font-bold text-xs">
                       <tr>
                         <td colSpan={4} className="p-2 border border-slate-700 text-right font-sans">
-                          সর্বমোট হিসাব :-
+                          Grand Total:
                         </td>
                         <td className="p-2 border border-slate-700 text-right font-mono">
-                          {ledgerTotals.qty > 0 ? ledgerTotals.qty.toLocaleString('bn-BD') : '-'}
+                          {ledgerTotals.qty > 0 ? ledgerTotals.qty.toLocaleString('en-US') : '-'}
                         </td>
                         <td className="p-2 border border-slate-700 text-right font-mono">-</td>
                         <td className="p-2 border border-slate-700 text-right font-mono text-slate-900">
-                          {ledgerTotals.totalPrice.toLocaleString('bn-BD')}
+                          {ledgerTotals.totalPrice.toLocaleString('en-US')}
                         </td>
                         <td className="p-2 border border-slate-700 text-right font-mono text-emerald-900">
-                          {ledgerTotals.deposit.toLocaleString('bn-BD')}
+                          {ledgerTotals.deposit.toLocaleString('en-US')}
                         </td>
                         <td className="p-2 border border-slate-700 text-right font-mono text-rose-900">
-                          {ledgerTotals.expense.toLocaleString('bn-BD')}
+                          {ledgerTotals.expense.toLocaleString('en-US')}
                         </td>
                         <td className="p-2 border border-slate-700 text-right font-mono font-black text-blue-950">
-                          {ledgerTotals.closingBalance.toLocaleString('bn-BD')}
+                          {ledgerTotals.closingBalance.toLocaleString('en-US')}
                         </td>
                       </tr>
                     </tfoot>
@@ -1384,7 +1421,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* REPORT 4: মজুদ মালের স্টক ও মূল্য - Matching Image 10 */}
+      {/* REPORT 4: Stock & Valuation Report */}
       {/* ========================================================= */}
       {activeView === 'stockReport' && (
         <div className="absolute inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
@@ -1392,53 +1429,62 @@ export const TerizApp: React.FC<TerizAppProps> = ({
             <div className="bg-slate-800 text-white px-4 py-2 flex items-center justify-between font-bold text-xs shrink-0 print:hidden">
               <span className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-emerald-400" />
-                মজুদ মালের স্টক ও মূল্য - [{bengaliCompanyName}]
+                Stock & Valuation Report - [{bengaliCompanyName}]
               </span>
               <div className="flex items-center gap-2">
-                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">প্রিন্ট</button>
-                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">বন্ধ করুন</button>
+                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">Print</button>
+                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">Close</button>
               </div>
             </div>
 
             <div className="p-4 bg-white space-y-3 overflow-y-auto flex-1">
               <div className="text-center space-y-1">
                 <div className="text-xl font-black text-slate-900">{bengaliCompanyName}</div>
-                <div className="text-sm font-extrabold text-blue-900">মজুদ মালের স্টক ও মূল্য</div>
-                <div className="text-xs text-slate-600">১৭ অগ্রহায়ণ ১৪৩২ হইতে ৮ পৌষ ১৪৩২ (01 Dec 2025 to 22 Dec 2025)</div>
+                <div className="text-sm font-extrabold text-blue-900">Stock & Valuation Report</div>
+                <div className="text-xs text-slate-600">
+                  Date: {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
+                </div>
               </div>
 
               <div className="border border-slate-700 rounded overflow-hidden">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#EBF5FB] border-b border-slate-700 font-bold text-[11px]">
                     <tr>
-                      <th className="p-1.5 border border-slate-700">মালের নাম</th>
-                      <th className="p-1.5 border border-slate-700 text-right">আমদানী</th>
-                      <th className="p-1.5 border border-slate-700 text-right">বিক্রয়</th>
-                      <th className="p-1.5 border border-slate-700 text-right">বর্তমান মজুদ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">আমদানী মূল্য</th>
-                      <th className="p-1.5 border border-slate-700 text-right">বিক্রয় মূল্য</th>
-                      <th className="p-1.5 border border-slate-700 text-right bg-amber-50">মজুদ মূল্য</th>
+                      <th className="p-1.5 border border-slate-700">Item Name</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Stock In</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Sold</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Current Stock</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Purchase Value</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Sales Value</th>
+                      <th className="p-1.5 border border-slate-700 text-right bg-amber-50">Stock Value</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-400 font-mono text-xs">
                     {stockList.map(item => (
                       <tr key={item.id} className="hover:bg-slate-50">
                         <td className="p-1.5 border border-slate-700 font-sans font-medium">{item.name}</td>
-                        <td className="p-1.5 border border-slate-700 text-right">{item.inQty.toLocaleString()}</td>
-                        <td className="p-1.5 border border-slate-700 text-right">{item.outQty.toLocaleString()}</td>
-                        <td className="p-1.5 border border-slate-700 text-right font-bold text-blue-900">{item.currentStock.toLocaleString()}</td>
-                        <td className="p-1.5 border border-slate-700 text-right">{item.inValue.toLocaleString()}</td>
-                        <td className="p-1.5 border border-slate-700 text-right">{item.outValue.toLocaleString()}</td>
-                        <td className="p-1.5 border border-slate-700 text-right font-bold text-emerald-900 bg-amber-50/50">{item.stockValue.toLocaleString()}</td>
+                        <td className="p-1.5 border border-slate-700 text-right">{item.inQty.toLocaleString('en-US')}</td>
+                        <td className="p-1.5 border border-slate-700 text-right">{item.outQty.toLocaleString('en-US')}</td>
+                        <td className="p-1.5 border border-slate-700 text-right font-bold text-blue-900">{item.currentStock.toLocaleString('en-US')}</td>
+                        <td className="p-1.5 border border-slate-700 text-right">{item.inValue.toLocaleString('en-US')}</td>
+                        <td className="p-1.5 border border-slate-700 text-right">{item.outValue.toLocaleString('en-US')}</td>
+                        <td className="p-1.5 border border-slate-700 text-right font-bold text-emerald-900 bg-amber-50/50">{item.stockValue.toLocaleString('en-US')}</td>
                       </tr>
                     ))}
+                    {stockList.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="p-6 text-center font-sans text-slate-500">
+                          No stock items added yet. Stock and valuation will appear once products are added.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                   <tfoot className="border-t-2 border-slate-800 bg-[#EAEDED] font-bold text-xs">
                     <tr>
-                      <td className="p-2 border border-slate-700 font-sans">সর্বমোট মূল্য ঃ</td>
+                      <td className="p-2 border border-slate-700 font-sans">Total Stock Value:</td>
                       <td colSpan={5} className="border border-slate-700"></td>
                       <td className="p-2 border border-slate-700 text-right font-mono font-black text-rose-800 text-sm">
-                        ৳ ২,৮৯৮,২৯৬.১৩
+                        ৳ {stockList.reduce((sum, item) => sum + (Number(item.stockValue) || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                     </tr>
                   </tfoot>
@@ -1450,16 +1496,16 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* REPORT 5: বিক্রয় বিবরণী - Matching Image 7 */}
+      {/* REPORT 5: Sales Statement */}
       {/* ========================================================= */}
       {activeView === 'salesReport' && (
         <div className="absolute inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
           <div className="bg-white border-2 border-slate-700 w-full max-w-6xl rounded shadow-2xl overflow-hidden flex flex-col my-auto text-slate-900 max-h-[92vh]">
             <div className="bg-slate-800 text-white px-4 py-2 flex items-center justify-between font-bold text-xs shrink-0 print:hidden">
-              <span>বিক্রয় বিবরণী - [{bengaliCompanyName}]</span>
+              <span>Sales Statement - [{bengaliCompanyName}]</span>
               <div className="flex items-center gap-2">
-                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">প্রিন্ট</button>
-                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">বন্ধ করুন</button>
+                <button onClick={() => window.print()} className="px-2.5 py-1 bg-emerald-600 text-white rounded font-semibold">Print</button>
+                <button onClick={() => setActiveView('desktop')} className="px-2.5 py-1 bg-slate-700 text-white rounded">Close</button>
               </div>
             </div>
 
@@ -1468,23 +1514,25 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <div className="inline-block bg-[#8A9A5B] text-white px-8 py-1.5 rounded text-2xl font-black">
                   {bengaliCompanyName}
                 </div>
-                <div className="text-sm font-extrabold text-slate-900">বিক্রয় বিবরণী</div>
-                <div className="text-xs text-slate-600">১৭ অগ্রহায়ণ ১৪৩২ হইতে ৮ পৌষ ১৪৩২ (01 Dec 2025 to 22 Dec 2025)</div>
+                <div className="text-sm font-extrabold text-slate-900">Sales Statement</div>
+                <div className="text-xs text-slate-600">
+                  As of {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
+                </div>
               </div>
 
               <div className="border border-slate-700 rounded overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse min-w-[800px]">
                   <thead className="bg-[#EBF5FB] border-b border-slate-700 font-bold text-[10px]">
                     <tr>
-                      <th className="p-1.5 border border-slate-700">তারিখ</th>
-                      <th className="p-1.5 border border-slate-700">চালান নং</th>
-                      <th className="p-1.5 border border-slate-700">আই ডি</th>
-                      <th className="p-1.5 border border-slate-700">পার্টি/মালের নাম</th>
-                      <th className="p-1.5 border border-slate-700 text-right">পরিমাণ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">দর</th>
-                      <th className="p-1.5 border border-slate-700 text-right">নগদ গ্রহণ</th>
-                      <th className="p-1.5 border border-slate-700 text-right">মোট মূল্য</th>
-                      <th className="p-1.5 border border-slate-700 text-right">গ্রোস লাভ</th>
+                      <th className="p-1.5 border border-slate-700">Date</th>
+                      <th className="p-1.5 border border-slate-700">Challan No</th>
+                      <th className="p-1.5 border border-slate-700">ID</th>
+                      <th className="p-1.5 border border-slate-700">Party / Item Name</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Qty</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Rate</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Cash Received</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Total Price</th>
+                      <th className="p-1.5 border border-slate-700 text-right">Gross Profit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-400 font-mono text-xs">
@@ -1496,8 +1544,8 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                         <td className="p-1.5 border border-slate-700 font-sans font-medium">{sr.partyOrItemName}</td>
                         <td className="p-1.5 border border-slate-700 text-right">{sr.quantity > 0 ? sr.quantity : ''}</td>
                         <td className="p-1.5 border border-slate-700 text-right">{sr.unitPrice > 0 ? sr.unitPrice : ''}</td>
-                        <td className="p-1.5 border border-slate-700 text-right font-bold text-emerald-800">{sr.cashReceived > 0 ? sr.cashReceived.toLocaleString('bn-BD') : ''}</td>
-                        <td className="p-1.5 border border-slate-700 text-right font-bold">{sr.totalPrice > 0 ? sr.totalPrice.toLocaleString('bn-BD') : ''}</td>
+                        <td className="p-1.5 border border-slate-700 text-right font-bold text-emerald-800">{sr.cashReceived > 0 ? sr.cashReceived.toLocaleString('en-US') : ''}</td>
+                        <td className="p-1.5 border border-slate-700 text-right font-bold">{sr.totalPrice > 0 ? sr.totalPrice.toLocaleString('en-US') : ''}</td>
                         <td className="p-1.5 border border-slate-700 text-right text-rose-800 font-bold">{sr.grossProfit > 0 ? sr.grossProfit : ''}</td>
                       </tr>
                     ))}
@@ -1510,13 +1558,13 @@ export const TerizApp: React.FC<TerizAppProps> = ({
       )}
 
       {/* ========================================================= */}
-      {/* DIALOG 6: রেজিস্টার বহি ডায়ালগ - Matching Image 8 */}
+      {/* DIALOG 6: Register Filter Dialog */}
       {/* ========================================================= */}
       {activeView === 'registerDialog' && (
         <div className="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
           <div className="bg-[#D4E6F1] border-2 border-[#1F618D] w-full max-w-2xl rounded shadow-2xl overflow-hidden text-xs">
             <div className="bg-[#1F618D] text-white px-3 py-1.5 flex items-center justify-between font-bold">
-              <span>রেজিস্টার বহি - [তারিখ ও অঞ্চল ফিল্টার]</span>
+              <span>Register Books - [Date & Region Filter]</span>
               <button onClick={() => setActiveView('desktop')} className="text-white hover:text-red-200">✕</button>
             </div>
 
@@ -1524,7 +1572,7 @@ export const TerizApp: React.FC<TerizAppProps> = ({
               {/* Date Filters */}
               <div className="bg-white p-2.5 rounded border border-slate-300 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-700">ভাউচার তারিখ:</span>
+                  <span className="font-bold text-slate-700">Voucher Date:</span>
                   <input 
                     type="text" 
                     value={registerDateFrom} 
@@ -1541,31 +1589,31 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 </div>
               </div>
 
-              {/* Report Links & Region Checklist matching Image 8 */}
+              {/* Report Links & Region Checklist */}
               <div className="grid grid-cols-2 gap-3">
                 {/* Left: Report Buttons */}
                 <div className="bg-white p-3 rounded border border-slate-300 space-y-1.5 flex flex-col justify-center">
                   <button onClick={() => setActiveView('cashBook')} className="w-full text-left px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white rounded border border-blue-200 font-semibold">
-                    ক্যাশ বহি (Cash Book)
+                    Cash Book
                   </button>
                   <button onClick={() => setActiveView('journalBook')} className="w-full text-left px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white rounded border border-blue-200 font-semibold">
-                    জাবেদা বহি (Journal Book)
+                    Journal Book
                   </button>
                   <button onClick={() => setActiveView('ledgerBook')} className="w-full text-left px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white rounded border border-blue-200 font-semibold">
-                    খতিয়ান বহি (Ledger)
+                    Ledger Book
                   </button>
                   <button onClick={() => setActiveView('stockReport')} className="w-full text-left px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white rounded border border-blue-200 font-semibold">
-                    স্টক ও মজুদ মালের মূল্য
+                    Stock & Valuation Report
                   </button>
                   <button onClick={() => setActiveView('salesReport')} className="w-full text-left px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white rounded border border-blue-200 font-semibold">
-                    ক্রয়-বিক্রয় রেজিস্টার
+                    Purchase & Sales Register
                   </button>
                 </div>
 
                 {/* Right: Regions Checklist */}
                 <div className="bg-white p-2.5 rounded border border-slate-300 flex flex-col">
                   <div className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-1 text-[11px] flex justify-between items-center">
-                    <span>কাস্টমার অঞ্চল এর নাম</span>
+                    <span>Customer Regions</span>
                     <span className="text-[10px] text-blue-600 cursor-pointer" onClick={() => setSelectedRegions(TERIZ_REGIONS)}>Select All</span>
                   </div>
                   <div className="overflow-y-auto max-h-48 space-y-1 pr-1 custom-scrollbar">

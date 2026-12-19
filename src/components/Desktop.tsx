@@ -12,7 +12,7 @@ export function Desktop() {
 
   const desktopIcons: { id: AppId; icon: any; label: string }[] = [
     { id: 'hrapp', icon: Building2, label: 'HR Technology' },
-    { id: 'terizapp', icon: BookOpen, label: 'হিসাব ও খতিয়ান বহি' },
+    { id: 'terizapp', icon: BookOpen, label: 'Accounts & Ledger' },
     { id: 'weatherapp', icon: CloudSun, label: 'Weather Radar' },
   ];
 
@@ -317,7 +317,7 @@ export function Desktop() {
             <HRApp />
           </Window>
           
-          <Window id="terizapp" title="হিসাব ও খতিয়ান বহি (Accounts & Inventory Solution)" icon={<BookOpen size={16} />} defaultSize={{ width: 1200, height: 800 }}>
+          <Window id="terizapp" title="Accounts & Inventory Solution" icon={<BookOpen size={16} />} defaultSize={{ width: 1200, height: 800 }}>
             <TerizApp />
           </Window>
 

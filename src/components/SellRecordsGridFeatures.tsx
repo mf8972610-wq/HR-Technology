@@ -219,7 +219,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-1",
     code: "HW-4MM-RUB",
     name: "4MM Rubber",
-    bengaliName: "৪ মি.মি. রাবার",
+    bengaliName: "4MM Rubber",
     modelNo: "HW-MDL-4RUB",
     serialNo: "SN-2026-HW001",
     category: "Hardware",
@@ -233,7 +233,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-2",
     code: "GL-25-BEL",
     name: "2.5mm Belgian Mirror single",
-    bengaliName: "২.৫ মি.মি. বেলজিয়াম মিরর",
+    bengaliName: "2.5mm Belgian Mirror",
     modelNo: "GL-MDL-25BEL",
     serialNo: "SN-2026-GL002",
     category: "Glass",
@@ -247,7 +247,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-3",
     code: "GL-5-COF",
     name: "5mm Coffee Artibolt New",
-    bengaliName: "৫ মি.মি. কফি আর্টিবোল্ট",
+    bengaliName: "5mm Coffee Artibolt",
     modelNo: "GL-MDL-5COF",
     serialNo: "SN-2026-GL003",
     category: "Glass",
@@ -261,7 +261,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-4",
     code: "GL-6-OCEAN",
     name: "6mm Ocean Blue Marcury Bideshi",
-    bengaliName: "৬ মি.মি. ওশান ব্লু মার্কারি বিদেশি",
+    bengaliName: "6mm Ocean Blue Mercury Imported",
     modelNo: "GL-MDL-6OCN",
     serialNo: "SN-2026-GL004",
     category: "Glass",
@@ -275,7 +275,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-5",
     code: "GL-35-MIR",
     name: "3.5mm Mirror Desi",
-    bengaliName: "৩.৫ মি.মি. মিরর দেশি",
+    bengaliName: "3.5mm Mirror Local",
     modelNo: "GL-MDL-35MIR",
     serialNo: "SN-2026-GL005",
     category: "Glass",
@@ -289,7 +289,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-6",
     code: "GL-35-WHT",
     name: "3.5mm White Desi",
-    bengaliName: "৩.৫ মি.মি. হোয়াইট দেশি",
+    bengaliName: "3.5mm White Local",
     modelNo: "GL-MDL-35WHT",
     serialNo: "SN-2026-GL006",
     category: "Glass",
@@ -303,7 +303,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-7",
     code: "GL-GRN-MIR",
     name: "Green Mirror Bideshi",
-    bengaliName: "গ্রিন মিরর বিদেশি",
+    bengaliName: "Green Mirror Imported",
     modelNo: "GL-MDL-GRNMIR",
     serialNo: "SN-2026-GL007",
     category: "Glass",
@@ -317,7 +317,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-8",
     code: "GL-GRN-OCN-KAJ",
     name: "Green Ocean Blue Marcury Bideshi + Kajal Blue Desi Marcury",
-    bengaliName: "গ্রিন ওশান ব্লু + কাজল ব্লু দেশি মার্কারি",
+    bengaliName: "Green Ocean Blue + Kajal Blue Local Mercury",
     modelNo: "GL-MDL-OCNKAJ",
     serialNo: "SN-2026-GL008",
     category: "Glass",
@@ -331,7 +331,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-9",
     code: "GL-GRN-OCN",
     name: "Green Ocean Blue Marcury Bideshi",
-    bengaliName: "গ্রিন ওশান ব্লু মার্কারি বিদেশি",
+    bengaliName: "Green Ocean Blue Mercury Imported",
     modelNo: "GL-MDL-GRNOCN",
     serialNo: "SN-2026-GL009",
     category: "Glass",
@@ -345,7 +345,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-10",
     code: "GL-GRN-KAJ",
     name: "Green Kajal Blue Marcury Bideshi",
-    bengaliName: "গ্রিন কাজল ব্লু মার্কারি বিদেশি",
+    bengaliName: "Green Kajal Blue Mercury Imported",
     modelNo: "GL-MDL-GRNKAJ",
     serialNo: "SN-2026-GL010",
     category: "Glass",
@@ -359,7 +359,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-11",
     code: "GL-GRN-CRY",
     name: "Green Crystal Bideshi",
-    bengaliName: "গ্রিন ক্রিস্টাল বিদেশি",
+    bengaliName: "Green Crystal Imported",
     modelNo: "GL-MDL-GRNCRY",
     serialNo: "SN-2026-GL011",
     category: "Glass",
@@ -373,7 +373,7 @@ export const GLASS_HARDWARE_SEED_PRODUCTS: ProductItem[] = [
     id: "gh-12",
     code: "GL-GRN-WHT",
     name: "Green White Deshi",
-    bengaliName: "গ্রিন হোয়াইট দেশি",
+    bengaliName: "Green White Local",
     modelNo: "GL-MDL-GRNWHT",
     serialNo: "SN-2026-GL012",
     category: "Glass",
@@ -504,7 +504,7 @@ export const ProductsLookupPopover: React.FC<ProductsLookupPopoverProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-[42px] shrink-0 text-[11.5px] text-[#0f172a]">Type:</span>
           <div className="flex-1 flex items-center justify-between h-[22px] px-1.5 bg-white border border-[#8db2e3] text-[11.5px]">
-            <span>Products (মডেল ও সিরিয়াল নং সহ)</span>
+            <span>Products (with Model &amp; Serial No)</span>
             <span className="w-[15px] h-[18px] -mr-1 flex items-center justify-center bg-gradient-to-b from-[#e8f2fd] to-[#bfd7f3] border-l border-[#8db2e3] text-[#1e3a5f]">
               <ChevronDown size={10} />
             </span>
@@ -538,7 +538,7 @@ export const ProductsLookupPopover: React.FC<ProductsLookupPopoverProps> = ({
                   onClose();
                 }
               }}
-              placeholder="নাম, কোড, মডেল বা সিরিয়াল নং দিয়ে খুঁজুন..."
+              placeholder="Search by name, code, model, or serial no..."
               className="flex-1 min-w-0 text-[11.5px] text-[#0f172a] bg-transparent focus:outline-none"
             />
             {findText && (
@@ -624,7 +624,7 @@ export const ProductsLookupPopover: React.FC<ProductsLookupPopoverProps> = ({
                         )}
                         {prod.rackNo && (
                           <span className="text-[#0369a1] font-sans font-medium bg-[#e0f2fe] px-1 rounded-sm">
-                            র্যাক: {prod.rackNo}
+                            Rack: {prod.rackNo}
                           </span>
                         )}
                       </div>

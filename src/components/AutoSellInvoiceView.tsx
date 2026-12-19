@@ -573,7 +573,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
   const [qrProductName, setQrProductName] = useState("");
   const [qrQty, setQrQty] = useState("1");
   const [qrRate, setQrRate] = useState("340");
-  const [qrReason, setQrReason] = useState("সাইজ পরিবর্তন / রিটার্ন অ্যাডজাস্টমেন্ট");
+  const [qrReason, setQrReason] = useState("Size change / return adjustment");
 
   // Print preview modal state
   const [printPreviewMode, setPrintPreviewMode] = useState<null | "a4" | "pos">(null);
@@ -824,7 +824,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
       ...layoutState,
       rows: nextRows,
     });
-    showToast("লেআউট Best Fit প্রয়োগ করা হয়েছে", "success");
+    showToast("Layout Best Fit applied", "success");
   };
 
   const handleSetCellSizeConstraint = (
@@ -1024,7 +1024,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     } catch {
       // ignore
     }
-    showToast("লেআউট ডিফল্ট অবস্থায় রিসেট করা হয়েছে (Reset Layout)", "success");
+    showToast("Layout reset to default", "success");
   };
 
   const handleResetLayout = () => {
@@ -1777,7 +1777,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
 
   const handleResetForm = () => {
     updateCurrentDraft((d) => createFreshDraft(d.tabId));
-    showToast("ইনভয়েস ফর্ম রিসেট করা হয়েছে (Form Reset)", "success");
+    showToast("Invoice form reset", "success");
   };
 
   const handleResetGridViewSettings = () => {
@@ -1791,7 +1791,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     setShowAutoFilterRow(false);
     setColFilters({});
     setToolbars([{ id: "main", name: "Toolbar", visible: true, builtIn: true }]);
-    showToast("Sell Records ভিউ সেটিংস রিসেট করা হয়েছে", "success");
+    showToast("Sell Records view settings reset", "success");
   };
 
   const handleExportGridRecords = (format: "csv" | "xls" | "html" | "txt") => {
@@ -1840,7 +1840,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast(`Sell Records এক্সপোর্ট সম্পন্ন হয়েছে (.${format})`, "success");
+    showToast(`Sell Records exported (.${format})`, "success");
   };
 
   const handleSaveFromSellRecordModal = (
@@ -1884,7 +1884,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     if (closeAfter) {
       setShowSellRecordDetailModal(false);
     }
-    showToast("Sell Record তালিকায় যুক্ত হয়েছে", "success");
+    showToast("Sell Record added to list", "success");
   };
 
   const handleSelectCatalogProductForRow = (rowIndex: number, prod: ProductItem) => {
@@ -2029,7 +2029,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     );
 
     if (validItems.length === 0) {
-      showToast("কমপক্ষে ১টি পণ্য (Products) যোগ করুন!", "warning");
+      showToast("Please add at least 1 product!", "warning");
       return false;
     }
 
@@ -2055,7 +2055,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
 
     if (dueAmount > 0 && currentDraft.extraFields.customerCanHaveDue === false) {
       showToast(
-        "এই কাস্টমারের জন্য বাকি (Due) অনুমোদিত নয় (Customer Can Have Due আনচেক করা)!",
+        "Due balance is not allowed for this customer (Customer Can Have Due is unchecked)!",
         "warning"
       );
       return false;
@@ -2187,7 +2187,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     }, 40);
 
     showToast(
-      `মেমো ${generatedMemo} সংরক্ষিত হয়েছে (মোট: ${netTotal.toFixed(2)}৳)! নতুন ইনভয়েস প্রস্তুত (${freshNextDraft.memoNo})`,
+      `Memo ${generatedMemo} saved (Total: ${netTotal.toFixed(2)}৳)! New invoice ready (${freshNextDraft.memoNo})`,
       "success"
     );
 
@@ -2260,7 +2260,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
     setQpModelNo("");
     setQpSerialNo("");
     setShowInlineQuickPurchase(false);
-    showToast(`Quick Purchase "${newProd.name}" (Model: ${newProd.modelNo}, Serial: ${newProd.serialNo}) স্টকে ও ইনভয়েসে যুক্ত হয়েছে!`, "success");
+    showToast(`Quick Purchase "${newProd.name}" (Model: ${newProd.modelNo}, Serial: ${newProd.serialNo}) added to stock and invoice!`, "success");
   };
 
   // Inline Quick Return Submit
@@ -2317,7 +2317,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
 
     setQrProductName("");
     setShowInlineQuickReturn(false);
-    showToast(`Quick Return (-${credit.toFixed(2)}৳) ইনভয়েসে সমন্বয় করা হয়েছে!`, "success");
+    showToast(`Quick Return (-${credit.toFixed(2)}৳) adjusted in invoice!`, "success");
   };
 
   // Referrals handlers
@@ -2667,7 +2667,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
           <button
             type="button"
             onClick={handleRequestCloseWindow}
-            title="বিক্রয় অপশন মেনুতে ফিরে যান (Back to Sales Home)"
+            title="Back to Sales Home"
             className="flex items-center gap-1.5 px-2.5 py-1 text-[12px] text-[#1e3a5f] bg-gradient-to-b from-[#dfecfa] to-[#c5dbf3] hover:from-[#eef5fd] hover:to-[#d7e7f9] border-t border-x border-[#8db2e3] rounded-t-[2px] cursor-pointer transition-colors"
           >
             <span className="grid grid-cols-2 gap-[1px] w-3 h-3 p-[1px] bg-white border border-[#7aa3d9]">
@@ -3006,7 +3006,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={handleAddRow}
-                  title="নতুন সারি যোগ করুন (Add New Product Row)"
+                  title="Add New Product Row"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#334155] cursor-pointer"
                 >
                   <FilePlus2 size={14} />
@@ -3016,7 +3016,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={requestDeleteSelectedRow}
-                  title="নির্বাচিত সারি মুছুন (Delete Selected Row - Ctrl+D)"
+                  title="Delete Selected Row (Ctrl+D)"
                   className="p-1 hover:bg-[#fee2e2] active:bg-[#fecaca] border border-transparent hover:border-[#f87171] rounded-[2px] text-[#64748b] hover:text-[#dc2626] cursor-pointer"
                 >
                   <X size={14} strokeWidth={2.2} />
@@ -3026,7 +3026,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSaveInvoice(false)}
-                  title="ইনভয়েস সংরক্ষণ করুন (Save Invoice - Ctrl+S)"
+                  title="Save Invoice (Ctrl+S)"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#1e3a8a] cursor-pointer"
                 >
                   <Save size={14} />
@@ -3036,7 +3036,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSaveInvoice(true, "a4")}
-                  title="সংরক্ষণ ও প্রিন্ট প্রিভিউ (Save & Print Invoice)"
+                  title="Save & Print Invoice"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#334155] cursor-pointer"
                 >
                   <Share size={14} />
@@ -3046,7 +3046,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={handleResetForm}
-                  title="ফর্ম ক্লিয়ার / নতুন মেমো রিসেট (Reset Form)"
+                  title="Clear Form / Reset New Memo"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#059669] cursor-pointer"
                 >
                   <LayoutGrid size={14} />
@@ -3056,7 +3056,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleMoveRow(-1)}
-                  title="সারি উপরে নিন (Move Row Up)"
+                  title="Move Row Up"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#475569] cursor-pointer"
                 >
                   <span className="w-3.5 h-3.5 rounded-full bg-[#94a3b8] text-white flex items-center justify-center">
@@ -3068,7 +3068,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleMoveRow(1)}
-                  title="সারি নিচে নিন (Move Row Down)"
+                  title="Move Row Down"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#475569] cursor-pointer"
                 >
                   <span className="w-3.5 h-3.5 rounded-full bg-[#94a3b8] text-white flex items-center justify-center">
@@ -3169,7 +3169,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                     onClick={() =>
                       setOpenMenu(openMenu === "printMenu" ? null : "printMenu")
                     }
-                    title="প্রিন্ট ও রসিদ অপশন (Print / Memo Preview)"
+                    title="Print / Memo Preview"
                     className="px-1.5 py-0.5 hover:bg-[#c5dcf7] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#0f172a] flex items-center gap-0.5 cursor-pointer"
                   >
                     <Printer size={14} />
@@ -3222,7 +3222,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCatalogModal(true)}
-                  title="পণ্য তালিকা থেকে খুঁজুন (Search Product Catalog)"
+                  title="Search Product Catalog"
                   className="p-1 hover:bg-[#c5dcf7] active:bg-[#b0cef2] border border-transparent hover:border-[#8db2e3] rounded-[2px] text-[#0f172a] cursor-pointer"
                 >
                   <FileSearch size={14} />
@@ -4096,7 +4096,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                   );
                 }
 
-                // 3b. Rack / Table No (র্যাক নং / টেবিল নং বা নাম / রুম লোকেশন)
+                // 3b. Rack / Table No (Rack / Table / Room Location)
                 if (fieldId === "rackTableNo") {
                   return (
                     <div className="relative w-full">
@@ -4104,7 +4104,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                         type="text"
                         list="erp-rack-table-datalist"
                         readOnly={isCustomizingLayout}
-                        placeholder="র্যাক নং / টেবিল নং / রুম (e.g. Rack A-01, Table-2)"
+                        placeholder="Rack No / Table No / Room (e.g. Rack A-01, Table-2)"
                         value={currentDraft.rackTableNo || ""}
                         onChange={(e) =>
                           updateCurrentDraft((d) => ({
@@ -4115,15 +4115,15 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                         className="w-full h-[23px] px-1.5 bg-white border border-[#9ebce0] focus:border-[#4b89dc] text-[12px] text-[#111827] placeholder:text-[#94a3b8] focus:outline-none"
                       />
                       <datalist id="erp-rack-table-datalist">
-                        <option value="Rack A-01 (গ্রাউন্ড ফ্লোর - মেইন গ্লাস)" />
-                        <option value="Rack A-02 (টেম্পার্ড গ্লাস স্ট্যান্ড)" />
-                        <option value="Rack B-01 (অ্যালুমিনিয়াম সেকশন র্যাক)" />
-                        <option value="Rack B-02 (স্লাইডিং প্রোফাইল স্ট্যান্ড)" />
-                        <option value="Table #1 (কাটিং টেবিল)" />
-                        <option value="Table #2 (ফ্যাব্রিকেশন ও ফিটিং টেবিল)" />
-                        <option value="Room-1 (সেন্ট্রাল ওয়্যারহাউজ)" />
-                        <option value="Room-2 (হার্ডওয়্যার ও সিলিকন গোডাউন)" />
-                        <option value="Shelf C-03 (লক, হ্যান্ডেল ও এক্সেসরিজ)" />
+                        <option value="Rack A-01 (Ground Floor - Main Section)" />
+                        <option value="Rack A-02 (Display Stand)" />
+                        <option value="Rack B-01 (Section Rack)" />
+                        <option value="Rack B-02 (Profile Stand)" />
+                        <option value="Table #1 (Cutting Table)" />
+                        <option value="Table #2 (Assembly & Fitting Table)" />
+                        <option value="Room-1 (Central Warehouse)" />
+                        <option value="Room-2 (Hardware & Supplies Store)" />
+                        <option value="Shelf C-03 (Accessories & Fittings)" />
                       </datalist>
                     </div>
                   );
@@ -4166,7 +4166,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                       />
                       <button
                         type="button"
-                        title={`স্বয়ংক্রিয় মেমো (${autoMemoVal}) সেট করুন`}
+                        title={`Set auto memo (${autoMemoVal})`}
                         onClick={() => {
                           if (isCustomizingLayout) return;
                           updateCurrentDraft((d) => ({ ...d, memoNo: autoMemoVal }));
@@ -4811,7 +4811,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                       />
                       {discountAmount > 0 && (
                         <div className="text-right text-[10.5px] font-mono text-[#0d2b5e]">
-                          ছাড় ({discountPercent}%): -{discountAmount.toFixed(2)}৳
+                          Discount ({discountPercent}%): -{discountAmount.toFixed(2)}৳
                         </div>
                       )}
                     </div>
@@ -5605,7 +5605,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 <input
                   type="text"
                   autoFocus
-                  placeholder="পণ্য কোড, নাম বা ক্যাটাগরি দিয়ে খুঁজুন..."
+                  placeholder="Search by product code, name, or category..."
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
                   className="w-full pl-8 pr-3 py-1.5 bg-white border border-[#8db2e3] text-[12px] focus:outline-none focus:border-[#3b82f6]"
@@ -5676,7 +5676,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
           >
             <div className="px-3 py-2 bg-gradient-to-b from-[#dce9f9] to-[#b5cfee] border-b border-[#8db2e3] flex items-center justify-between">
               <span className="text-[13px] font-bold text-[#0d2b5e]">
-                Quick Purchase — তাৎক্ষণিক পণ্য ক্রয় ও ইনভয়েসে যোগ
+                Quick Purchase — Instant Product Purchase & Add to Invoice
               </span>
               <button
                 type="button"
@@ -5827,7 +5827,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
           >
             <div className="px-3 py-2 bg-gradient-to-b from-[#dce9f9] to-[#b5cfee] border-b border-[#8db2e3] flex items-center justify-between">
               <span className="text-[13px] font-bold text-[#0d2b5e]">
-                Quick Return — ফেরত পণ্য সমন্বয় (Exchange / Credit)
+                Quick Return — Returned Item Adjustment (Exchange / Credit)
               </span>
               <button
                 type="button"
@@ -5848,7 +5848,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                   autoFocus
                   value={qrProductName}
                   onChange={(e) => setQrProductName(e.target.value)}
-                  placeholder="ফেরত পণ্যের নাম লিখুন"
+                  placeholder="Enter returned product name"
                   className="w-full px-2 py-1.5 bg-white border border-[#8db2e3] focus:outline-none"
                 />
               </div>
@@ -5928,7 +5928,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
             <div className="p-3 max-h-[360px] overflow-y-auto bg-white">
               {recentSavedSales.length === 0 ? (
                 <p className="text-center py-8 text-[12px] text-[#64748b]">
-                  এখনো কোনো ইনভয়েস সংরক্ষিত হয়নি।
+                  No invoices saved yet.
                 </p>
               ) : (
                 <table className="w-full border-collapse text-[12px]">
@@ -6052,7 +6052,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                   </div>
                   {previewData.rackTableNo && previewData.rackTableNo !== "—" && (
                     <div className="text-[11px] text-[#0369a1] font-medium mt-0.5">
-                      <strong>র্যাক / টেবিল:</strong>{" "}
+                      <strong>Rack / Table:</strong>{" "}
                       <span className="font-sans font-semibold bg-[#e0f2fe] text-[#0369a1] px-1 py-0.5 rounded">
                         {previewData.rackTableNo}
                       </span>
@@ -6095,7 +6095,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                               {item.serialNo && <span>S/N: <strong>{item.serialNo}</strong></span>}
                               {item.rackNo && (
                                 <span className="font-sans font-medium text-[#0369a1] bg-[#e0f2fe] px-1 rounded">
-                                  র্যাক/লোকেশন: {item.rackNo}
+                                  Rack/Location: {item.rackNo}
                                 </span>
                               )}
                             </div>
@@ -6290,7 +6290,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
               addedObjectModelFieldIds: merged,
             });
             showToast(
-              `${newIds.length}টি নতুন ফিল্ড Hidden Items-এ যোগ হয়েছে`,
+              `${newIds.length} new field(s) added to Hidden Items`,
               "success"
             );
           }}
@@ -6439,7 +6439,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
           onAddObjectModelColumns={(newColIds) => {
             setChooserColIds((prev) => Array.from(new Set([...prev, ...newColIds])));
             showToast(
-              `${newColIds.length}টি কলাম Customization: Sell Record-এ যুক্ত হয়েছে`,
+              `${newColIds.length} column(s) added to Customization: Sell Record`,
               "success"
             );
           }}

@@ -45,7 +45,7 @@ export const OfflineIndicator: React.FC = () => {
     return (
       <div className="fixed bottom-4 right-4 z-[200] flex items-center gap-3 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xl">
         <RefreshCw size={14} />
-        <span>নতুন আপডেট (v{updateInfo.version}) প্রস্তুত!</span>
+        <span>New update (v{updateInfo.version}) is ready!</span>
         <button
           type="button"
           onClick={() => {
@@ -54,7 +54,7 @@ export const OfflineIndicator: React.FC = () => {
           }}
           className="rounded-lg bg-white px-2.5 py-1 text-emerald-700 hover:bg-emerald-50 cursor-pointer"
         >
-          রিস্টার্ট ও আপডেট
+          Restart &amp; Update
         </button>
       </div>
     );
@@ -64,7 +64,7 @@ export const OfflineIndicator: React.FC = () => {
     return (
       <div className="fixed bottom-4 right-4 z-[200] flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white shadow-xl">
         <RefreshCw size={14} className="animate-spin" />
-        <span>আপডেট ডাউনলোড হচ্ছে... {Math.round(updateInfo.percent ?? 0)}%</span>
+        <span>Downloading update... {Math.round(updateInfo.percent ?? 0)}%</span>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export const OfflineIndicator: React.FC = () => {
     return (
       <div className="fixed bottom-4 left-4 z-[200] flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xl">
         <WifiOff size={14} />
-        <span>অফলাইন মোড — সংরক্ষিত ডাটা ব্যবহার হচ্ছে।</span>
+        <span>Offline mode — using saved local data.</span>
       </div>
     );
   }

@@ -445,7 +445,7 @@ export function WeatherWidget({ onOpen }: WeatherWidgetProps) {
             <button
               type="button"
               onClick={handleQuickSnapToExactGps}
-              title="রিয়েল-টাইম এক্স্যাক্ট জিপিএস লোকেশন (Live Exact GPS)"
+              title="Live Exact GPS Location"
               className={cn(
                 "p-1.5 rounded-xl backdrop-blur-md border transition-all cursor-pointer shrink-0",
                 locationMode === "live-gps"

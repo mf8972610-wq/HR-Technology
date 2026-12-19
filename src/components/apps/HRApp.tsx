@@ -137,6 +137,7 @@ import {
   ReceiptArchiveView,
   AddExpenseVoucherView,
   ExpenseDetailsView,
+  ManageExpenseHeadsView,
   StoreTransfersView,
   CheckSmsBalanceView,
   CurrentPromotionsView,
@@ -294,7 +295,7 @@ export function HRApp() {
       date: todayIso,
       amount,
       method,
-      note: note || "কাস্টমার পেমেন্ট আদায়",
+      note: note || "Customer payment received",
     };
 
     setCustomerPayments((prev) => {
@@ -365,7 +366,7 @@ export function HRApp() {
             name: historyEntry.customerName,
             bengaliName: historyEntry.customerName,
             phone: historyEntry.customerPhone || "—",
-            address: historyEntry.customerAddress || "ঢাকা",
+            address: historyEntry.customerAddress || "—",
             totalBilled: historyEntry.netTotal,
             totalPaid: Math.min(historyEntry.netTotal, historyEntry.paidTotal),
             dueAmount: historyEntry.dueAmount,
@@ -409,8 +410,8 @@ export function HRApp() {
       const rawJson = JSON.stringify(parsed);
       if (
         rawJson.includes("InterThaiGlass") ||
-        rawJson.includes("তেরিজ") ||
-        rawJson.includes("হিসাবের খেলাঘর")
+        rawJson.includes("\u09A4\u09C7\u09B0\u09BF\u099C") ||
+        rawJson.includes("\u09B9\u09BF\u09B8\u09BE\u09AC\u09C7\u09B0 \u0996\u09C7\u09B2\u09BE\u0998\u09B0")
       ) {
         localStorage.setItem("it_company_profile", JSON.stringify(INITIAL_COMPANY_PROFILE));
         return INITIAL_COMPANY_PROFILE;
@@ -453,8 +454,8 @@ export function HRApp() {
     setEditingProfile(updated);
     localStorage.setItem("it_company_profile", JSON.stringify(updated));
     setCustomAlert({
-      title: "প্রতিষ্ঠান তথ্য সংরক্ষিত হয়েছে",
-      message: `প্রতিষ্ঠান নাম সফলভাবে "${updated.bengaliName}"-এ আপডেট করা হয়েছে।`,
+      title: "Company Profile Saved",
+      message: `Company name successfully updated to "${updated.bengaliName}".`,
       type: "success",
     });
   };
@@ -486,6 +487,189 @@ export function HRApp() {
   useEffect(() => {
     localStorage.setItem("it_salary_entries", JSON.stringify(salaryEntries));
   }, [salaryEntries]);
+
+  const [showSalaryEmpModal, setShowSalaryEmpModal] = useState(false);
+  const [editingSalaryEmpId, setEditingSalaryEmpId] = useState<string | null>(null);
+  const [salaryEmpForm, setSalaryEmpForm] = useState({
+    empId: "",
+    name: "",
+    designation: "",
+    department: "",
+    phone: "",
+    joiningDate: new Date().toISOString().split("T")[0],
+    basicSalary: "",
+    houseRent: "",
+    foodAllowance: "",
+    conveyance: "",
+    overtimeHourlyRate: "",
+    paymentMethod: "Cash" as Employee["paymentMethod"],
+    accountDetails: "",
+    status: "Active" as Employee["status"],
+    notes: "",
+  });
+
+  const savedDepartments = useMemo<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("company_departments");
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .map((d: any) => (typeof d === "string" ? d : d?.name || ""))
+        .filter(Boolean);
+    } catch {
+      return [];
+    }
+  }, [showSalaryEmpModal]);
+
+  const rebuildEntriesForEmployees = (empList: Employee[], targetMonth = selectedSalaryMonth) => {
+    const workingDays = 26;
+    return empList.map((emp) => {
+      const existing = salaryEntries.find(
+        (e) => e.employeeId === emp.id && e.month === targetMonth
+      );
+      const dutyDays = existing ? existing.dutyDays : 26;
+      const absentDays = existing ? existing.absentDays : 0;
+      const overtimeHours = existing ? existing.overtimeHours : 0;
+      const bonusAmount = existing ? existing.bonusAmount : 0;
+      const otherDeductions = existing ? existing.otherDeductions : 0;
+
+      const perDaySalary = Math.round(emp.basicSalary / workingDays);
+      const absentDeduction = absentDays * perDaySalary;
+      const overtimeAmount = overtimeHours * emp.overtimeHourlyRate;
+      const totalAllowance = emp.houseRent + emp.foodAllowance + emp.conveyance;
+      const grossPayable = emp.basicSalary + totalAllowance + overtimeAmount + bonusAmount;
+
+      const empAdvances = salaryAdvances.filter(
+        (a) => a.employeeId === emp.id && (a.deductionMonth === targetMonth || a.month === targetMonth)
+      );
+      const advanceDeduction = empAdvances.reduce((sum, a) => sum + a.amount, 0);
+      const totalDeductions = absentDeduction + advanceDeduction + otherDeductions;
+      const netPayable = grossPayable - totalDeductions;
+
+      return {
+        id: `sal-${targetMonth.replace(/\s+/g, "-")}-${emp.id}`,
+        month: targetMonth,
+        employeeId: emp.id,
+        empCode: emp.empId,
+        employeeName: emp.name,
+        designation: emp.designation,
+        department: emp.department,
+        basicSalary: emp.basicSalary,
+        houseRent: emp.houseRent,
+        foodAllowance: emp.foodAllowance,
+        conveyance: emp.conveyance,
+        totalAllowance,
+        workingDaysInMonth: workingDays,
+        dutyDays,
+        absentDays,
+        absentDeduction,
+        overtimeHours,
+        overtimeHourlyRate: emp.overtimeHourlyRate,
+        overtimeAmount,
+        bonusAmount,
+        grossPayable,
+        advanceDeduction,
+        otherDeductions,
+        totalDeductions,
+        netPayable,
+        paymentStatus: existing ? existing.paymentStatus : ("Unpaid" as const),
+        paymentMode: emp.paymentMethod as any,
+        voucherNo: `V-${emp.empId}`,
+        rowColor: emp.rowColor,
+        remarks: `${targetMonth} salary statement`,
+      };
+    });
+  };
+
+  const openAddSalaryEmpModal = () => {
+    setEditingSalaryEmpId(null);
+    const nextNum = salaryEmployees.length + 1;
+    setSalaryEmpForm({
+      empId: `EMP-${String(nextNum).padStart(3, "0")}`,
+      name: "",
+      designation: "",
+      department: "",
+      phone: "",
+      joiningDate: new Date().toISOString().split("T")[0],
+      basicSalary: "",
+      houseRent: "",
+      foodAllowance: "",
+      conveyance: "",
+      overtimeHourlyRate: "",
+      paymentMethod: "Cash",
+      accountDetails: "",
+      status: "Active",
+      notes: "",
+    });
+    setShowSalaryEmpModal(true);
+  };
+
+  const openEditSalaryEmpModal = (emp: Employee) => {
+    setEditingSalaryEmpId(emp.id);
+    setSalaryEmpForm({
+      empId: emp.empId,
+      name: emp.name,
+      designation: emp.designation,
+      department: emp.department,
+      phone: emp.phone,
+      joiningDate: emp.joiningDate || new Date().toISOString().split("T")[0],
+      basicSalary: String(emp.basicSalary || ""),
+      houseRent: String(emp.houseRent || ""),
+      foodAllowance: String(emp.foodAllowance || ""),
+      conveyance: String(emp.conveyance || ""),
+      overtimeHourlyRate: String(emp.overtimeHourlyRate || ""),
+      paymentMethod: emp.paymentMethod || "Cash",
+      accountDetails: emp.accountDetails || "",
+      status: emp.status || "Active",
+      notes: emp.notes || "",
+    });
+    setShowSalaryEmpModal(true);
+  };
+
+  const handleSaveSalaryEmployee = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!salaryEmpForm.name.trim() || !salaryEmpForm.designation.trim()) return;
+
+    const payload: Employee = {
+      id: editingSalaryEmpId || `emp-${Date.now()}`,
+      empId: salaryEmpForm.empId.trim() || `EMP-${String(salaryEmployees.length + 1).padStart(3, "0")}`,
+      name: salaryEmpForm.name.trim(),
+      designation: salaryEmpForm.designation.trim(),
+      department: salaryEmpForm.department.trim() || "General",
+      phone: salaryEmpForm.phone.trim() || "—",
+      joiningDate: salaryEmpForm.joiningDate || new Date().toISOString().split("T")[0],
+      basicSalary: Math.max(0, Number(salaryEmpForm.basicSalary) || 0),
+      houseRent: Math.max(0, Number(salaryEmpForm.houseRent) || 0),
+      foodAllowance: Math.max(0, Number(salaryEmpForm.foodAllowance) || 0),
+      conveyance: Math.max(0, Number(salaryEmpForm.conveyance) || 0),
+      overtimeHourlyRate: Math.max(0, Number(salaryEmpForm.overtimeHourlyRate) || 0),
+      paymentMethod: salaryEmpForm.paymentMethod,
+      accountDetails: salaryEmpForm.accountDetails.trim(),
+      status: salaryEmpForm.status,
+      notes: salaryEmpForm.notes.trim(),
+    };
+
+    const nextList = editingSalaryEmpId
+      ? salaryEmployees.map((emp) => (emp.id === editingSalaryEmpId ? payload : emp))
+      : [payload, ...salaryEmployees];
+
+    setSalaryEmployees(nextList);
+    setSalaryEntries(rebuildEntriesForEmployees(nextList));
+    setShowSalaryEmpModal(false);
+    setEditingSalaryEmpId(null);
+    setCustomAlert({
+      title: editingSalaryEmpId ? "Staff Updated" : "Staff Added",
+      message: `"${payload.name}" has been ${editingSalaryEmpId ? "updated" : "added"} and synced with the Salary Sheet.`,
+      type: "success",
+    });
+  };
+
+  const handleDeleteSalaryEmployee = (empId: string) => {
+    const nextList = salaryEmployees.filter((e) => e.id !== empId);
+    setSalaryEmployees(nextList);
+    setSalaryEntries((prev) => prev.filter((entry) => entry.employeeId !== empId));
+  };
 
   // Recalculate salary sheet entries when month or advances change
   const handleRecalculateSheet = () => {
@@ -550,8 +734,8 @@ export function HRApp() {
 
     setSalaryEntries(recalculated);
     setCustomAlert({
-      title: "স্যালারি শিট আপডেট সম্পন্ন",
-      message: `${selectedSalaryMonth}-এর জন্য মোট ${salaryEmployees.length} জন কর্মচারীর বেতন ও অগ্রিম হিসাব রি-ক্যালকুলেট করা হয়েছে।`,
+      title: "Salary Sheet Updated",
+      message: `Salary and advance calculations refreshed for ${salaryEmployees.length} employee(s) for ${selectedSalaryMonth}.`,
       type: "success",
     });
   };
@@ -582,8 +766,8 @@ export function HRApp() {
     setExpenses((prev) => [newExpense, ...prev]);
 
     setCustomAlert({
-      title: "বেতন বিতরণ সম্পন্ন (Salaries Disbursed)",
-      message: `${selectedSalaryMonth}-এর সকল কর্মচারীর মোট ৳${totalDisbursed.toLocaleString()} টাকা পরিশোধ হিসেবে চিহ্নিত করা হয়েছে এবং খরচ লেজারে অন্তর্ভুক্ত করা হয়েছে।`,
+      title: "Salaries Disbursed",
+      message: `Total ৳${totalDisbursed.toLocaleString()} for ${selectedSalaryMonth} marked as paid and recorded in the expense ledger.`,
       type: "success",
     });
   };
@@ -671,23 +855,23 @@ export function HRApp() {
     const hour = new Date().getHours();
     
     let timeOfDay: "morning" | "noon" | "afternoon" | "evening" | "night" = "noon";
-    let themeName = "Noon • দুপুর";
+    let themeName = "Noon";
     
     if (hour >= 5 && hour < 11) {
       timeOfDay = "morning";
-      themeName = "Morning • সকাল (Surjo Uthle)";
+      themeName = "Morning";
     } else if (hour >= 11 && hour < 15) {
       timeOfDay = "noon";
-      themeName = "Noon • দুপুর (Dupur)";
+      themeName = "Noon";
     } else if (hour >= 15 && hour < 18) {
       timeOfDay = "afternoon";
-      themeName = "Afternoon • বিকাল (Bikal)";
+      themeName = "Afternoon";
     } else if (hour >= 18 && hour < 20) {
       timeOfDay = "evening";
-      themeName = "Evening • সন্ধ্যা (Sondha)";
+      themeName = "Evening";
     } else {
       timeOfDay = "night";
-      themeName = "Night • রাত (Rat)";
+      themeName = "Night";
     }
 
     const code = weather?.weatherCode ?? 0;
@@ -838,15 +1022,7 @@ export function HRApp() {
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch (e) {}
     }
-    return [
-      "Aluminium Profiles",
-      "Tempered Glass",
-      "Hardware & Rollers",
-      "Silicon & Adhesives",
-      "Rubber Gaskets",
-      "Spider Fittings",
-      "General",
-    ];
+    return [];
   });
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("All");
   const [posSelectedCategory, setPosSelectedCategory] = useState<string>("All");
@@ -969,7 +1145,7 @@ export function HRApp() {
 
   const DEFAULT_ADMIN_ACCOUNT = useMemo(() => ({
     id: "admin-owner",
-    name: "Admin / Proprietor (স্বত্বাধিকারী)",
+    name: "Admin / Proprietor",
     phone: "01711234567",
     username: "admin",
     pin: "12345",
@@ -1015,17 +1191,29 @@ export function HRApp() {
   });
   const [expenseCategories, setExpenseCategories] = useState<string[]>(() => {
     const saved = localStorage.getItem("expense_categories");
-    return saved ? JSON.parse(saved) : [
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+    }
+    return [
       "Staff Salary",
       "Raw Materials",
-      "Glass Purchase",
-      "Hardware & Fittings",
-      "Factory Electricity",
-      "Workshop Rent",
       "Transport & Delivery",
+      "Electricity & Utility",
+      "Office Rent",
+      "Office Stationery",
+      "Maintenance & Servicing",
+      "Refreshments & Snacks",
       "Other Expenses",
     ];
   });
+  useEffect(() => {
+    try {
+      localStorage.setItem("expense_categories", JSON.stringify(expenseCategories));
+    } catch {}
+  }, [expenseCategories]);
   const [expenseFormCategory, setExpenseFormCategory] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
 
@@ -1355,7 +1543,7 @@ export function HRApp() {
           </div>
           <div className="mt-2 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 flex items-center justify-between">
             <span className="text-emerald-400 font-semibold">
-              একীভূত সফটওয়্যার স্যুট
+              Unified Business Suite
             </span>
             <button 
               onClick={() => {
@@ -1364,9 +1552,9 @@ export function HRApp() {
                 setSetupSubTab("companyProfile");
               }} 
               className="text-amber-400 hover:text-white underline cursor-pointer text-[10px]"
-              title="প্রতিষ্ঠানের নাম ও প্রোফাইল পরিবর্তন করুন"
+              title="Edit company name and profile"
             >
-              নাম পরিবর্তন
+              Edit Name
             </button>
           </div>
         </div>
@@ -1380,7 +1568,7 @@ export function HRApp() {
               onClick={() => setActivePage("dashboard")}
               className="w-full text-[9px] font-bold text-indigo-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-indigo-300 transition-colors cursor-pointer text-left"
             >
-              <span>ড্যাশবোর্ড (Dashboard)</span>
+              <span>Dashboard</span>
             </button>
             <button
               onClick={() => setActivePage("dashboard")}
@@ -1392,7 +1580,7 @@ export function HRApp() {
               )}
             >
               <Home size={14} className={activePage === "dashboard" ? "text-white" : "text-indigo-400"} />
-              <span className="truncate">সার্বিক ড্যাশবোর্ড (Overview)</span>
+              <span className="truncate">Overview</span>
             </button>
           </div>
 
@@ -1407,7 +1595,7 @@ export function HRApp() {
               }}
               className="w-full text-[9px] font-bold text-teal-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-teal-300 transition-colors cursor-pointer text-left"
             >
-              <span>বিক্রয় (Sales)</span>
+              <span>Sales</span>
             </button>
             {SALES_OPTIONS.map((item) => {
               const isActive =
@@ -1453,7 +1641,7 @@ export function HRApp() {
               }}
               className="w-full text-[9px] font-bold text-rose-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-rose-300 transition-colors cursor-pointer text-left"
             >
-              <span>রিটার্ন (Customer Return)</span>
+              <span>Customer Return</span>
             </button>
             {RETURN_OPTIONS.map((item) => {
               const isActive = activePage === "returns" && returnOption === item.key;
@@ -1489,7 +1677,7 @@ export function HRApp() {
               }}
               className="w-full text-[9px] font-bold text-emerald-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-emerald-300 transition-colors cursor-pointer text-left"
             >
-              <span>ক্রয় (Purchase)</span>
+              <span>Purchase</span>
             </button>
             {PURCHASE_OPTIONS.map((item) => {
               const isActive =
@@ -1519,15 +1707,15 @@ export function HRApp() {
             })}
           </div>
 
-          {/* ১. মালামাল ক্রয়-বিক্রয় এন্ট্রি */}
+          {/* 1. Purchase & Sales Entry */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-rose-400 tracking-wider px-2 mb-1 flex items-center gap-1.5">
+            <div className="w-full text-[9px] font-bold text-rose-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-              <span className="truncate">মালামাল ক্রয়-বিক্রয় এন্ট্রি</span>
+              <span className="truncate">Purchase &amp; Sales Entry</span>
             </div>
             {[
-              { view: "purchaseEntry" as TerizActiveView, label: "মালামাল ক্রয়", icon: ShoppingCart },
-              { view: "salesEntry" as TerizActiveView, label: "মালামাল বিক্রয়", icon: TrendingUp },
+              { view: "purchaseEntry" as TerizActiveView, label: "Purchase Entry", icon: ShoppingCart },
+              { view: "salesEntry" as TerizActiveView, label: "Sales Entry", icon: TrendingUp },
             ].map((item) => {
               const isActive = activePage === "terizApp" && terizSubView === item.view;
               const Icon = item.icon;
@@ -1549,15 +1737,15 @@ export function HRApp() {
             })}
           </div>
 
-          {/* ২. একাউন্টস ভাউচার এন্ট্রি */}
+          {/* 2. Voucher Entry */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-sky-400 tracking-wider px-2 mb-1 flex items-center gap-1.5">
+            <div className="w-full text-[9px] font-bold text-sky-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
-              <span className="truncate">একাউন্টস ভাউচার এন্ট্রি</span>
+              <span className="truncate">Voucher Entry</span>
             </div>
             {[
-              { view: "depositEntry" as TerizActiveView, label: "বিভিন্ন জমা সমূহ এন্ট্রি", icon: ArrowDownLeft },
-              { view: "expenseEntry" as TerizActiveView, label: "বিভিন্ন খরচ সমূহ এন্ট্রি", icon: ArrowUpRight },
+              { view: "depositEntry" as TerizActiveView, label: "Deposit Entry", icon: ArrowDownLeft },
+              { view: "expenseEntry" as TerizActiveView, label: "Expense Entry", icon: ArrowUpRight },
             ].map((item) => {
               const isActive = activePage === "terizApp" && terizSubView === item.view;
               const Icon = item.icon;
@@ -1579,15 +1767,15 @@ export function HRApp() {
             })}
           </div>
 
-          {/* ৩. মালামাল রিপোর্ট */}
+          {/* 3. Inventory Reports */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-emerald-400 tracking-wider px-2 mb-1 flex items-center gap-1.5">
+            <div className="w-full text-[9px] font-bold text-emerald-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="truncate">মালামাল রিপোর্ট</span>
+              <span className="truncate">Inventory Reports</span>
             </div>
             {[
-              { view: "stockReport" as TerizActiveView, label: "স্টক লেজার (মজুদ মাল)", icon: Package },
-              { view: "salesReport" as TerizActiveView, label: "ক্রয়-বিক্রয় রেজিস্টার", icon: History },
+              { view: "stockReport" as TerizActiveView, label: "Stock Ledger", icon: Package },
+              { view: "salesReport" as TerizActiveView, label: "Purchase & Sales Register", icon: History },
             ].map((item) => {
               const isActive = activePage === "terizApp" && terizSubView === item.view;
               const Icon = item.icon;
@@ -1609,17 +1797,17 @@ export function HRApp() {
             })}
           </div>
 
-          {/* ৪. একাউন্টস রিপোর্ট */}
+          {/* 4. Accounts Reports */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-purple-400 tracking-wider px-2 mb-1 flex items-center gap-1.5">
+            <div className="w-full text-[9px] font-bold text-purple-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
-              <span className="truncate">একাউন্টস রিপোর্ট</span>
+              <span className="truncate">Accounts Reports</span>
             </div>
             {[
-              { view: "cashBook" as TerizActiveView, label: "ক্যাশ বহি (Cash Book)", icon: BookOpen },
-              { view: "journalBook" as TerizActiveView, label: "জাবেদা বহি (Journal Book)", icon: FileText },
-              { view: "ledgerBook" as TerizActiveView, label: "খতিয়ান বহি (Ledger)", icon: Layers },
-              { view: "registerDialog" as TerizActiveView, label: "রেজিস্টার বহি ডায়ালগ", icon: Sliders },
+              { view: "cashBook" as TerizActiveView, label: "Cash Book", icon: BookOpen },
+              { view: "journalBook" as TerizActiveView, label: "Journal Book", icon: FileText },
+              { view: "ledgerBook" as TerizActiveView, label: "Ledger Book", icon: Layers },
+              { view: "registerDialog" as TerizActiveView, label: "Register Filter", icon: Sliders },
             ].map((item) => {
               const isActive = activePage === "terizApp" && terizSubView === item.view;
               const Icon = item.icon;
@@ -1651,7 +1839,7 @@ export function HRApp() {
               }}
               className="w-full text-[9px] font-bold text-amber-300 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-200 transition-colors cursor-pointer text-left"
             >
-              <span>বিবিধ হিসাব (Miscellaneous)</span>
+              <span>Miscellaneous</span>
             </button>
             {MISC_OPTIONS.map((item) => {
               const isActive =
@@ -1697,7 +1885,7 @@ export function HRApp() {
               )}
             >
               <FileSpreadsheet size={14} />
-              <span className="truncate">মাসিক বেতন শিট (Payroll)</span>
+              <span className="truncate">Monthly Payroll</span>
             </button>
             {/* Quick trigger for Current Month Salary Sheet Print Preview */}
             <button
@@ -1711,10 +1899,10 @@ export function HRApp() {
                 });
               }}
               className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px] text-indigo-300 hover:text-white hover:bg-indigo-600/30"
-              title="চলতি মাসের বেতন শিট প্রিন্ট প্রিভিউ (#printable-voucher)"
+              title="Salary sheet print preview for current month"
             >
               <Printer size={14} className="text-indigo-400" />
-              <span className="truncate">বেতন শিট প্রিন্ট প্রিভিউ</span>
+              <span className="truncate">Payroll Print Preview</span>
             </button>
           </div>
 
@@ -1728,7 +1916,7 @@ export function HRApp() {
               }}
               className="w-full text-[9px] font-bold text-amber-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-300 transition-colors cursor-pointer text-left"
             >
-              <span>সেটআপ (Setup)</span>
+              <span>Setup</span>
             </button>
             {SETUP_OPTIONS.map((item) => {
               const isActive =
@@ -1772,7 +1960,7 @@ export function HRApp() {
               )}
             >
               <Building size={14} />
-              <span className="truncate">প্রতিষ্ঠান প্রোফাইল (Profile)</span>
+              <span className="truncate">Company Profile</span>
             </button>
           </div>
         </div>
@@ -1781,7 +1969,7 @@ export function HRApp() {
         <div className="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
           <div className="truncate">
             <span className="text-white font-bold block truncate">{companyProfile.bengaliName}</span>
-            <span className="text-[9px] text-emerald-400 font-mono">১৩ জন কর্মী • হিসাব সিঙ্কড</span>
+            <span className="text-[9px] text-emerald-400 font-mono">{salaryEmployees.length} Staff • Synced</span>
           </div>
           <button
             onClick={() => setShowWeatherModal(true)}
@@ -1827,7 +2015,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      নতুন বিক্রয় ইনভয়েস (Auto - Sell Invoice)
+                      New Sales Invoice (Auto)
                     </button>
                     <button
                       type="button"
@@ -1840,14 +2028,14 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      বিক্রয় চালান ও বিল তালিকা (Customer Bills)
+                      Customer Bills &amp; Invoices
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("desktop")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      হিসাব ও খতিয়ান মূল স্ক্রিন (Desktop)
+                      Accounting &amp; Ledger Desktop
                     </button>
                     <div className="border-t border-[#ACA899] my-1" />
                     <button
@@ -1864,7 +2052,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      বেতন শিট প্রিন্ট প্রিভিউ (Print Preview)
+                      Salary Sheet Print Preview
                     </button>
                     <button
                       type="button"
@@ -1875,7 +2063,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      সার্বিক ড্যাশবোর্ডে ফিরে যান
+                      Back to Dashboard
                     </button>
                   </div>
                 )}
@@ -1905,7 +2093,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      প্রতিষ্ঠান প্রোফাইল ও নাম পরিবর্তন
+                      Company Profile &amp; Name
                     </button>
                     <button
                       type="button"
@@ -1918,7 +2106,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      চার্ট অব অ্যাকাউন্টস (Chart of Accounts)
+                      Chart of Accounts
                     </button>
                     <button
                       type="button"
@@ -1931,7 +2119,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      পণ্য ও ক্যাটাগরি সেটআপ (Products)
+                      Products &amp; Categories Setup
                     </button>
                     <button
                       type="button"
@@ -1944,7 +2132,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      গুদাম / ওয়্যারহাউস (Warehouses)
+                      Warehouses
                     </button>
                     <div className="border-t border-[#ACA899] my-1" />
                     <button
@@ -1958,7 +2146,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      ডাটাবেজ ব্যাকআপ ও রিসেট (Backup)
+                      Database Backup &amp; Reset
                     </button>
                   </div>
                 )}
@@ -1982,14 +2170,14 @@ export function HRApp() {
                       onClick={() => openTerizView("purchaseEntry")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      মালামাল ক্রয়
+                      Purchase Entry
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("salesEntry")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      মালামাল বিক্রয়
+                      Sales Entry
                     </button>
                     <div className="border-t border-[#ACA899] my-1" />
                     <button
@@ -1997,14 +2185,14 @@ export function HRApp() {
                       onClick={() => openTerizView("depositEntry")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      বিভিন্ন জমা সমূহ এন্ট্রি
+                      Deposit Entry
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("expenseEntry")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      বিভিন্ন খরচ সমূহ এন্ট্রি
+                      Expense Entry
                     </button>
                   </div>
                 )}
@@ -2028,14 +2216,14 @@ export function HRApp() {
                       onClick={() => openTerizView("stockReport")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      মজুদ মালের স্টক ও মূল্য
+                      Stock &amp; Valuation Report
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("salesReport")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      বিক্রয় বিবরণী / রেজিস্টার
+                      Sales Statement / Register
                     </button>
                   </div>
                 )}
@@ -2059,28 +2247,28 @@ export function HRApp() {
                       onClick={() => openTerizView("cashBook")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      ক্যাশ বহি (Cash Book)
+                      Cash Book
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("journalBook")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      জাবেদা বহি (Journal Book)
+                      Journal Book
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("ledgerBook")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      খতিয়ান বহি (Ledger Book)
+                      Ledger Book
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerizView("registerDialog")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      রেজিস্টার বহি নির্বাচন
+                      Register Filter
                     </button>
                   </div>
                 )}
@@ -2104,7 +2292,7 @@ export function HRApp() {
                       onClick={() => openTerizView("desktop")}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      হিসাব ও খতিয়ান মূল ডেস্কটপ
+                      Accounting &amp; Ledger Desktop
                     </button>
                     <button
                       type="button"
@@ -2114,7 +2302,7 @@ export function HRApp() {
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      আবহাওয়া ও সিস্টেম ডায়াগনস্টিকস
+                      Weather &amp; System Diagnostics
                     </button>
                     <div className="border-t border-[#ACA899] my-1" />
                     <button
@@ -2122,14 +2310,14 @@ export function HRApp() {
                       onClick={() => {
                         setGlobalMenuDropdown(null);
                         setCustomAlert({
-                          title: `${companyProfile.bengaliName} • সংস্করণ ৪.২`,
-                          message: "সমন্বিত বিক্রয়, ক্রয়, স্টক, হিসাব-খতিয়ান এবং বেতন শিট ব্যবস্থাপনা সফটওয়্যার।",
+                          title: `${companyProfile.bengaliName} • Version 4.2`,
+                          message: "Integrated sales, purchase, stock, accounting ledger, and payroll management software.",
                           type: "info",
                         });
                       }}
                       className="w-full text-left px-3 py-1 hover:bg-blue-600 hover:text-white block cursor-pointer"
                     >
-                      সফটওয়্যার পরিচিতি (সংস্করণ ৪.২)
+                      About Software (v4.2)
                     </button>
                   </div>
                 )}
@@ -2144,7 +2332,7 @@ export function HRApp() {
                 {activePage === "returns" && `🔄 RETURN / ${companyProfile.bengaliName}`}
                 {(activePage === "purchases" || activePage === "supplier") && `📦 PURCHASE / ${companyProfile.bengaliName}`}
                 {(activePage === "miscellaneous" || activePage === "salarySheet" || activePage === "advanceEntries" || activePage === "matchingPrintSheet" || activePage === "staff") && `📑 MISCELLANEOUS / ${companyProfile.bengaliName}`}
-                {activePage === "terizApp" && `📖 হিসাব ও খতিয়ান বহি / ${companyProfile.bengaliName}`}
+                {activePage === "terizApp" && `📖 ACCOUNTING & LEDGERS / ${companyProfile.bengaliName}`}
                 {(activePage === "setup" || activePage === "settings") && `⚙️ SETUP / ${companyProfile.bengaliName}`}
               </span>
             </div>
@@ -2164,7 +2352,7 @@ export function HRApp() {
                     ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30 font-black"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="ড্যাশবোর্ড (Dashboard)"
+                title="Dashboard"
               >
                 <Home size={13} className={activePage === "dashboard" ? "text-white" : "text-indigo-400"} />
                 <span>Dashboard</span>
@@ -2185,7 +2373,7 @@ export function HRApp() {
                     ? "bg-amber-600 text-white shadow-md shadow-amber-600/30 font-black"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="বিক্রয় (Sales)"
+                title="Sales"
               >
                 <ShoppingCart size={13} className={(activePage === "sales" || activePage === "salesHistory" || activePage === "customer") ? "text-white" : "text-amber-400"} />
                 <span>Sales</span>
@@ -2204,7 +2392,7 @@ export function HRApp() {
                     ? "bg-rose-600 text-white shadow-md shadow-rose-600/30 font-black"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="রিটার্ন (Return)"
+                title="Return"
               >
                 <RotateCcw size={13} className={activePage === "returns" ? "text-white" : "text-rose-400"} />
                 <span>Return</span>
@@ -2225,7 +2413,7 @@ export function HRApp() {
                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 font-black"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="ক্রয় (Purchase)"
+                title="Purchase"
               >
                 <Package size={13} className={(activePage === "purchases" || activePage === "supplier") ? "text-white" : "text-emerald-400"} />
                 <span>Purchase</span>
@@ -2246,7 +2434,7 @@ export function HRApp() {
                     ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="বিবিধ হিসাব (Miscellaneous: Payroll, Cash Book, Journal, Ledger)"
+                title="Miscellaneous (Payroll, Cash Book, Journal, Ledger)"
               >
                 <Layers size={13} className={(activePage === "miscellaneous" || activePage === "salarySheet" || activePage === "advanceEntries" || activePage === "matchingPrintSheet" || activePage === "staff") ? "text-slate-950" : "text-amber-400"} />
                 <span>Miscellaneous</span>
@@ -2269,7 +2457,7 @@ export function HRApp() {
                     ? "bg-violet-600 text-white shadow-md shadow-violet-600/30 font-black"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="সেটআপ (Setup: Profile, Chart of Accounts, Backup)"
+                title="Setup (Profile, Chart of Accounts, Backup)"
               >
                 <Settings size={13} className={(activePage === "setup" || activePage === "settings") ? "text-white" : "text-violet-400"} />
                 <span>Setup</span>
@@ -2282,7 +2470,7 @@ export function HRApp() {
         <div className="flex-1 overflow-y-auto custom-scrollbar relative z-0">
 
           {/* ======================================================== */}
-          {/* MODULE: সার্বিক ড্যাশবোর্ড (DASHBOARD) */}
+          {/* MODULE: DASHBOARD */}
           {/* ======================================================== */}
           {activePage === "dashboard" && (
             <div className="p-6 space-y-8 max-w-7xl mx-auto">
@@ -2687,7 +2875,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: বিক্রয় ব্যবস্থাপনা (SALES) */}
+          {/* MODULE: SALES */}
           {/* ======================================================== */}
           {(activePage === "sales" || activePage === "salesHistory" || activePage === "customer") &&
             isAutoSellInvoiceOpen && (
@@ -2724,13 +2912,13 @@ export function HRApp() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      বিক্রয় ও ইনভয়েস
+                      Sales &amp; Invoicing
                     </span>
-                    <span className="text-[11px] text-slate-400 font-mono">Sales &amp; Invoicing</span>
+                    <span className="text-[11px] text-slate-400 font-mono">POS &amp; Bills</span>
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <ShoppingCart size={22} className="text-amber-400" />
-                    <span>বিক্রয় কাউন্টার ও কাস্টমার হিসাব</span>
+                    <span>Sales Counter &amp; Customer Accounts</span>
                   </h2>
                 </div>
 
@@ -2750,7 +2938,7 @@ export function HRApp() {
                     )}
                   >
                     <ShoppingCart size={13} />
-                    <span>পিওএস ও ইনভয়েস (New Invoice)</span>
+                    <span>New Invoice</span>
                   </button>
 
                   <button
@@ -2767,7 +2955,7 @@ export function HRApp() {
                     )}
                   >
                     <FileSpreadsheet size={13} />
-                    <span>ইনভয়েস তালিকা (Invoice List)</span>
+                    <span>Invoice List</span>
                   </button>
 
                   <button
@@ -2784,7 +2972,7 @@ export function HRApp() {
                     )}
                   >
                     <Users size={13} />
-                    <span>কাস্টমার বাকি খাতা</span>
+                    <span>Customer Due Ledger</span>
                   </button>
 
                   <button
@@ -2799,14 +2987,14 @@ export function HRApp() {
                     )}
                   >
                     <Package size={13} />
-                    <span>বুকিং তালিকা</span>
+                    <span>Booking List</span>
                   </button>
                 </div>
               </div>
 
-              {/* Sales Options Grid - 6 Options from User Image */}
+              {/* Sales Options Grid */}
               <ModuleOptionsGrid
-                title="বিক্রয়"
+                title="Sales"
                 options={SALES_OPTIONS}
                 activeKey={salesOption}
                 onSelectOption={(k) => {
@@ -2906,10 +3094,10 @@ export function HRApp() {
                       <div>
                         <h3 className="text-base font-bold text-white flex items-center gap-2">
                           <Users size={18} className="text-amber-400" />
-                          <span>কাস্টমার বকেয়া খাতা ও আদায় ব্যবস্থাপনা</span>
+                          <span>Customer Receivables &amp; Collections</span>
                         </h3>
                         <p className="text-xs text-slate-400 mt-0.5">
-                          কাস্টমারের নামের ওপর ক্লিক করুন সরাসরি পার্টি লেজার / খতিয়ান দেখতে
+                          Click any customer name to open their party ledger
                         </p>
                       </div>
 
@@ -2918,7 +3106,7 @@ export function HRApp() {
                           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
                           <input
                             type="text"
-                            placeholder="গ্রাহকের নাম বা ফোন দিয়ে খুঁজুন..."
+                            placeholder="Search by customer name or phone..."
                             value={customerSearchQuery}
                             onChange={(e) => setCustomerSearchQuery(e.target.value)}
                             className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 w-64"
@@ -2929,7 +3117,7 @@ export function HRApp() {
                           className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
                         >
                           <Plus size={15} />
-                          <span>নতুন কাস্টমার</span>
+                          <span>New Customer</span>
                         </button>
                       </div>
                     </div>
@@ -2937,19 +3125,19 @@ export function HRApp() {
                     {/* Summary Bar */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                        <span className="text-[10px] text-slate-400 block uppercase font-bold">মোট বিক্রয় বিল</span>
+                        <span className="text-[10px] text-slate-400 block uppercase font-bold">Total Billed</span>
                         <strong className="text-lg font-mono text-white">
                           ৳{customers.reduce((sum, c) => sum + c.totalBilled, 0).toLocaleString()}
                         </strong>
                       </div>
                       <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                        <span className="text-[10px] text-emerald-400 block uppercase font-bold">মোট আদায়কৃত টাকা</span>
+                        <span className="text-[10px] text-emerald-400 block uppercase font-bold">Total Collected</span>
                         <strong className="text-lg font-mono text-emerald-400">
                           ৳{customers.reduce((sum, c) => sum + c.totalPaid, 0).toLocaleString()}
                         </strong>
                       </div>
                       <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                        <span className="text-[10px] text-rose-400 block uppercase font-bold">মোট অবশিষ্ট বকেয়া</span>
+                        <span className="text-[10px] text-rose-400 block uppercase font-bold">Total Outstanding Due</span>
                         <strong className="text-lg font-mono text-rose-400">
                           ৳{customers.reduce((sum, c) => sum + c.dueAmount, 0).toLocaleString()}
                         </strong>
@@ -2961,14 +3149,14 @@ export function HRApp() {
                       <table className="w-full text-left text-xs border-collapse">
                         <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
                           <tr>
-                            <th className="p-3">ক্রমিক</th>
-                            <th className="p-3">গ্রাহকের নাম ও খতিয়ান (ক্লিক করুন)</th>
-                            <th className="p-3">ফোন নম্বর</th>
-                            <th className="p-3 text-right">মোট বিল</th>
-                            <th className="p-3 text-right">জমা / পরিশোধ</th>
-                            <th className="p-3 text-right">অবশিষ্ট বকেয়া</th>
-                            <th className="p-3">সর্বশেষ পেমেন্ট</th>
-                            <th className="p-3 text-center">অ্যাকশন</th>
+                            <th className="p-3">SL</th>
+                            <th className="p-3">Customer Name &amp; Ledger</th>
+                            <th className="p-3">Phone</th>
+                            <th className="p-3 text-right">Total Billed</th>
+                            <th className="p-3 text-right">Paid</th>
+                            <th className="p-3 text-right">Due Balance</th>
+                            <th className="p-3">Last Payment</th>
+                            <th className="p-3 text-center">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -2988,7 +3176,7 @@ export function HRApp() {
                                     type="button"
                                     onClick={() => setSelectedCustomerForLedger(cust)}
                                     className="text-left group cursor-pointer block focus:outline-none w-full"
-                                    title="ক্লিক করে সরাসরি পার্টি লেজার / খতিয়ান ওপেন করুন"
+                                    title="Open customer party ledger"
                                   >
                                     <div className="flex items-center gap-2">
                                       <strong className="text-white group-hover:text-amber-400 group-hover:underline transition-colors block text-sm font-bold">
@@ -2996,7 +3184,7 @@ export function HRApp() {
                                       </strong>
                                       <span className="text-[10px] px-2 py-0.5 bg-amber-500/10 text-amber-300 border border-amber-500/30 rounded-md font-semibold group-hover:bg-amber-500 group-hover:text-slate-950 transition-all flex items-center gap-1">
                                         <BookOpen size={10} />
-                                        <span>লেজার দেখুন</span>
+                                        <span>View Ledger</span>
                                       </span>
                                     </div>
                                     {cust.bengaliName && (
@@ -3017,7 +3205,7 @@ export function HRApp() {
                                     </span>
                                   ) : (
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
-                                      পরিশোধিত
+                                      Paid
                                     </span>
                                   )}
                                 </td>
@@ -3027,10 +3215,10 @@ export function HRApp() {
                                     <button
                                       onClick={() => setSelectedCustomerForLedger(cust)}
                                       className="px-2.5 py-1 bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 rounded-lg text-[10px] font-bold border border-sky-500/30 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-                                      title="সরাসরি পার্টি লেজার ওপেন করুন"
+                                      title="Open party ledger"
                                     >
                                       <BookOpen size={11} />
-                                      <span>লেজার খতিয়ান</span>
+                                      <span>Ledger</span>
                                     </button>
                                     <button
                                       onClick={() => {
@@ -3039,7 +3227,7 @@ export function HRApp() {
                                       }}
                                       className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 rounded-lg text-[10px] font-bold border border-amber-500/30 transition-all cursor-pointer"
                                     >
-                                      আদায় রেকর্ড
+                                      Record Payment
                                     </button>
                                   </div>
                                 </td>
@@ -3067,7 +3255,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: রিটার্ন ও ক্রেডিট নোট (RETURN) */}
+          {/* MODULE: RETURNS & CREDIT NOTES */}
           {/* ======================================================== */}
           {activePage === "returns" && (
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -3075,74 +3263,20 @@ export function HRApp() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                      রিটার্ন ও ক্রেডিট নোট
+                      Returns &amp; Credit Notes
                     </span>
                     <span className="text-[11px] text-slate-400 font-mono">Customer Return</span>
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <RotateCcw size={22} className="text-rose-400" />
-                    <span>মালামাল ফেরত, রিফান্ড ও ক্রেডিট নোট</span>
+                    <span>Product Returns, Refunds &amp; Credit Notes</span>
                   </h2>
-                </div>
-
-                <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs flex-wrap">
-                  <button
-                    onClick={() => setReturnOption("newProductReturn")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer",
-                      returnOption === "newProductReturn"
-                        ? "bg-rose-600 text-white font-black shadow-md shadow-rose-600/30"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <FolderPlus size={13} />
-                    <span>নতুন মালামাল ফেরত</span>
-                  </button>
-
-                  <button
-                    onClick={() => setReturnOption("productReturnList")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer",
-                      returnOption === "productReturnList"
-                        ? "bg-rose-600 text-white font-black shadow-md shadow-rose-600/30"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <History size={13} />
-                    <span>ফেরত পণ্যের তালিকা</span>
-                  </button>
-
-                  <button
-                    onClick={() => setReturnOption("customerReturn")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer",
-                      returnOption === "customerReturn"
-                        ? "bg-rose-600 text-white font-black shadow-md shadow-rose-600/30"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <Users size={13} />
-                    <span>কাস্টমার ফেরত</span>
-                  </button>
-
-                  <button
-                    onClick={() => setReturnOption("companyReturn")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer",
-                      returnOption === "companyReturn"
-                        ? "bg-rose-600 text-white font-black shadow-md shadow-rose-600/30"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <Building2 size={13} />
-                    <span>কোম্পানি ফেরত</span>
-                  </button>
                 </div>
               </div>
 
               {/* Return Options Grid - 4 Options */}
               <ModuleOptionsGrid
-                title="রিটার্ন"
+                title="Return"
                 options={RETURN_OPTIONS}
                 activeKey={returnOption}
                 onSelectOption={(k) => setReturnOption(k)}
@@ -3179,7 +3313,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: মালামাল ক্রয় ব্যবস্থাপনা (PURCHASE) */}
+          {/* MODULE: PURCHASES */}
           {/* ======================================================== */}
           {(activePage === "purchases" || activePage === "supplier") && (
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -3187,13 +3321,13 @@ export function HRApp() {
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-lg">
                 <div>
                   <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-                    <span>মালামাল ক্রয়</span>
+                    <span>Purchases</span>
                     <span aria-hidden="true">·</span>
-                    <span className="text-slate-400 font-mono">Purchases &amp; Procurement</span>
+                    <span className="text-slate-400 font-mono">Procurement &amp; Suppliers</span>
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <Package size={22} className="text-emerald-400" />
-                    <span>কাঁচামাল ক্রয় চালান ও সাপ্লায়ার দেনা খাতা</span>
+                    <span>Purchase Invoices &amp; Supplier Payables</span>
                   </h2>
                 </div>
 
@@ -3212,7 +3346,7 @@ export function HRApp() {
                     )}
                   >
                     <Package size={13} />
-                    <span>মালামাল ক্রয় ইনভয়েস</span>
+                    <span>Purchase Invoices</span>
                   </button>
 
                   <button
@@ -3228,7 +3362,7 @@ export function HRApp() {
                     )}
                   >
                     <Plus size={13} />
-                    <span>কাঁচামাল ক্রয় এন্ট্রি (Material In)</span>
+                    <span>Material In Entry</span>
                   </button>
 
                   <button
@@ -3246,14 +3380,14 @@ export function HRApp() {
                     )}
                   >
                     <Factory size={13} />
-                    <span>সাপ্লায়ার দেনা খাতা</span>
+                    <span>Supplier Payables</span>
                   </button>
                 </div>
               </div>
 
               {/* Purchase Options Grid - 5 Options */}
               <ModuleOptionsGrid
-                title="ক্রয়"
+                title="Purchase"
                 options={PURCHASE_OPTIONS}
                 activeKey={purchaseViewMode === "option" ? purchaseOption : null}
                 onSelectOption={(k) => {
@@ -3321,10 +3455,10 @@ export function HRApp() {
                     <div>
                       <h3 className="text-base font-bold text-white flex items-center gap-2">
                         <Factory size={18} className="text-emerald-400" />
-                        <span>সাপ্লায়ার পাওনাদার খাতা ও দেনা পরিশোধ</span>
+                        <span>Supplier Payables &amp; Payments</span>
                       </h3>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        গ্লাস ও অ্যালুমিনিয়াম উৎপাদনকারী মিল ও আমদানিকারকদের পাওনা ট্র্যাক করুন
+                        Track balances owed to suppliers, dealers, and manufacturers
                       </p>
                     </div>
 
@@ -3333,7 +3467,7 @@ export function HRApp() {
                         <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
                         <input
                           type="text"
-                          placeholder="সাপ্লায়ার বা ম্যাটেরিয়াল খুঁজুন..."
+                          placeholder="Search supplier or material..."
                           value={supplierSearchQuery}
                           onChange={(e) => setSupplierSearchQuery(e.target.value)}
                           className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 w-64"
@@ -3344,7 +3478,7 @@ export function HRApp() {
                         className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
                       >
                         <Plus size={15} />
-                        <span>নতুন সাপ্লায়ার</span>
+                        <span>New Supplier</span>
                       </button>
                     </div>
                   </div>
@@ -3352,19 +3486,19 @@ export function HRApp() {
                   {/* Summary Bar */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block uppercase font-bold">মোট মালামাল ক্রয়</span>
+                      <span className="text-[10px] text-slate-400 block uppercase font-bold">Total Purchased</span>
                       <strong className="text-lg font-mono text-white">
                         ৳{suppliers.reduce((sum, s) => sum + s.totalPurchased, 0).toLocaleString()}
                       </strong>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                      <span className="text-[10px] text-emerald-400 block uppercase font-bold">মোট পরিশোধিত বিল</span>
+                      <span className="text-[10px] text-emerald-400 block uppercase font-bold">Total Paid</span>
                       <strong className="text-lg font-mono text-emerald-400">
                         ৳{suppliers.reduce((sum, s) => sum + s.totalPaid, 0).toLocaleString()}
                       </strong>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-                      <span className="text-[10px] text-rose-400 block uppercase font-bold">মোট অবশিষ্ট দেনা</span>
+                      <span className="text-[10px] text-rose-400 block uppercase font-bold">Total Payable Due</span>
                       <strong className="text-lg font-mono text-rose-400">
                         ৳{suppliers.reduce((sum, s) => sum + s.dueAmount, 0).toLocaleString()}
                       </strong>
@@ -3376,15 +3510,15 @@ export function HRApp() {
                     <table className="w-full text-left text-xs border-collapse">
                       <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
                         <tr>
-                          <th className="p-3">ক্রমিক</th>
-                          <th className="p-3">সাপ্লায়ার / মিলের নাম</th>
-                          <th className="p-3">সরবরাহকৃত ম্যাটেরিয়াল</th>
-                          <th className="p-3">ফোন নম্বর</th>
-                          <th className="p-3 text-right">মোট ক্রয়</th>
-                          <th className="p-3 text-right">পরিশোধ</th>
-                          <th className="p-3 text-right">অবশিষ্ট দেনা</th>
-                          <th className="p-3">সর্বশেষ পেমেন্ট</th>
-                          <th className="p-3 text-center">অ্যাকশন</th>
+                          <th className="p-3">SL</th>
+                          <th className="p-3">Supplier Name</th>
+                          <th className="p-3">Materials Supplied</th>
+                          <th className="p-3">Phone</th>
+                          <th className="p-3 text-right">Total Purchased</th>
+                          <th className="p-3 text-right">Paid</th>
+                          <th className="p-3 text-right">Due Payable</th>
+                          <th className="p-3">Last Payment</th>
+                          <th className="p-3 text-center">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -3417,7 +3551,7 @@ export function HRApp() {
                                   </span>
                                 ) : (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
-                                    পরিশোধিত
+                                    Paid
                                   </span>
                                 )}
                               </td>
@@ -3430,7 +3564,7 @@ export function HRApp() {
                                   }}
                                   className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 rounded-lg text-[10px] font-bold border border-emerald-500/30 transition-all cursor-pointer"
                                 >
-                                  দেনা পরিশোধ
+                                  Pay Due
                                 </button>
                               </td>
                             </tr>
@@ -3444,7 +3578,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: বিবিধ হিসাব ও পে-রোল (MISCELLANEOUS) */}
+          {/* MODULE: MISCELLANEOUS & PAYROLL */}
           {/* ======================================================== */}
           {(activePage === "miscellaneous" || activePage === "salarySheet" || activePage === "advanceEntries" || activePage === "matchingPrintSheet" || activePage === "staff") && (
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -3453,27 +3587,27 @@ export function HRApp() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      বিবিধ হিসাব ও পে-রোল
+                      Miscellaneous &amp; Payroll
                     </span>
-                    <span className="text-[11px] text-slate-400 font-mono">Miscellaneous &amp; Payroll</span>
+                    <span className="text-[11px] text-slate-400 font-mono">Accounts &amp; Staff</span>
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <Layers size={22} className="text-amber-400" />
-                    <span>বেতন শিট, অগ্রিম লেজার, ক্যাশ বহি ও আর্থিক খাতা</span>
+                    <span>Salary Sheets, Advances, Cash Book &amp; Ledgers</span>
                   </h2>
                 </div>
 
                 {/* Sub-Tabs for Miscellaneous & Payroll */}
                 <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs flex-wrap">
                   {[
-                    { tab: "salarySheet" as const, label: "মাসিক বেতন শিট", icon: FileSpreadsheet },
-                    { tab: "advanceEntries" as const, label: "অগ্রিম খাতা", icon: CreditCard },
-                    { tab: "matchingPrintSheet" as const, label: "বেতন শিট প্রিন্ট", icon: Printer },
-                    { tab: "staff" as const, label: "কর্মী ডিরেক্টরি", icon: Users },
-                    { tab: "cashBook" as const, label: "ক্যাশ বহি", icon: BookOpen },
-                    { tab: "journalBook" as const, label: "জাবেদা বহি", icon: FileText },
-                    { tab: "ledgerBook" as const, label: "খতিয়ান বহি", icon: Layers },
-                    { tab: "stockReport" as const, label: "স্টক রিপোর্ট", icon: Package },
+                    { tab: "salarySheet" as const, label: "Salary Sheet", icon: FileSpreadsheet },
+                    { tab: "advanceEntries" as const, label: "Advances", icon: CreditCard },
+                    { tab: "matchingPrintSheet" as const, label: "Print Sheet", icon: Printer },
+                    { tab: "staff" as const, label: "Staff Directory", icon: Users },
+                    { tab: "cashBook" as const, label: "Cash Book", icon: BookOpen },
+                    { tab: "journalBook" as const, label: "Journal Book", icon: FileText },
+                    { tab: "ledgerBook" as const, label: "Ledger Book", icon: Layers },
+                    { tab: "stockReport" as const, label: "Stock Report", icon: Package },
                   ].map((item) => {
                     const isSubTabActive = miscViewMode === "subtab" && miscSubTab === item.tab;
                     return (
@@ -3508,17 +3642,17 @@ export function HRApp() {
                       })
                     }
                     className="px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm"
-                    title="Open Print Preview Window for current month's salary sheet (#printable-voucher only)"
+                    title="Open Print Preview Window for current month's salary sheet"
                   >
                     <Eye size={13} />
-                    <span>প্রিন্ট প্রিভিউ</span>
+                    <span>Print Preview</span>
                   </button>
                 </div>
               </div>
 
-              {/* Miscellaneous Options Grid - 10 Options */}
+              {/* Miscellaneous Options Grid - 8 Unique Options */}
               <ModuleOptionsGrid
-                title="বিবিধ হিসাব"
+                title="Miscellaneous"
                 options={MISC_OPTIONS}
                 activeKey={miscViewMode === "option" ? miscOption : null}
                 onSelectOption={(k) => {
@@ -3529,26 +3663,10 @@ export function HRApp() {
                 themeColor="slate"
               />
 
-              {/* 10 Miscellaneous Option Views (rendered cleanly when miscViewMode === 'option') */}
+              {/* Unique Miscellaneous Option Views */}
               {miscViewMode === "option" && miscOption === "ledgerTransfer" && <LedgerTransferView />}
 
-              {miscViewMode === "option" && miscOption === "ledgerDetails" && (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg min-h-[760px] flex flex-col">
-                  <TerizApp 
-                    initialView="ledgerBook"
-                    onBackToMain={() => {
-                      setMiscViewMode("option");
-                      setMiscOption("addExpense");
-                    }}
-                    companyName={companyProfile.name}
-                    bengaliCompanyName={companyProfile.bengaliName}
-                  />
-                </div>
-              )}
-
               {miscViewMode === "option" && miscOption === "receiptArchive" && <ReceiptArchiveView />}
-
-              {miscViewMode === "option" && miscOption === "receiveTransfer" && <LedgerTransferView />}
 
               {miscViewMode === "option" && miscOption === "checkSmsBalance" && <CheckSmsBalanceView />}
 
@@ -3556,6 +3674,12 @@ export function HRApp() {
 
               {miscViewMode === "option" && miscOption === "addExpense" && (
                 <AddExpenseVoucherView
+                  expenseHeads={expenseCategories}
+                  onUpdateExpenseHeads={(heads) => setExpenseCategories(heads)}
+                  onOpenManageHeads={() => {
+                    setMiscViewMode("option");
+                    setMiscOption("manageExpenseHead");
+                  }}
                   onExpenseAdded={(newExp) => {
                     if (newExp) {
                       setExpenses((prev) => [newExp, ...prev]);
@@ -3565,10 +3689,25 @@ export function HRApp() {
                 />
               )}
 
-              {miscViewMode === "option" &&
-                (miscOption === "expenseDetails" || miscOption === "manageExpenseHead") && (
-                  <ExpenseDetailsView />
-                )}
+              {miscViewMode === "option" && miscOption === "expenseDetails" && (
+                <ExpenseDetailsView
+                  expenses={expenses}
+                  onDeleteExpense={(id) => {
+                    const next = expenses.filter((e) => e.id !== id);
+                    setExpenses(next);
+                    try {
+                      localStorage.setItem("expenses", JSON.stringify(next));
+                    } catch {}
+                  }}
+                />
+              )}
+
+              {miscViewMode === "option" && miscOption === "manageExpenseHead" && (
+                <ManageExpenseHeadsView
+                  expenseHeads={expenseCategories}
+                  onUpdateExpenseHeads={(heads) => setExpenseCategories(heads)}
+                />
+              )}
 
               {miscViewMode === "option" && miscOption === "storeTransfers" && <StoreTransfersView />}
 
@@ -3653,58 +3792,107 @@ export function HRApp() {
               {/* Sub-Tab: Staff Roster */}
               {miscViewMode === "subtab" && miscSubTab === "staff" && (
                 <div className="space-y-6">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-xl font-bold text-white flex items-center gap-2">
                         <Users size={22} className="text-amber-400" />
-                        <span>কর্মকর্তা ও কারিগর ডিরেক্টরি ({salaryEmployees.length} জন কর্মী)</span>
+                        <span>Staff Directory ({salaryEmployees.length} Employee{salaryEmployees.length === 1 ? "" : "s"})</span>
                       </h2>
                       <p className="text-xs text-slate-400">
-                        {companyProfile.bengaliName}-এর স্থায়ী টেকনিশিয়ান, ফেব্রিকাতর ও অফিস স্টাফ তালিকা
+                        Active employees and staff roster for {companyProfile.bengaliName}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={openAddSalaryEmpModal}
+                      className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
+                    >
+                      <UserPlus size={15} />
+                      <span>Add Staff</span>
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {salaryEmployees.map((emp) => (
-                      <div
-                        key={emp.id}
-                        className="p-4 rounded-xl border border-slate-700 bg-slate-900/90 shadow-sm flex flex-col justify-between"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-amber-400 border border-slate-700">
-                              {emp.empId}
-                            </span>
-                            {emp.rowColor && (
-                              <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-                                <span
-                                  className="w-3.5 h-3.5 rounded-full border border-white/20"
-                                  style={{ backgroundColor: emp.rowColor }}
-                                />
-                                <span>চিহ্নিত কালার</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="font-bold text-base text-white">{emp.name}</div>
-                          <div className="text-xs text-amber-300 font-medium">{emp.designation}</div>
-                          <div className="text-[11px] text-slate-400">{emp.department} • ফোন: {emp.phone}</div>
-                        </div>
-
-                        <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs tabular-nums">
-                          <div>
-                            <span className="text-[10px] text-slate-400 block">মূল বেতন (Basic)</span>
-                            <strong className="text-emerald-400 font-mono text-sm">৳{emp.basicSalary.toLocaleString()}</strong>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-[10px] text-slate-400 block">ওভারটাইম রেট</span>
-                            <strong className="text-blue-300 font-mono">৳{emp.overtimeHourlyRate}/ঘণ্টা</strong>
-                          </div>
-                        </div>
+                  {salaryEmployees.length === 0 ? (
+                    <div className="p-12 rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+                        <Users size={22} />
                       </div>
-                    ))}
-                  </div>
+                      <h3 className="text-sm font-bold text-white">No staff members added yet</h3>
+                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                        Add your employees here and they will automatically appear in the Salary Sheet, Advances, and Print Sheet.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openAddSalaryEmpModal}
+                        className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <UserPlus size={15} />
+                        <span>Add Your First Staff Member</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {salaryEmployees.map((emp) => (
+                        <div
+                          key={emp.id}
+                          className="p-4 rounded-xl border border-slate-700 bg-slate-900/90 shadow-sm flex flex-col justify-between"
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-amber-400 border border-slate-700">
+                                {emp.empId}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded text-[10px] font-semibold",
+                                    emp.status === "Active"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : emp.status === "On Leave"
+                                      ? "bg-amber-500/15 text-amber-300"
+                                      : "bg-slate-700 text-slate-300"
+                                  )}
+                                >
+                                  {emp.status}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditSalaryEmpModal(emp)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 cursor-pointer transition-colors"
+                                  title="Edit staff"
+                                >
+                                  <Edit size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSalaryEmployee(emp.id)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer transition-colors"
+                                  title="Delete staff"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="font-bold text-base text-white">{emp.name}</div>
+                            <div className="text-xs text-amber-300 font-medium">{emp.designation}</div>
+                            <div className="text-[11px] text-slate-400">{emp.department} • Phone: {emp.phone}</div>
+                          </div>
+
+                          <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs tabular-nums">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Basic Salary</span>
+                              <strong className="text-emerald-400 font-mono text-sm">৳{emp.basicSalary.toLocaleString()}</strong>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[10px] text-slate-400 block">Overtime Rate</span>
+                              <strong className="text-blue-300 font-mono">৳{emp.overtimeHourlyRate}/hr</strong>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -3730,7 +3918,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: সিস্টেম ও প্রতিষ্ঠান সেটআপ (SETUP) */}
+          {/* MODULE: SYSTEM & COMPANY SETUP */}
           {/* ======================================================== */}
           {(activePage === "setup" || activePage === "settings") && (
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -3738,13 +3926,13 @@ export function HRApp() {
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-lg">
                 <div>
                   <div className="flex items-center gap-2 text-xs text-violet-300 font-semibold">
-                    <span>সিস্টেম সেটআপ</span>
+                    <span>System Setup</span>
                     <span aria-hidden="true">·</span>
                     <span className="text-slate-400 font-mono">Enterprise Setup</span>
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <Settings size={22} className="text-violet-400" />
-                    <span>প্রতিষ্ঠানের প্রোফাইল, চার্ট অব অ্যাকাউন্টস ও ব্যাকআপ</span>
+                    <span>Company Profile, Chart of Accounts &amp; Backup</span>
                   </h2>
                 </div>
 
@@ -3764,7 +3952,7 @@ export function HRApp() {
                     )}
                   >
                     <Building size={13} />
-                    <span>প্রতিষ্ঠান প্রোফাইল ও নাম</span>
+                    <span>Company Profile</span>
                   </button>
 
                   <button
@@ -3781,7 +3969,7 @@ export function HRApp() {
                     )}
                   >
                     <BookOpen size={13} />
-                    <span>চার্ট অব অ্যাকাউন্টস</span>
+                    <span>Chart of Accounts</span>
                   </button>
 
                   <button
@@ -3798,14 +3986,14 @@ export function HRApp() {
                     )}
                   >
                     <Database size={13} />
-                    <span>ডাটাবেজ ব্যাকআপ ও রিসেট</span>
+                    <span>Database Backup &amp; Reset</span>
                   </button>
                 </div>
               </div>
 
               {/* Setup Options Grid - 11 Options */}
               <ModuleOptionsGrid
-                title="সেটআপ"
+                title="Setup"
                 options={SETUP_OPTIONS}
                 activeKey={setupViewMode === "option" ? setupOption : null}
                 onSelectOption={(k) => {
@@ -3825,11 +4013,10 @@ export function HRApp() {
               {/* Option 3: Brands */}
               {setupViewMode === "option" && setupOption === "brands" && <SetupBrandsView />}
 
-              {/* Option 4 & 7: Department & Sub-Department */}
-              {setupViewMode === "option" &&
-                (setupOption === "department" || setupOption === "subDepartment") && (
-                  <SetupDepartmentsView />
-                )}
+              {/* Option 4: Department & Sub-Units */}
+              {setupViewMode === "option" && setupOption === "department" && (
+                <SetupDepartmentsView />
+              )}
 
               {/* Option 5: New Customer */}
               {setupViewMode === "option" && setupOption === "newCustomer" && (
@@ -3837,7 +4024,7 @@ export function HRApp() {
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
                       <UserPlus size={18} className="text-amber-400" />
-                      <span>নতুন কাস্টমার নিবন্ধন ফরম (New Customer)</span>
+                      <span>New Customer Registration</span>
                     </h3>
                   </div>
                   <form
@@ -3849,7 +4036,7 @@ export function HRApp() {
                         name: newCustName,
                         bengaliName: newCustName,
                         phone: newCustPhone,
-                        address: newCustAddress || "ঢাকা",
+                        address: newCustAddress || "—",
                         totalBilled: Number(newCustBilled) || 0,
                         totalPaid: 0,
                         dueAmount: Number(newCustDue) || Number(newCustBilled) || 0,
@@ -3867,19 +4054,19 @@ export function HRApp() {
                     className="space-y-4 text-xs"
                   >
                     <div>
-                      <label className="text-slate-300 font-semibold block mb-1">গ্রাহকের নাম *</label>
+                      <label className="text-slate-300 font-semibold block mb-1">Customer Name *</label>
                       <input
                         type="text"
                         required
                         value={newCustName}
                         onChange={(e) => setNewCustName(e.target.value)}
                         className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
-                        placeholder="গ্রাহক বা প্রতিষ্ঠানের নাম"
+                        placeholder="Customer or company name"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-slate-300 font-semibold block mb-1">মোবাইল নম্বর *</label>
+                        <label className="text-slate-300 font-semibold block mb-1">Mobile Number *</label>
                         <input
                           type="text"
                           required
@@ -3890,13 +4077,13 @@ export function HRApp() {
                         />
                       </div>
                       <div>
-                        <label className="text-slate-300 font-semibold block mb-1">ঠিকানা</label>
+                        <label className="text-slate-300 font-semibold block mb-1">Address</label>
                         <input
                           type="text"
                           value={newCustAddress}
                           onChange={(e) => setNewCustAddress(e.target.value)}
                           className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
-                          placeholder="উদাঃ মিরপুর, ঢাকা"
+                          placeholder="e.g. Mirpur, Dhaka"
                         />
                       </div>
                     </div>
@@ -3904,7 +4091,7 @@ export function HRApp() {
                       type="submit"
                       className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer shadow-md"
                     >
-                      কাস্টমার সংরক্ষণ করুন
+                      Save Customer
                     </button>
                   </form>
                 </div>
@@ -3916,7 +4103,7 @@ export function HRApp() {
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
                       <Factory size={18} className="text-emerald-400" />
-                      <span>নতুন ডিলার / মিল সাপ্লায়ার এন্ট্রি (New Dealer)</span>
+                      <span>New Dealer / Supplier Entry</span>
                     </h3>
                   </div>
                   <form
@@ -3928,8 +4115,8 @@ export function HRApp() {
                         name: newSuppName,
                         bengaliName: newSuppName,
                         phone: newSuppPhone,
-                        address: newSuppAddress || "ঢাকা",
-                        materialType: newSuppMaterial || "গ্লাস ও অ্যালুমিনিয়াম",
+                        address: newSuppAddress || "—",
+                        materialType: newSuppMaterial || "General Supplies",
                         totalPurchased: Number(newSuppPurchased) || 0,
                         totalPaid: 0,
                         dueAmount: Number(newSuppDue) || Number(newSuppPurchased) || 0,
@@ -3949,19 +4136,19 @@ export function HRApp() {
                     className="space-y-4 text-xs"
                   >
                     <div>
-                      <label className="text-slate-300 font-semibold block mb-1">ডিলার বা কোম্পানির নাম *</label>
+                      <label className="text-slate-300 font-semibold block mb-1">Dealer or Company Name *</label>
                       <input
                         type="text"
                         required
                         value={newSuppName}
                         onChange={(e) => setNewSuppName(e.target.value)}
                         className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
-                        placeholder="যেমন: নাসির গ্লাস ইন্ডাস্ট্রিজ লিঃ"
+                        placeholder="Enter dealer or company name"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-slate-300 font-semibold block mb-1">মোবাইল নম্বর *</label>
+                        <label className="text-slate-300 font-semibold block mb-1">Mobile Number *</label>
                         <input
                           type="text"
                           required
@@ -3972,13 +4159,13 @@ export function HRApp() {
                         />
                       </div>
                       <div>
-                        <label className="text-slate-300 font-semibold block mb-1">সরবরাহকৃত পণ্য</label>
+                        <label className="text-slate-300 font-semibold block mb-1">Products Supplied</label>
                         <input
                           type="text"
                           value={newSuppMaterial}
                           onChange={(e) => setNewSuppMaterial(e.target.value)}
                           className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
-                          placeholder="উদাঃ ১০ মিমি শিট গ্লাস"
+                          placeholder="e.g. Raw materials, hardware"
                         />
                       </div>
                     </div>
@@ -3986,7 +4173,7 @@ export function HRApp() {
                       type="submit"
                       className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer shadow-md"
                     >
-                      ডিলার সংরক্ষণ করুন
+                      Save Dealer
                     </button>
                   </form>
                 </div>
@@ -3998,11 +4185,10 @@ export function HRApp() {
               {/* Option 9: Warehouses */}
               {setupViewMode === "option" && setupOption === "warehouses" && <SetupWarehousesView />}
 
-              {/* Option 10 & 11: Sync Invoices / Sync Memo */}
-              {setupViewMode === "option" &&
-                (setupOption === "syncInvoices" || setupOption === "syncMemo") && (
-                  <SetupCloudSyncView />
-                )}
+              {/* Option 9: Cloud Sync & Backup */}
+              {setupViewMode === "option" && setupOption === "syncInvoices" && (
+                <SetupCloudSyncView />
+              )}
 
               {/* Sub-Tab 1: Company Profile Settings */}
               {setupViewMode === "subtab" && setupSubTab === "companyProfile" && (
@@ -4010,22 +4196,22 @@ export function HRApp() {
                   <div>
                     <h3 className="font-bold text-lg text-white flex items-center gap-2">
                       <Building size={20} className="text-amber-400" />
-                      <span>প্রতিষ্ঠানের একক প্রোফাইল ও ব্র্যান্ডিং নির্ধারণ (Company Profile)</span>
+                      <span>Company Profile &amp; Branding</span>
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      এখানে যে নাম নির্ধারণ করবেন, তা স্বয়ংক্রিয়ভাবে পুরো সফটওয়্যারের সকল ৬টি মডিউলের খাতা, বেতন শিট, ক্যাশ বহি, জাবেদা, খতিয়ান, স্টক ও মেমোতে প্রতিফলিত হবে।
+                      The name configured here automatically applies across all modules, salary sheets, cash books, journals, ledgers, stock reports, and memos.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1">
-                      <label className="text-slate-300 font-bold block">প্রতিষ্ঠানের নাম (বাংলা):</label>
+                      <label className="text-slate-300 font-bold block">Display Name (Header / Reports):</label>
                       <input 
                         type="text"
                         value={editingProfile.bengaliName}
                         onChange={(e) => setEditingProfile({ ...editingProfile, bengaliName: e.target.value })}
                         className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:border-amber-400 focus:outline-none"
-                        placeholder="যেমন: HR Technology"
+                        placeholder="e.g. HR Technology"
                       />
                     </div>
 
@@ -4041,7 +4227,7 @@ export function HRApp() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-slate-300 font-bold block">ঠিকানা / ফ্যাক্টরি লোকেশন:</label>
+                      <label className="text-slate-300 font-bold block">Address / Location:</label>
                       <input 
                         type="text"
                         value={editingProfile.address}
@@ -4051,7 +4237,7 @@ export function HRApp() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-slate-300 font-bold block">যোগাযোগ / মোবাইল নম্বর:</label>
+                      <label className="text-slate-300 font-bold block">Phone / Mobile Number:</label>
                       <input 
                         type="text"
                         value={editingProfile.phone}
@@ -4061,7 +4247,7 @@ export function HRApp() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-slate-300 font-bold block">স্বত্বাধিকারী / প্রোপ্রাইটর:</label>
+                      <label className="text-slate-300 font-bold block">Owner / Proprietor:</label>
                       <input 
                         type="text"
                         value={editingProfile.proprietor || ""}
@@ -4071,7 +4257,7 @@ export function HRApp() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-slate-300 font-bold block">স্লোগান / বিবরণ:</label>
+                      <label className="text-slate-300 font-bold block">Tagline / Description:</label>
                       <input 
                         type="text"
                         value={editingProfile.tagline || ""}
@@ -4082,7 +4268,7 @@ export function HRApp() {
 
                     <div className="space-y-1 md:col-span-2">
                       <label className="text-amber-300 font-bold block">
-                        ডিফল্ট পরিমাপের একক (Default Unit — গজ / Sft / Pcs / Kg):
+                        Default Measurement Unit (Yard / Sft / Pcs / Kg):
                       </label>
                       <select
                         value={defaultUnit}
@@ -4093,7 +4279,7 @@ export function HRApp() {
                         }}
                         className="w-full md:w-1/2 bg-slate-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white font-bold text-xs focus:border-amber-400 focus:outline-none"
                       >
-                        <option value="">— এখনো নির্ধারণ করা হয়নি (ফাঁকা রাখুন) —</option>
+                        <option value="">— Not set yet (leave blank) —</option>
                         {UNIT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -4101,7 +4287,7 @@ export function HRApp() {
                         ))}
                       </select>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        এখানে যে একক নির্বাচন করবেন (গজ, Sft, Pcs, Kg ইত্যাদি), সেটি নতুন পণ্য, বুকিং ও বিক্রয় ফর্মে ডিফল্ট হিসেবে দেখাবে।
+                        The unit selected here (Yard, Sft, Pcs, Kg, etc.) will be used as the default in new product, booking, and sales forms.
                       </p>
                     </div>
                   </div>
@@ -4112,7 +4298,7 @@ export function HRApp() {
                       className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-lg shadow-emerald-600/30"
                     >
                       <Check size={16} />
-                      <span>সংরক্ষণ করুন (Save Company Profile)</span>
+                      <span>Save Company Profile</span>
                     </button>
                   </div>
                 </div>
@@ -4130,8 +4316,8 @@ export function HRApp() {
                       setAccountHeads(updated);
                       localStorage.setItem("astgd_account_heads", JSON.stringify(updated));
                       setCustomAlert({
-                        title: "অ্যাকাউন্ট হেড যুক্ত হয়েছে",
-                        message: `নতুন হিসাব খাত "${newHead.name}" সফলভাবে যুক্ত করা হয়েছে।`,
+                        title: "Account Head Added",
+                        message: `New account head "${newHead.name}" has been added successfully.`,
                         type: "success",
                       });
                     }}
@@ -4145,10 +4331,10 @@ export function HRApp() {
                   <div>
                     <h3 className="font-bold text-lg text-white flex items-center gap-2">
                       <Database size={20} className="text-violet-400" />
-                      <span>ডাটাবেজ ব্যাকআপ ও রিসেট সেন্টার (Database Backup &amp; Reset)</span>
+                      <span>Database Backup &amp; Reset Center</span>
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      সিস্টেমের সম্পূর্ণ তথ্য JSON ফাইল হিসেবে কম্পিউটারে সংরক্ষণ করুন অথবা যেকোনো পূর্বের ব্যাকআপ ফাইল থেকে রিস্টোর করুন।
+                      Export all system data as a JSON backup file to your computer or reset records if starting fresh.
                     </p>
                   </div>
 
@@ -4157,10 +4343,10 @@ export function HRApp() {
                     <div className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
                       <div className="flex items-center gap-2.5 text-emerald-400 font-bold text-sm">
                         <Download size={18} />
-                        <span>সম্পূর্ণ ডাটাবেজ ব্যাকআপ ডাউনলোড</span>
+                        <span>Download Full Database Backup</span>
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
-                        কোম্পানি প্রোফাইল, ১৩ জন কর্মীর বেতন শিট, অগ্রিম লেজার, সেলস ও পারচেজ ইনভয়েস, কাস্টমার ও সাপ্লায়ার হিসাব একসাথে ডাউনলোড করুন।
+                        Export company profile, salary sheets, advance ledgers, sales &amp; purchase invoices, customers, and suppliers together.
                       </p>
                       <button
                         onClick={() => {
@@ -4187,7 +4373,7 @@ export function HRApp() {
                         className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-md shadow-emerald-600/20"
                       >
                         <Download size={14} />
-                        <span>JSON ব্যাকআপ ডাউনলোড</span>
+                        <span>Download JSON Backup</span>
                       </button>
                     </div>
 
@@ -4195,10 +4381,10 @@ export function HRApp() {
                     <div className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
                       <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm">
                         <RotateCcw size={18} />
-                        <span>কর্মী ও বেতন শিট রিসেট করুন</span>
+                        <span>Reset Employees &amp; Payroll</span>
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
-                        কোনো কারণে নতুন করে হিসাব শুরু করতে চাইলে কর্মীর তালিকা, অগ্রিম ও বেতন শিট খালি (রিসেট) করুন।
+                        Clear the employee directory, advances, and salary sheets if you want to start over cleanly.
                       </p>
                       <button
                         onClick={() => {
@@ -4209,15 +4395,15 @@ export function HRApp() {
                           setSalaryAdvances([]);
                           setSalaryEntries([]);
                           setCustomAlert({
-                            title: "রিসেট সম্পন্ন",
-                            message: "কর্মী তালিকা, অগ্রিম ও বেতন শিট পরিষ্কার করা হয়েছে।",
+                            title: "Reset Complete",
+                            message: "Employee list, advances, and salary sheets have been cleared.",
                             type: "success",
                           });
                         }}
                         className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white font-bold rounded-xl text-xs border border-amber-500/30 transition-colors cursor-pointer flex items-center gap-2"
                       >
                         <RotateCcw size={14} />
-                        <span>কর্মী ও বেতন শিট খালি করুন</span>
+                        <span>Clear Employees &amp; Salary Sheet</span>
                       </button>
                     </div>
                   </div>
@@ -4311,7 +4497,7 @@ export function HRApp() {
               <div>
                 <h3 className="font-bold text-white text-base flex items-center gap-2">
                   <CreditCard size={18} className="text-amber-400" />
-                  <span>কাস্টমার বকেয়া আদায় রেকর্ড</span>
+                  <span>Record Customer Due Payment</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">{selectedCustomerForPayment.name}</p>
               </div>
@@ -4325,12 +4511,12 @@ export function HRApp() {
 
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
-                <span className="text-slate-400">বর্তমান বকেয়া:</span>
+                <span className="text-slate-400">Current Due:</span>
                 <strong className="text-rose-400 font-mono text-sm">৳{selectedCustomerForPayment.dueAmount.toLocaleString()}</strong>
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">আদায়কৃত টাকার পরিমাণ (৳):</label>
+                <label className="text-slate-300 font-bold block">Amount Collected (৳):</label>
                 <input
                   type="number"
                   value={paymentAmountReceived}
@@ -4340,10 +4526,10 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">বিবরণ / রসিদ নোট:</label>
+                <label className="text-slate-300 font-bold block">Note / Receipt Details:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: ক্যাশ আদায় / ব্যাংক চেক..."
+                  placeholder="e.g. Cash received / Bank check..."
                   value={customerPaymentNote}
                   onChange={(e) => setCustomerPaymentNote(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:border-amber-400 focus:outline-none"
@@ -4356,7 +4542,7 @@ export function HRApp() {
                 onClick={() => setSelectedCustomerForPayment(null)}
                 className="px-4 py-2 bg-slate-800 text-slate-300 hover:text-white font-bold rounded-xl text-xs cursor-pointer"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={() => {
@@ -4370,8 +4556,8 @@ export function HRApp() {
                     customerPhone: selectedCustomerForPayment.phone,
                     date: todayIso,
                     amount: paymentAmountReceived,
-                    method: "ক্যাশ / ব্যাংক আদায়",
-                    note: customerPaymentNote.trim() || "বকেয়া আদায় রসিদ",
+                    method: "Cash / Bank",
+                    note: customerPaymentNote.trim() || "Due payment receipt",
                   };
                   setCustomerPayments((prev) => {
                     const nextPayments = [paymentEntry, ...prev];
@@ -4402,14 +4588,14 @@ export function HRApp() {
                   setPaymentAmountReceived(0);
                   setCustomerPaymentNote("");
                   setCustomAlert({
-                    title: "আদায় সফলভাবে সংরক্ষিত",
-                    message: `${selectedCustomerForPayment.name}-এর কাছ থেকে ৳${paymentAmountReceived.toLocaleString()} টাকা আদায় রেকর্ড করা হয়েছে।`,
+                    title: "Payment Recorded",
+                    message: `Received ৳${paymentAmountReceived.toLocaleString()} from ${selectedCustomerForPayment.name}.`,
                     type: "success",
                   });
                 }}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-emerald-600/30"
               >
-                আদায় নিশ্চিত করুন
+                Confirm Payment
               </button>
             </div>
           </div>
@@ -4423,7 +4609,7 @@ export function HRApp() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-bold text-white text-base flex items-center gap-2">
                 <Users size={18} className="text-amber-400" />
-                <span>নতুন কাস্টমার নিবন্ধন</span>
+                <span>Register New Customer</span>
               </h3>
               <button
                 onClick={() => setShowAddCustomerModal(false)}
@@ -4435,10 +4621,10 @@ export function HRApp() {
 
             <div className="space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">গ্রাহক / প্রতিষ্ঠানের নাম:</label>
+                <label className="text-slate-300 font-bold block">Customer / Company Name:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: আল-আমিন কনস্ট্রাকশন"
+                  placeholder="Enter customer or company name"
                   value={newCustName}
                   onChange={(e) => setNewCustName(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold focus:border-amber-400 focus:outline-none"
@@ -4446,7 +4632,7 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">মোবাইল নম্বর:</label>
+                <label className="text-slate-300 font-bold block">Mobile Number:</label>
                 <input
                   type="text"
                   placeholder="01712-XXXXXX"
@@ -4457,10 +4643,10 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">ঠিকানা / সাইট লোকেশন:</label>
+                <label className="text-slate-300 font-bold block">Address / Site Location:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: মিরপুর-১০, ঢাকা"
+                  placeholder="e.g. Mirpur-10, Dhaka"
                   value={newCustAddress}
                   onChange={(e) => setNewCustAddress(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:border-amber-400 focus:outline-none"
@@ -4469,7 +4655,7 @@ export function HRApp() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-bold block">প্রারম্ভিক বিল (৳):</label>
+                  <label className="text-slate-300 font-bold block">Opening Bill (৳):</label>
                   <input
                     type="number"
                     value={newCustBilled}
@@ -4478,7 +4664,7 @@ export function HRApp() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-bold block">প্রারম্ভিক বকেয়া (৳):</label>
+                  <label className="text-slate-300 font-bold block">Opening Due (৳):</label>
                   <input
                     type="number"
                     value={newCustDue}
@@ -4494,7 +4680,7 @@ export function HRApp() {
                 onClick={() => setShowAddCustomerModal(false)}
                 className="px-4 py-2 bg-slate-800 text-slate-300 hover:text-white font-bold rounded-xl text-xs cursor-pointer"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={() => {
@@ -4503,7 +4689,7 @@ export function HRApp() {
                     id: `cust-${Date.now()}`,
                     name: newCustName.trim(),
                     phone: newCustPhone.trim() || "01700-000000",
-                    address: newCustAddress.trim() || "ঢাকা",
+                    address: newCustAddress.trim() || "—",
                     totalBilled: newCustBilled,
                     totalPaid: Math.max(0, newCustBilled - newCustDue),
                     dueAmount: newCustDue,
@@ -4519,14 +4705,14 @@ export function HRApp() {
                   setNewCustBilled(0);
                   setNewCustDue(0);
                   setCustomAlert({
-                    title: "কাস্টমার যুক্ত হয়েছে",
-                    message: `নতুন কাস্টমার "${newCust.name}" সফলভাবে তালিকায় যুক্ত করা হয়েছে।`,
+                    title: "Customer Added",
+                    message: `New customer "${newCust.name}" has been added to the list.`,
                     type: "success",
                   });
                 }}
                 className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md"
               >
-                সংরক্ষণ করুন
+                Save Customer
               </button>
             </div>
           </div>
@@ -4541,7 +4727,7 @@ export function HRApp() {
               <div>
                 <h3 className="font-bold text-white text-base flex items-center gap-2">
                   <Factory size={18} className="text-emerald-400" />
-                  <span>সাপ্লায়ার দেনা পরিশোধ রেকর্ড</span>
+                  <span>Record Supplier Payment</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">{selectedSupplierForPay.name}</p>
               </div>
@@ -4555,12 +4741,12 @@ export function HRApp() {
 
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
-                <span className="text-slate-400">বর্তমান দেনা:</span>
+                <span className="text-slate-400">Current Payable Due:</span>
                 <strong className="text-rose-400 font-mono text-sm">৳{selectedSupplierForPay.dueAmount.toLocaleString()}</strong>
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">পরিশোধকৃত টাকার পরিমাণ (৳):</label>
+                <label className="text-slate-300 font-bold block">Amount Paid (৳):</label>
                 <input
                   type="number"
                   value={supplierAmountPaid}
@@ -4570,10 +4756,10 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">পেমেন্ট মেথড ও বিবরণ:</label>
+                <label className="text-slate-300 font-bold block">Payment Method &amp; Note:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: ব্যাংক ট্রান্সফার / চেক নং #7821..."
+                  placeholder="e.g. Bank Transfer / Check #7821..."
                   value={supplierPaymentNote}
                   onChange={(e) => setSupplierPaymentNote(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:border-emerald-400 focus:outline-none"
@@ -4586,7 +4772,7 @@ export function HRApp() {
                 onClick={() => setSelectedSupplierForPay(null)}
                 className="px-4 py-2 bg-slate-800 text-slate-300 hover:text-white font-bold rounded-xl text-xs cursor-pointer"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={() => {
@@ -4610,14 +4796,14 @@ export function HRApp() {
                   setSupplierAmountPaid(0);
                   setSupplierPaymentNote("");
                   setCustomAlert({
-                    title: "পরিশোধ সফলভাবে সংরক্ষিত",
-                    message: `${selectedSupplierForPay.name}-কে ৳${supplierAmountPaid.toLocaleString()} টাকা পরিশোধ রেকর্ড করা হয়েছে।`,
+                    title: "Payment Recorded",
+                    message: `Recorded payment of ৳${supplierAmountPaid.toLocaleString()} to ${selectedSupplierForPay.name}.`,
                     type: "success",
                   });
                 }}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-emerald-600/30"
               >
-                পরিশোধ নিশ্চিত করুন
+                Confirm Payment
               </button>
             </div>
           </div>
@@ -4631,7 +4817,7 @@ export function HRApp() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-bold text-white text-base flex items-center gap-2">
                 <Factory size={18} className="text-emerald-400" />
-                <span>নতুন সাপ্লায়ার / মিল নিবন্ধন</span>
+                <span>Register New Supplier</span>
               </h3>
               <button
                 onClick={() => setShowAddSupplierModal(false)}
@@ -4643,10 +4829,10 @@ export function HRApp() {
 
             <div className="space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">সাপ্লায়ার / মিলের নাম:</label>
+                <label className="text-slate-300 font-bold block">Supplier / Company Name:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: নাসির গ্লাস ইন্ডাস্ট্রিজ"
+                  placeholder="Enter supplier or company name"
                   value={newSuppName}
                   onChange={(e) => setNewSuppName(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold focus:border-emerald-400 focus:outline-none"
@@ -4654,10 +4840,10 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">সরবরাহকৃত ম্যাটেরিয়াল:</label>
+                <label className="text-slate-300 font-bold block">Materials Supplied:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: ক্লিয়ার গ্লাস, অ্যালুমিনিয়াম সেকশন"
+                  placeholder="e.g. Raw materials, accessories"
                   value={newSuppMaterial}
                   onChange={(e) => setNewSuppMaterial(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:border-emerald-400 focus:outline-none"
@@ -4665,7 +4851,7 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">মোবাইল নম্বর:</label>
+                <label className="text-slate-300 font-bold block">Mobile Number:</label>
                 <input
                   type="text"
                   placeholder="01711-XXXXXX"
@@ -4676,10 +4862,10 @@ export function HRApp() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-300 font-bold block">ঠিকানা / ফ্যাক্টরি ডিপো:</label>
+                <label className="text-slate-300 font-bold block">Address / Depot Location:</label>
                 <input
                   type="text"
-                  placeholder="যেমন: টঙ্গী শিল্প এলাকা, গাজীপুর"
+                  placeholder="e.g. Industrial Area, Gazipur"
                   value={newSuppAddress}
                   onChange={(e) => setNewSuppAddress(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:border-emerald-400 focus:outline-none"
@@ -4688,7 +4874,7 @@ export function HRApp() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-bold block">প্রারম্ভিক ক্রয় (৳):</label>
+                  <label className="text-slate-300 font-bold block">Opening Purchase (৳):</label>
                   <input
                     type="number"
                     value={newSuppPurchased}
@@ -4697,7 +4883,7 @@ export function HRApp() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-bold block">প্রারম্ভিক দেনা (৳):</label>
+                  <label className="text-slate-300 font-bold block">Opening Due (৳):</label>
                   <input
                     type="number"
                     value={newSuppDue}
@@ -4713,7 +4899,7 @@ export function HRApp() {
                 onClick={() => setShowAddSupplierModal(false)}
                 className="px-4 py-2 bg-slate-800 text-slate-300 hover:text-white font-bold rounded-xl text-xs cursor-pointer"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={() => {
@@ -4722,8 +4908,8 @@ export function HRApp() {
                     id: `supp-${Date.now()}`,
                     name: newSuppName.trim(),
                     phone: newSuppPhone.trim() || "01700-000000",
-                    address: newSuppAddress.trim() || "ঢাকা",
-                    materialType: newSuppMaterial.trim() || "Aluminium & Glass",
+                    address: newSuppAddress.trim() || "—",
+                    materialType: newSuppMaterial.trim() || "General Supplies",
                     totalPurchased: newSuppPurchased,
                     totalPaid: Math.max(0, newSuppPurchased - newSuppDue),
                     dueAmount: newSuppDue,
@@ -4740,16 +4926,234 @@ export function HRApp() {
                   setNewSuppPurchased(0);
                   setNewSuppDue(0);
                   setCustomAlert({
-                    title: "সাপ্লায়ার যুক্ত হয়েছে",
-                    message: `নতুন সাপ্লায়ার "${newSupp.name}" সফলভাবে তালিকায় যুক্ত করা হয়েছে।`,
+                    title: "Supplier Added",
+                    message: `New supplier "${newSupp.name}" has been added to the list.`,
                     type: "success",
                   });
                 }}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-emerald-600/30"
               >
-                সংরক্ষণ করুন
+                Save Supplier
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Staff Modal */}
+      {showSalaryEmpModal && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <UserPlus size={18} className="text-amber-400" />
+                  <span>{editingSalaryEmpId ? "Edit Staff Member" : "Add New Staff Member"}</span>
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Staff added here automatically appear in the Salary Sheet, Advances, and Print Sheet.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSalaryEmpModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSalaryEmployee} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Staff ID</label>
+                  <input
+                    type="text"
+                    value={salaryEmpForm.empId}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, empId: e.target.value })}
+                    placeholder="EMP-001"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-amber-300 font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-slate-300 font-semibold block mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={salaryEmpForm.name}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, name: e.target.value })}
+                    placeholder="Enter employee full name"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Designation / Role *</label>
+                  <input
+                    type="text"
+                    required
+                    value={salaryEmpForm.designation}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, designation: e.target.value })}
+                    placeholder="e.g. Manager, Operator, Technician"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Department</label>
+                  <input
+                    type="text"
+                    list="staff-departments-list"
+                    value={salaryEmpForm.department}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, department: e.target.value })}
+                    placeholder="Select or type department"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  />
+                  <datalist id="staff-departments-list">
+                    {savedDepartments.map((d) => (
+                      <option key={d} value={d} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    value={salaryEmpForm.phone}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, phone: e.target.value })}
+                    placeholder="017xxxxxxxx"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Joining Date</label>
+                  <input
+                    type="date"
+                    value={salaryEmpForm.joiningDate}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, joiningDate: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Status</label>
+                  <select
+                    value={salaryEmpForm.status}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, status: e.target.value as Employee["status"] })}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="On Leave">On Leave</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="text-slate-300 font-semibold block mb-1">Basic Salary (৳) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={salaryEmpForm.basicSalary}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, basicSalary: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-emerald-300 font-mono font-bold focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">House Rent</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={salaryEmpForm.houseRent}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, houseRent: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Food</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={salaryEmpForm.foodAllowance}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, foodAllowance: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Conveyance</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={salaryEmpForm.conveyance}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, conveyance: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">OT / hr (৳)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={salaryEmpForm.overtimeHourlyRate}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, overtimeHourlyRate: e.target.value })}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-blue-300 font-mono focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Payment Method</label>
+                  <select
+                    value={salaryEmpForm.paymentMethod}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, paymentMethod: e.target.value as Employee["paymentMethod"] })}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="bKash">bKash</option>
+                    <option value="Nagad">Nagad</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-300 font-semibold block mb-1">Account / Mobile Wallet Details</label>
+                  <input
+                    type="text"
+                    value={salaryEmpForm.accountDetails}
+                    onChange={(e) => setSalaryEmpForm({ ...salaryEmpForm, accountDetails: e.target.value })}
+                    placeholder="Optional bank or bKash/Nagad number"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSalaryEmpModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer transition-colors flex items-center gap-1.5 shadow-md"
+                >
+                  <Check size={15} />
+                  <span>{editingSalaryEmpId ? "Update Staff" : "Save Staff"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

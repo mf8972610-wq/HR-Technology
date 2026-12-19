@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   FileText,
   FileSpreadsheet,
@@ -46,7 +46,9 @@ import {
   Send,
   Building,
   Check,
-  X
+  X,
+  Trash2,
+  Edit2
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { CompanyProfile, Sale, Purchase } from "../types";
@@ -98,9 +100,9 @@ export interface ProductItem {
   code: string;
   name: string;
   bengaliName: string;
-  modelNo: string;      // মডেল নম্বর
-  serialNo: string;     // সিরিয়াল নম্বর
-  rackNo?: string;      // র্যাক নং / টেবিল নং বা লোকেশন (e.g. "Rack A-01 (Room-1)")
+  modelNo: string;      // Model Number
+  serialNo: string;     // Serial Number
+  rackNo?: string;      // Rack / Table Number or Location (e.g. "Rack A-01 (Room-1)")
   category: string;
   brand: string;
   unit: string;
@@ -125,14 +127,14 @@ export function ensureProductModelAndSerial(
       : `SN-2026-${String(1000 + (index * 13) % 8999).padStart(4, "0")}`;
 
   const defaultRacks = [
-    "Rack A-01 (Room-1 গ্লাস গোডাউন)",
-    "Rack A-02 (টেম্পার্ড গ্লাস স্ট্যান্ড)",
-    "Rack B-01 (অ্যালুমিনিয়াম সেকশন র্যাক)",
-    "Rack B-02 (স্লাইডিং প্রোফাইল)",
-    "Table #1 (কাটিং টেবিল)",
-    "Table #2 (ফ্যাব্রিকেশন ও ফিটিং টেবিল)",
-    "Shelf C-01 (হার্ডওয়্যার ও সিলিকন কর্নার)",
-    "Room-2 (মেইন ওয়্যারহাউজ)",
+    "Rack A-01 (Room-1 Glass Warehouse)",
+    "Rack A-02 (Tempered Glass Stand)",
+    "Rack B-01 (Aluminium Section Rack)",
+    "Rack B-02 (Sliding Profile)",
+    "Table #1 (Cutting Table)",
+    "Table #2 (Fabrication & Fitting Table)",
+    "Shelf C-01 (Hardware & Silicone Corner)",
+    "Room-2 (Main Warehouse)",
   ];
   const rackNo =
     prod.rackNo && prod.rackNo.trim() !== ""
@@ -143,7 +145,7 @@ export function ensureProductModelAndSerial(
     id: prod.id || `p-${Date.now()}-${index}`,
     code: codeVal,
     name: prod.name || "Product",
-    bengaliName: prod.bengaliName || prod.name || "পণ্য",
+    bengaliName: prod.bengaliName || prod.name || "Product",
     modelNo,
     serialNo,
     rackNo,
@@ -194,10 +196,10 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <CheckSquare size={18} className="text-teal-400" />
-            <span>অগ্রিম কাজের বুকিং ও অর্ডার ডেলিভারি খাতা</span>
+            <span>Advance Bookings & Order Delivery Register</span>
           </h3>
           <p className="text-xs text-slate-400">
-            {companyProfile.bengaliName}-এর চলমান সকল ফেব্রিকেশন ও গ্লাস সাইট অর্ডারের হালনাগাদ বিবরণ
+            Updated details of all ongoing fabrication and glass site orders for {companyProfile.name || companyProfile.bengaliName}
           </p>
         </div>
 
@@ -206,7 +208,7 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
             <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
-              placeholder="বুকিং নং, গ্রাহক বা সাইট খুঁজুন..."
+              placeholder="Search booking no, customer, or site..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-teal-400 w-64"
@@ -218,11 +220,11 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
           >
-            <option value="All">সকল স্ট্যাটাস</option>
-            <option value="Confirmed">নিশ্চিত (Confirmed)</option>
-            <option value="Fabricating">ফেব্রিকেশন চলছে</option>
-            <option value="Ready">ডেলিভারির জন্য প্রস্তুত</option>
-            <option value="Delivered">ডেলিভারি সম্পন্ন</option>
+            <option value="All">All Statuses</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Fabricating">Fabricating</option>
+            <option value="Ready">Ready for Delivery</option>
+            <option value="Delivered">Delivered</option>
           </select>
         </div>
       </div>
@@ -230,25 +232,25 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
       {/* Summary Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block uppercase font-bold">মোট বুকিং ভলিউম</span>
+          <span className="text-[10px] text-slate-400 block uppercase font-bold">Total Booking Volume</span>
           <strong className="text-base font-mono text-white">
             {bookings.reduce((sum, b) => sum + b.sqftTotal, 0).toLocaleString()}{getDefaultUnit() ? ` ${getDefaultUnit()}` : ""}
           </strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block uppercase font-bold">মোট প্রাক্কলিত মূল্য</span>
+          <span className="text-[10px] text-slate-400 block uppercase font-bold">Total Estimated Value</span>
           <strong className="text-base font-mono text-amber-300">
             ৳{bookings.reduce((sum, b) => sum + b.totalEstimated, 0).toLocaleString()}
           </strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-emerald-400 block uppercase font-bold">প্রাপ্ত অগ্রিম (Advance)</span>
+          <span className="text-[10px] text-emerald-400 block uppercase font-bold">Advance Received</span>
           <strong className="text-base font-mono text-emerald-400">
             ৳{bookings.reduce((sum, b) => sum + b.advancePaid, 0).toLocaleString()}
           </strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-rose-400 block uppercase font-bold">ডেলিভারিকালীন বকেয়া</span>
+          <span className="text-[10px] text-rose-400 block uppercase font-bold">Balance Due on Delivery</span>
           <strong className="text-base font-mono text-rose-400">
             ৳{bookings.reduce((sum, b) => sum + b.dueAmount, 0).toLocaleString()}
           </strong>
@@ -260,15 +262,15 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">বুকিং নং</th>
-              <th className="p-3">গ্রাহকের নাম ও ফোন</th>
-              <th className="p-3">সাইট ঠিকানা ও মালামাল</th>
-              <th className="p-3 text-right">পরিমাণ{getDefaultUnit() ? ` (${getDefaultUnit()})` : ""}</th>
-              <th className="p-3 text-right">মোট প্রাক্কলন</th>
-              <th className="p-3 text-right">অগ্রিম জমা</th>
-              <th className="p-3 text-right">বাকি</th>
-              <th className="p-3">ডেলিভারি তারিখ</th>
-              <th className="p-3 text-center">স্ট্যাটাস</th>
+              <th className="p-3">Booking No</th>
+              <th className="p-3">Customer & Phone</th>
+              <th className="p-3">Site Address & Materials</th>
+              <th className="p-3 text-right">Qty{getDefaultUnit() ? ` (${getDefaultUnit()})` : ""}</th>
+              <th className="p-3 text-right">Estimated Total</th>
+              <th className="p-3 text-right">Advance Paid</th>
+              <th className="p-3 text-right">Due</th>
+              <th className="p-3">Delivery Date</th>
+              <th className="p-3 text-center">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -289,7 +291,7 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
                   ৳{b.advancePaid.toLocaleString()}
                 </td>
                 <td className="p-3 text-right font-mono text-rose-400">
-                  {b.dueAmount > 0 ? `৳${b.dueAmount.toLocaleString()}` : "পরিশোধিত"}
+                  {b.dueAmount > 0 ? `৳${b.dueAmount.toLocaleString()}` : "Paid"}
                 </td>
                 <td className="p-3 font-mono text-[11px] text-slate-300">{b.deliveryDate}</td>
                 <td className="p-3 text-center">
@@ -348,8 +350,8 @@ export function NewBookingFormView({
       bookingNo: "BK-" + new Date().getFullYear() + "-" + Math.floor(100 + Math.random() * 900),
       customerName,
       phone,
-      siteAddress: siteAddress || "ঢাকা",
-      itemDescription: itemDescription || "১০ মিমি ক্লিয়ার টেম্পার্ড গ্লাস ও উইন্ডো ফ্রেম",
+      siteAddress: siteAddress || "Dhaka",
+      itemDescription: itemDescription || "10mm Clear Tempered Glass & Window Frame",
       sqftTotal,
       ratePerSqft,
       totalEstimated,
@@ -377,10 +379,10 @@ export function NewBookingFormView({
       <div className="border-b border-slate-800 pb-4 mb-5">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <Calendar size={18} className="text-teal-400" />
-          <span>নতুন কাজের অগ্রিম বুকিং ও মেমো এন্ট্রি</span>
+          <span>New Advance Booking & Memo Entry</span>
         </h3>
         <p className="text-xs text-slate-400">
-          {companyProfile.bengaliName} • প্রজেক্ট সাইটের গ্লাস সাইজ, রেট ও এডভান্স বুকিং টোকেন
+          {companyProfile.name || companyProfile.bengaliName} • Project site glass size, rate & advance booking token
         </p>
       </div>
 
@@ -388,12 +390,12 @@ export function NewBookingFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              গ্রাহক / ইঞ্জিনিয়ারের নাম *
+              Customer / Engineer Name *
             </label>
             <input
               type="text"
               required
-              placeholder="উদাঃ ইঞ্জিনিয়ার রফিকুল ইসলাম"
+              placeholder="e.g., Engr. Rafiqul Islam"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
@@ -402,7 +404,7 @@ export function NewBookingFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              মোবাইল নম্বর *
+              Mobile Number *
             </label>
             <input
               type="text"
@@ -417,11 +419,11 @@ export function NewBookingFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            সাইট ও কাজের অবস্থান (Site Address)
+            Site Address
           </label>
           <input
             type="text"
-            placeholder="বাড়ি নং, রোড নং, এলাকা (উদাঃ উত্তরা সেক্টর ৪)"
+            placeholder="House No, Road No, Area (e.g., Uttara Sector 4)"
             value={siteAddress}
             onChange={(e) => setSiteAddress(e.target.value)}
             className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
@@ -430,11 +432,11 @@ export function NewBookingFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            কাজের বিবরণ ও স্পেসিফিকেশন
+            Work Description & Specification
           </label>
           <textarea
             rows={2}
-            placeholder="উদাঃ ১০ মিমি টেম্পার্ড ক্লিয়ার গ্লাস রেলিং, হ্যান্ডরেল ব্র্যাকেট ও সিলভার স্লাইডিং উইন্ডো"
+            placeholder="e.g., 10mm tempered clear glass railing, handrail brackets & silver sliding window"
             value={itemDescription}
             onChange={(e) => setItemDescription(e.target.value)}
             className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
@@ -444,7 +446,7 @@ export function NewBookingFormView({
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-              মোট পরিমাণ{getDefaultUnit() ? ` (${getDefaultUnit()})` : ""}
+              Total Quantity{getDefaultUnit() ? ` (${getDefaultUnit()})` : ""}
             </label>
             <input
               type="number"
@@ -456,7 +458,7 @@ export function NewBookingFormView({
 
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-              দর{getDefaultUnit() ? ` / প্রতি ${getDefaultUnit()}` : ""} (৳)
+              Rate{getDefaultUnit() ? ` / per ${getDefaultUnit()}` : ""} (৳)
             </label>
             <input
               type="number"
@@ -468,7 +470,7 @@ export function NewBookingFormView({
 
           <div>
             <label className="text-[11px] font-semibold text-emerald-400 block mb-1">
-              অগ্রিম জমা (Advance ৳)
+              Advance Paid (৳)
             </label>
             <input
               type="number"
@@ -480,7 +482,7 @@ export function NewBookingFormView({
 
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-              সম্ভাব্য ডেলিভারি তারিখ
+              Expected Delivery Date
             </label>
             <input
               type="date"
@@ -494,11 +496,11 @@ export function NewBookingFormView({
         {/* Calculation summary bar */}
         <div className="flex items-center justify-between p-3 rounded-xl bg-teal-950/40 border border-teal-800/40 text-xs">
           <div>
-            <span className="text-slate-400">মোট প্রাক্কলিত মূল্য: </span>
+            <span className="text-slate-400">Estimated Total: </span>
             <strong className="text-white font-mono text-sm">৳{totalEstimated.toLocaleString()}</strong>
           </div>
           <div>
-            <span className="text-slate-400">অবশিষ্ট বকেয়া: </span>
+            <span className="text-slate-400">Remaining Due: </span>
             <strong className="text-rose-400 font-mono text-sm">৳{dueAmount.toLocaleString()}</strong>
           </div>
         </div>
@@ -510,12 +512,12 @@ export function NewBookingFormView({
           {isSuccess ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>বুকিং সফলভাবে সম্পন্ন হয়েছে!</span>
+              <span>Booking saved successfully!</span>
             </>
           ) : (
             <>
               <Calendar size={16} />
-              <span>বুকিং কনফার্ম ও মেমো সেভ করুন</span>
+              <span>Confirm Booking & Save Memo</span>
             </>
           )}
         </button>
@@ -547,10 +549,10 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <FileText size={18} className="text-emerald-400" />
-            <span>কাঁচামাল ক্রয় মেমো ও চালান রেজিস্টার (Memo List)</span>
+            <span>Purchase Memo & Invoice Register</span>
           </h3>
           <p className="text-xs text-slate-400">
-            গ্লাস ও অ্যালুমিনিয়াম মিল থেকে প্রাপ্ত ক্রয় চালান ও ইনভয়েস রেকর্ড
+            Purchase challans and invoice records received from mills and suppliers
           </p>
         </div>
 
@@ -558,7 +560,7 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
-            placeholder="মেমো নং বা ডিলারের নাম খুঁজুন..."
+            placeholder="Search memo no or dealer name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 w-64"
@@ -570,14 +572,14 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">মেমো নং</th>
-              <th className="p-3">ডিলার / মিলের নাম</th>
-              <th className="p-3">তারিখ</th>
-              <th className="p-3">ম্যাটেরিয়াল ক্যাটাগরি ও পরিমাণ</th>
-              <th className="p-3 text-right">মোট বিল</th>
-              <th className="p-3 text-right">পরিশোধ</th>
-              <th className="p-3 text-right">অবশিষ্ট দেনা</th>
-              <th className="p-3 text-center">স্ট্যাটাস</th>
+              <th className="p-3">Memo No</th>
+              <th className="p-3">Dealer / Mill Name</th>
+              <th className="p-3">Date</th>
+              <th className="p-3">Material Category & Qty</th>
+              <th className="p-3 text-right">Total Bill</th>
+              <th className="p-3 text-right">Paid</th>
+              <th className="p-3 text-right">Due Balance</th>
+              <th className="p-3 text-center">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -595,7 +597,7 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
                   ৳{m.paidAmount.toLocaleString()}
                 </td>
                 <td className="p-3 text-right font-mono text-rose-400">
-                  {m.dueBalance > 0 ? `৳${m.dueBalance.toLocaleString()}` : "পরিশোধিত"}
+                  {m.dueBalance > 0 ? `৳${m.dueBalance.toLocaleString()}` : "Paid"}
                 </td>
                 <td className="p-3 text-center">
                   <span
@@ -625,7 +627,7 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
 export function CheckSmsBalanceView() {
   const [balance, setBalance] = useState(1485);
   const [testNumber, setTestNumber] = useState("");
-  const [testMessage, setTestMessage] = useState("ধন্যবাদ! আপনার অর্ডারটি তৈরি সম্পন্ন হয়েছে।");
+  const [testMessage, setTestMessage] = useState("Thank you! Your order is ready.");
   const [sentAlert, setSentAlert] = useState(false);
 
   const handleSendTestSms = (e: React.FormEvent) => {
@@ -642,37 +644,37 @@ export function CheckSmsBalanceView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <MessageSquare size={18} className="text-amber-400" />
-            <span>বাল্ক এসএমএস গেটওয়ে ও গ্রাহক নোটিফিকেশন</span>
+            <span>Bulk SMS Gateway & Customer Notifications</span>
           </h3>
           <p className="text-xs text-slate-400">
-            ইনভয়েস তৈরি, বুকিং কনফার্মেশন ও পেমেন্ট রসিদ স্বয়ংক্রিয় এসএমএস স্ট্যাটাস
+            Automated SMS status for invoices, booking confirmations, and payment receipts
           </p>
         </div>
         <div className="p-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-right">
-          <span className="text-[10px] text-amber-300 block font-bold uppercase">অবশিষ্ট এসএমএস</span>
-          <strong className="text-xl font-mono text-white">{balance.toLocaleString()} টি</strong>
+          <span className="text-[10px] text-amber-300 block font-bold uppercase">Remaining SMS</span>
+          <strong className="text-xl font-mono text-white">{balance.toLocaleString()}</strong>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block font-bold">সেন্ডার আইডি (Masking)</span>
+          <span className="text-[10px] text-slate-400 block font-bold">Sender ID (Masking)</span>
           <strong className="text-sm font-mono text-emerald-400">SMSALERT</strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block font-bold">গেটওয়ে প্রোভাইডার</span>
+          <span className="text-[10px] text-slate-400 block font-bold">Gateway Provider</span>
           <strong className="text-sm text-slate-200">Teletalk / SSL Wireless</strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block font-bold">ডেলিভারি রেট</span>
-          <strong className="text-sm font-mono text-emerald-400">৯৯.৪% সক্রিয়</strong>
+          <span className="text-[10px] text-slate-400 block font-bold">Delivery Rate</span>
+          <strong className="text-sm font-mono text-emerald-400">99.4% Active</strong>
         </div>
       </div>
 
       <form onSubmit={handleSendTestSms} className="space-y-4 bg-slate-950/40 p-4 rounded-xl border border-slate-800">
-        <h4 className="text-xs font-bold text-slate-200">টেস্ট এসএমএস পাঠান</h4>
+        <h4 className="text-xs font-bold text-slate-200">Send Test SMS</h4>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">প্রাপকের মোবাইল নম্বর</label>
+          <label className="text-[11px] text-slate-400 block mb-1">Recipient Mobile Number</label>
           <input
             type="text"
             placeholder="01712xxxxxx"
@@ -682,7 +684,7 @@ export function CheckSmsBalanceView() {
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">এসএমএস বার্তা</label>
+          <label className="text-[11px] text-slate-400 block mb-1">SMS Message</label>
           <textarea
             rows={2}
             value={testMessage}
@@ -697,12 +699,12 @@ export function CheckSmsBalanceView() {
           {sentAlert ? (
             <>
               <Check size={15} />
-              <span>এসএমএস পাঠানো হয়েছে!</span>
+              <span>SMS Sent!</span>
             </>
           ) : (
             <>
               <Send size={15} />
-              <span>টেস্ট বার্তা পাঠান</span>
+              <span>Send Test Message</span>
             </>
           )}
         </button>
@@ -715,26 +717,26 @@ export function CurrentPromotionsView() {
   const promos = [
     {
       id: "p1",
-      title: "গ্রীষ্মকালীন ফেব্রিকেটর স্পেশাল ছাড়",
-      discount: "১০% ছাড়",
-      material: "১০ মিমি ও ১২ মিমি ক্লিয়ার টেম্পার্ড গ্লাস",
-      validTill: "৩০ জুলাই ২০২৬",
+      title: "Summer Fabricator Special Discount",
+      discount: "10% OFF",
+      material: "10mm & 12mm Clear Tempered Glass",
+      validTill: "30 Jul 2026",
       code: "SUMMER10GLASS"
     },
     {
       id: "p2",
-      title: "বিটিএ সিলভার সেকশন বান্ডেল অফার",
-      discount: "৳১৫/কেজি ক্যাশব্যাক",
-      material: "৪-ইঞ্চি স্লাইডিং ও কেসমেন্ট উইন্ডো সেকশন",
-      validTill: "১৫ জুলাই ২০২৬",
+      title: "BTA Silver Section Bundle Offer",
+      discount: "৳15/kg Cashback",
+      material: "4-inch Sliding & Casement Window Section",
+      validTill: "15 Jul 2026",
       code: "BTABUNDLE15"
     },
     {
       id: "p3",
-      title: "ফ্রি ইনস্টলেশন হার্ডওয়্যার কিট",
-      discount: "১০০% ফ্রি",
-      material: "বড় অর্ডারের ক্ষেত্রে বিশেষ হার্ডওয়্যার সুবিধা",
-      validTill: "৩১ আগস্ট ২০২৬",
+      title: "Free Installation Hardware Kit",
+      discount: "100% Free",
+      material: "Special hardware bundle on bulk orders",
+      validTill: "31 Aug 2026",
       code: "FREEROLLER26"
     }
   ];
@@ -744,10 +746,10 @@ export function CurrentPromotionsView() {
       <div className="border-b border-slate-800 pb-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <TrendingUp size={18} className="text-amber-400" />
-          <span>চলমান প্রোমোশন ও গ্রাহক ডিসকাউন্ট ক্যাম্পেইন</span>
+          <span>Active Promotions & Discount Campaigns</span>
         </h3>
         <p className="text-xs text-slate-400">
-          আর্কিটেক্ট, রিয়েল এস্টেট ডেভেলপার ও নিয়মিত ফেব্রিকেটরদের জন্য সক্রিয় অফারসমূহ
+          Active offers for architects, real estate developers, and regular fabricators
         </p>
       </div>
 
@@ -769,7 +771,7 @@ export function CurrentPromotionsView() {
               <span className="font-mono bg-slate-900 px-2 py-1 rounded border border-slate-700 text-amber-300 font-bold">
                 {p.code}
               </span>
-              <span className="text-slate-400 font-mono">মেয়াদ: {p.validTill}</span>
+              <span className="text-slate-400 font-mono">Valid till: {p.validTill}</span>
             </div>
           </div>
         ))}
@@ -803,17 +805,60 @@ export function SetupProductsListView() {
   const [newBengaliName, setNewBengaliName] = useState("");
   const [newModelNo, setNewModelNo] = useState("");
   const [newSerialNo, setNewSerialNo] = useState("");
-  const [newCategory, setNewCategory] = useState("Clear Glass");
-  const [newBrand, setNewBrand] = useState("Nasir Glass");
+  const [newCategory, setNewCategory] = useState("");
+  const [newBrand, setNewBrand] = useState("");
   const [newUnit, setNewUnit] = useState(() => getDefaultUnit());
   const [newStockQty, setNewStockQty] = useState<number>(100);
   const [newPurchaseRate, setNewPurchaseRate] = useState<number>(250);
   const [newSellingRate, setNewSellingRate] = useState<number>(340);
 
+  const [savedCategories, setSavedCategories] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("product_categories");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((c) => typeof c === "string" && c.trim()) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [savedBrands, setSavedBrands] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("product_brands");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((b) => typeof b === "string" && b.trim()) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const categorySuggestions = useMemo(() => {
+    const merged = new Set<string>();
+    savedCategories.forEach((c) => {
+      if (c.trim()) merged.add(c.trim());
+    });
+    products.forEach((p) => {
+      if (p.category && p.category.trim()) merged.add(p.category.trim());
+    });
+    return Array.from(merged);
+  }, [savedCategories, products]);
+
+  const brandSuggestions = useMemo(() => {
+    const merged = new Set<string>();
+    savedBrands.forEach((b) => {
+      if (b.trim()) merged.add(b.trim());
+    });
+    products.forEach((p) => {
+      if (p.brand && p.brand.trim()) merged.add(p.brand.trim());
+    });
+    return Array.from(merged);
+  }, [savedBrands, products]);
+
   // Auto-generator for Model and Serial numbers
   const handleAutoGenerateSerial = () => {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const prefix = newCategory.includes("Aluminium") ? "SN-AL" : newCategory.includes("Silicon") ? "SN-SL" : "SN-GL";
+    const catPrefix = newCategory.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
+    const prefix = catPrefix ? `SN-${catPrefix}` : "SN-PR";
     setNewSerialNo(`${prefix}-2026-${randomSuffix}`);
   };
 
@@ -830,12 +875,30 @@ export function SetupProductsListView() {
     setNewBengaliName("");
     setNewModelNo(`MDL-GL-${Math.floor(100 + Math.random() * 900)}`);
     setNewSerialNo(`SN-2026-${Math.floor(1000 + Math.random() * 9000)}`);
-    setNewCategory("Clear Glass");
-    setNewBrand("Nasir Glass");
+    setNewCategory("");
+    setNewBrand("");
     setNewUnit(getDefaultUnit());
     setNewStockQty(250);
     setNewPurchaseRate(280);
     setNewSellingRate(380);
+    try {
+      const raw = localStorage.getItem("product_categories");
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        setSavedCategories(parsed.filter((c) => typeof c === "string" && c.trim()));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      const rawBrands = localStorage.getItem("product_brands");
+      const parsedBrands = rawBrands ? JSON.parse(rawBrands) : [];
+      if (Array.isArray(parsedBrands)) {
+        setSavedBrands(parsedBrands.filter((b) => typeof b === "string" && b.trim()));
+      }
+    } catch {
+      // ignore storage errors
+    }
     setShowAddModal(true);
   };
 
@@ -847,6 +910,11 @@ export function SetupProductsListView() {
     const finalModelNo = newModelNo.trim() || `MDL-${itemCode.replace(/[^A-Za-z0-9]/g, "").toUpperCase()}`;
     const finalSerialNo = newSerialNo.trim() || `SN-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    const trimmedCategory = newCategory.trim();
+    if (!trimmedCategory) return;
+
+    const trimmedBrand = newBrand.trim();
+
     const newProd: ProductItem = {
       id: `prod-${Date.now()}`,
       code: itemCode,
@@ -854,19 +922,40 @@ export function SetupProductsListView() {
       bengaliName: newBengaliName.trim() || newName.trim(),
       modelNo: finalModelNo,
       serialNo: finalSerialNo,
-      category: newCategory,
-      brand: newBrand,
+      category: trimmedCategory,
+      brand: trimmedBrand,
       unit: newUnit,
       stockQty: Number(newStockQty) || 0,
       purchaseRate: Number(newPurchaseRate) || 0,
       sellingRate: Number(newSellingRate) || 0,
     };
 
+    if (!categorySuggestions.some((c) => c.toLowerCase() === trimmedCategory.toLowerCase())) {
+      const nextCats = [...savedCategories, trimmedCategory];
+      setSavedCategories(nextCats);
+      try {
+        localStorage.setItem("product_categories", JSON.stringify(nextCats));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    if (trimmedBrand && !brandSuggestions.some((b) => b.toLowerCase() === trimmedBrand.toLowerCase())) {
+      const nextBrands = [...savedBrands, trimmedBrand];
+      setSavedBrands(nextBrands);
+      try {
+        localStorage.setItem("product_brands", JSON.stringify(nextBrands));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     const updated = [newProd, ...products];
     setProducts(updated);
     localStorage.setItem("astgd_products", JSON.stringify(updated));
+    window.dispatchEvent(new Event("storage"));
     setShowAddModal(false);
-    setSuccessToast(`নতুন পণ্য "${newProd.name}" (Model: ${newProd.modelNo}, Serial: ${newProd.serialNo}) সফলভাবে যুক্ত হয়েছে!`);
+    setSuccessToast(`New product "${newProd.name}" (Model: ${newProd.modelNo}, Serial: ${newProd.serialNo}) added successfully!`);
     setTimeout(() => setSuccessToast(""), 4000);
   };
 
@@ -874,7 +963,7 @@ export function SetupProductsListView() {
     const updated = products.filter((p) => p.id !== id);
     setProducts(updated);
     localStorage.setItem("astgd_products", JSON.stringify(updated));
-    setSuccessToast(`"${name}" পণ্য তালিকা থেকে মুছে ফেলা হয়েছে`);
+    setSuccessToast(`"${name}" removed from product list.`);
     setTimeout(() => setSuccessToast(""), 3000);
   };
 
@@ -916,16 +1005,16 @@ export function SetupProductsListView() {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              মডেল ও সিরিয়াল ট্র্যাকিং
+              Model & Serial Tracking
             </span>
             <span className="text-[11px] text-slate-400 font-mono">Product Master Catalog</span>
           </div>
           <h3 className="text-base font-bold text-white mt-1 flex items-center gap-2">
             <Box size={18} className="text-amber-400" />
-            <span>পণ্য তালিকা ও ইনভেন্টরি ক্যাটালগ (Products List)</span>
+            <span>Products List & Inventory Catalog</span>
           </h3>
           <p className="text-xs text-slate-400">
-            প্রতিটি গ্লাস, সেকশন ও হার্ডওয়্যার পণ্যের নির্দিষ্ট মডেল নং (Model No) ও সিরিয়াল নং (Serial No) খাতা
+            Track specific Model No and Serial No for every product in your catalog
           </p>
         </div>
 
@@ -934,7 +1023,7 @@ export function SetupProductsListView() {
             <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
-              placeholder="পণ্য কোড, মডেল, সিরিয়াল বা নাম খুঁজুন..."
+              placeholder="Search code, model, serial, or name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 w-64"
@@ -947,7 +1036,7 @@ export function SetupProductsListView() {
             className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer shadow-md transition-all"
           >
             <Plus size={14} />
-            <span>নতুন পণ্য যোগ করুন</span>
+            <span>Add New Product</span>
           </button>
         </div>
       </div>
@@ -955,21 +1044,21 @@ export function SetupProductsListView() {
       {/* Overview Stat Badges */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-          <span className="text-[10px] text-slate-400 uppercase font-mono block">মোট পণ্য আইটেম</span>
-          <strong className="text-sm font-bold text-white font-mono">{products.length} টি</strong>
+          <span className="text-[10px] text-slate-400 uppercase font-mono block">Total Products</span>
+          <strong className="text-sm font-bold text-white font-mono">{products.length}</strong>
         </div>
         <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-          <span className="text-[10px] text-sky-400 uppercase font-mono block">মডেল নং অন্তর্ভুক্ত</span>
-          <strong className="text-sm font-bold text-sky-300 font-mono">১০০% সক্রিয়</strong>
+          <span className="text-[10px] text-sky-400 uppercase font-mono block">Model No Assigned</span>
+          <strong className="text-sm font-bold text-sky-300 font-mono">100% Active</strong>
         </div>
         <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-          <span className="text-[10px] text-emerald-400 uppercase font-mono block">সিরিয়াল নং ট্র্যাকড</span>
-          <strong className="text-sm font-bold text-emerald-300 font-mono">১০০% সক্রিয়</strong>
+          <span className="text-[10px] text-emerald-400 uppercase font-mono block">Serial No Tracked</span>
+          <strong className="text-sm font-bold text-emerald-300 font-mono">100% Active</strong>
         </div>
         <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800">
-          <span className="text-[10px] text-amber-400 uppercase font-mono block">মোট মজুদ স্টক</span>
+          <span className="text-[10px] text-amber-400 uppercase font-mono block">Total Stock Qty</span>
           <strong className="text-sm font-bold text-amber-300 font-mono">
-            {products.reduce((acc, p) => acc + (p.stockQty || 0), 0).toLocaleString()} একক
+            {products.reduce((acc, p) => acc + (p.stockQty || 0), 0).toLocaleString()} units
           </strong>
         </div>
       </div>
@@ -979,22 +1068,22 @@ export function SetupProductsListView() {
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">আইটেম কোড</th>
-              <th className="p-3">পণ্যের বিবরণ ও বাংলা নাম</th>
-              <th className="p-3">মডেল নম্বর (Model No)</th>
-              <th className="p-3">সিরিয়াল নম্বর (Serial No)</th>
-              <th className="p-3">ক্যাটাগরি ও ব্র্যান্ড</th>
-              <th className="p-3 text-right">মজুদ (Stock)</th>
-              <th className="p-3 text-right">ক্রয় দর</th>
-              <th className="p-3 text-right">বিক্রয় দর</th>
-              <th className="p-3 text-center">একশন</th>
+              <th className="p-3">Item Code</th>
+              <th className="p-3">Product Name & Description</th>
+              <th className="p-3">Model No</th>
+              <th className="p-3">Serial No</th>
+              <th className="p-3">Category & Brand</th>
+              <th className="p-3 text-right">Stock</th>
+              <th className="p-3 text-right">Purchase Rate</th>
+              <th className="p-3 text-right">Selling Rate</th>
+              <th className="p-3 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={9} className="p-6 text-center text-slate-400">
-                  কোনো পণ্য পাওয়া যায়নি
+                  No products found
                 </td>
               </tr>
             ) : (
@@ -1028,7 +1117,7 @@ export function SetupProductsListView() {
                     <button
                       type="button"
                       onClick={() => handleDeleteProduct(p.id, p.name)}
-                      title="পণ্যটি মুছুন"
+                      title="Delete product"
                       className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       <X size={14} />
@@ -1058,8 +1147,8 @@ export function SetupProductsListView() {
                   <Box size={16} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">নতুন পণ্য এন্ট্রি (Add Product)</h4>
-                  <p className="text-[11px] text-slate-400">মডেল নম্বর ও সিরিয়াল নম্বরসহ পণ্যের তথ্য সংরক্ষণ করুন</p>
+                  <h4 className="text-sm font-bold text-white">Add New Product</h4>
+                  <p className="text-[11px] text-slate-400">Save product details including Model No and Serial No</p>
                 </div>
               </div>
               <button
@@ -1076,7 +1165,7 @@ export function SetupProductsListView() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    পণ্য কোড (Code) *
+                    Product Code *
                   </label>
                   <input
                     type="text"
@@ -1089,41 +1178,47 @@ export function SetupProductsListView() {
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    ক্যাটাগরি *
-                  </label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="Clear Glass">Clear Glass (স্বচ্ছ গ্লাস)</option>
-                    <option value="Reflective Glass">Reflective Glass (রিফ্লেক্টিভ)</option>
-                    <option value="Tinted Glass">Tinted Glass (টিন্টেড গ্লাস)</option>
-                    <option value="Frosted Glass">Frosted Glass (ফ্রস্টেড গ্লাস)</option>
-                    <option value="Mirror">Mirror Glass (মিরর/আয়না)</option>
-                    <option value="Aluminium Profile">Aluminium Profile (অ্যালুমিনিয়াম সেকশন)</option>
-                    <option value="Silicon & Hardware">Silicon & Hardware (সিলিকন ও ফিটিংস)</option>
-                    <option value="Hardware">Hardware (লক, রোলার, হ্যান্ডেল)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    ব্র্যান্ড / প্রস্তুতকারক
+                    Category *
                   </label>
                   <input
                     type="text"
-                    value={newBrand}
-                    onChange={(e) => setNewBrand(e.target.value)}
-                    placeholder="Nasir / PHP / BTA"
+                    required
+                    list="product-category-suggestions"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    placeholder="Type or select category"
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                   />
+                  <datalist id="product-category-suggestions">
+                    {categorySuggestions.map((cat) => (
+                      <option key={cat} value={cat} />
+                    ))}
+                  </datalist>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    Brand / Manufacturer
+                  </label>
+                  <input
+                    type="text"
+                    list="product-brand-suggestions"
+                    value={newBrand}
+                    onChange={(e) => setNewBrand(e.target.value)}
+                    placeholder="Type or select brand"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  />
+                  <datalist id="product-brand-suggestions">
+                    {brandSuggestions.map((br) => (
+                      <option key={br} value={br} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    পণ্যের নাম (ইংরেজি) *
+                    Product Name *
                   </label>
                   <input
                     type="text"
@@ -1136,13 +1231,13 @@ export function SetupProductsListView() {
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    পণ্যের বাংলা নাম
+                    Alternate Name / Description
                   </label>
                   <input
                     type="text"
                     value={newBengaliName}
                     onChange={(e) => setNewBengaliName(e.target.value)}
-                    placeholder="১০ মিমি ক্লিয়ার টেম্পার্ড গ্লাস"
+                    placeholder="Optional short label or spec"
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
                   />
                 </div>
@@ -1153,23 +1248,23 @@ export function SetupProductsListView() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-sky-300 uppercase tracking-wide flex items-center gap-1.5">
                     <Tag size={13} className="text-sky-400" />
-                    <span>মডেল নম্বর ও সিরিয়াল নম্বর স্পেসিফিকেশন</span>
+                    <span>Model & Serial Number Specification</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">বাধ্যতামূলক ফিল্ড</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Required Fields</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="text-[11px] font-semibold text-slate-200">
-                        মডেল নম্বর (Model No) *
+                        Model No *
                       </label>
                       <button
                         type="button"
                         onClick={handleAutoGenerateModel}
                         className="text-[10px] text-sky-400 hover:text-sky-300 underline cursor-pointer"
                       >
-                        অটো মডেল
+                        Auto Model
                       </button>
                     </div>
                     <input
@@ -1185,14 +1280,14 @@ export function SetupProductsListView() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="text-[11px] font-semibold text-slate-200">
-                        সিরিয়াল নম্বর (Serial No) *
+                        Serial No *
                       </label>
                       <button
                         type="button"
                         onClick={handleAutoGenerateSerial}
                         className="text-[10px] text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
                       >
-                        অটো সিরিয়াল
+                        Auto Serial
                       </button>
                     </div>
                     <input
@@ -1211,14 +1306,14 @@ export function SetupProductsListView() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    পরিমাপ একক (Unit)
+                    Unit
                   </label>
                   <select
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
                   >
-                    <option value="">— নির্বাচন করুন —</option>
+                    <option value="">— Select —</option>
                     {UNIT_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -1228,7 +1323,7 @@ export function SetupProductsListView() {
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    প্রারম্ভিক মজুদ (Stock)
+                    Opening Stock
                   </label>
                   <input
                     type="number"
@@ -1239,7 +1334,7 @@ export function SetupProductsListView() {
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                    ক্রয় দর (৳)
+                    Purchase Rate (৳)
                   </label>
                   <input
                     type="number"
@@ -1250,7 +1345,7 @@ export function SetupProductsListView() {
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-amber-300 block mb-1">
-                    বিক্রয় দর (৳)
+                    Selling Rate (৳)
                   </label>
                   <input
                     type="number"
@@ -1268,14 +1363,14 @@ export function SetupProductsListView() {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl cursor-pointer"
                 >
-                  বাতিল
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl cursor-pointer shadow-md flex items-center gap-1.5"
                 >
                   <Check size={15} />
-                  <span>পণ্য সংরক্ষণ করুন</span>
+                  <span>Save Product</span>
                 </button>
               </div>
             </form>
@@ -1286,94 +1381,200 @@ export function SetupProductsListView() {
   );
 }
 
+interface WarehouseEntry {
+  id: string;
+  name: string;
+  location: string;
+  capacity: string;
+  manager: string;
+  phone: string;
+}
+
 export function SetupWarehousesView() {
-  const warehouses = [
-    {
-      id: "wh-1",
-      name: "Tongi Central Factory & Yard",
-      bengaliName: "টঙ্গী কেন্দ্রীয় কারখানা ও গ্লাস ইয়ার্ড",
-      location: "টঙ্গী বিসিক শিল্প এলাকা, গাজীপুর",
-      capacity: "প্রধান ফ্যাক্টরি ও গুদাম স্টক",
-      manager: "মোকাররম হোসেন (স্টোর অফিসার)",
-      phone: "01712-334455"
-    },
-    {
-      id: "wh-2",
-      name: "Mirpur Showroom Depot",
-      bengaliName: "মিরপুর শোরুম ডিপো ও ডেলিভারি হাব",
-      location: "মিরপুর-১০, ঢাকা",
-      capacity: "রেডি পণ্য ও শোরুম স্টক",
-      manager: "শফিকুল ইসলাম (ডিপো ইনচার্জ)",
-      phone: "01819-445566"
-    },
-    {
-      id: "wh-3",
-      name: "Uttara Project Site Stockyard",
-      bengaliName: "উত্তরা প্রজেক্ট সাইট স্টকইয়ার্ড",
-      location: "সেক্টর ১১, উত্তরা, ঢাকা",
-      capacity: "চলমান প্রজেক্ট স্টক",
-      manager: "মাহমুদুল হাসান (সাইট সুপারভাইজার)",
-      phone: "01911-556677"
+  const [warehouses, setWarehouses] = useState<WarehouseEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem("company_warehouses");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
-  ];
+  });
+
+  const [name, setName] = useState("");
+  const [location, setLocation] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [manager, setManager] = useState("");
+  const [phone, setPhone] = useState("");
+
+  const persistWarehouses = (next: WarehouseEntry[]) => {
+    setWarehouses(next);
+    try {
+      localStorage.setItem("company_warehouses", JSON.stringify(next));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleAddWarehouse = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    const entry: WarehouseEntry = {
+      id: `wh-${Date.now()}`,
+      name: cleanName,
+      location: location.trim(),
+      capacity: capacity.trim(),
+      manager: manager.trim(),
+      phone: phone.trim(),
+    };
+    persistWarehouses([...warehouses, entry]);
+    setName("");
+    setLocation("");
+    setCapacity("");
+    setManager("");
+    setPhone("");
+  };
+
+  const handleRemoveWarehouse = (id: string) => {
+    persistWarehouses(warehouses.filter((w) => w.id !== id));
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-4xl mx-auto space-y-6 shadow-xl">
-      <div className="border-b border-slate-800 pb-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Warehouse size={18} className="text-amber-400" />
-          <span>ওয়্যারহাউস ও ডিপো গুদাম ব্যবস্থাপনা</span>
-        </h3>
-        <p className="text-xs text-slate-400">
-          কারখানা, শোরুম ও অন-সাইট স্টক স্টোরেজ লোকেশন তালিকা
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Warehouse size={18} className="text-amber-400" />
+            <span>Warehouses & Depot Management</span>
+          </h3>
+          <p className="text-xs text-slate-400">
+            Factory, showroom, and on-site stock storage locations
+          </p>
+        </div>
+        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          {warehouses.length} {warehouses.length === 1 ? "Warehouse" : "Warehouses"}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {warehouses.map((w) => (
-          <div
-            key={w.id}
-            className="p-5 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3 hover:border-amber-500/50 transition-all shadow-md"
-          >
-            <div className="space-y-1.5">
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                সক্রিয় ওয়্যারহাউস
-              </span>
-              <h4 className="text-sm font-bold text-white">{w.bengaliName}</h4>
-              <p className="text-[11px] text-slate-400">{w.name}</p>
-              <div className="text-xs text-slate-300 pt-1">
-                📍 {w.location}
-              </div>
-            </div>
+      <form onSubmit={handleAddWarehouse} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+        <input
+          type="text"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Warehouse / Depot Name *"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <input
+          type="text"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Address / Location"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <input
+          type="text"
+          value={capacity}
+          onChange={(e) => setCapacity(e.target.value)}
+          placeholder="Capacity / Description"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <input
+          type="text"
+          value={manager}
+          onChange={(e) => setManager(e.target.value)}
+          placeholder="Manager / In-charge"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <input
+          type="text"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="Phone Number"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={14} />
+          <span>Add Warehouse</span>
+        </button>
+      </form>
 
-            <div className="pt-3 border-t border-slate-800 text-xs space-y-1">
-              <div className="text-emerald-400 font-mono text-[11px]">
-                ধারণক্ষমতা: {w.capacity}
+      {warehouses.length === 0 ? (
+        <div className="p-8 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-1">
+          <p className="text-sm font-semibold text-slate-300">No warehouses added yet</p>
+          <p className="text-xs text-slate-500">
+            Whenever needed, you can add your warehouse or depot details from above.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {warehouses.map((w) => (
+            <div
+              key={w.id}
+              className="p-5 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3 hover:border-amber-500/50 transition-all shadow-md"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    Active Warehouse
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveWarehouse(w.id)}
+                    title="Delete warehouse"
+                    className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <h4 className="text-sm font-bold text-white">{w.name}</h4>
+                {w.location && (
+                  <div className="text-xs text-slate-300 pt-1">
+                    📍 {w.location}
+                  </div>
+                )}
               </div>
-              <div className="text-slate-400 text-[11px]">
-                ইনচার্জ: {w.manager} ({w.phone})
-              </div>
+
+              {(w.capacity || w.manager || w.phone) && (
+                <div className="pt-3 border-t border-slate-800 text-xs space-y-1">
+                  {w.capacity && (
+                    <div className="text-emerald-400 font-mono text-[11px]">
+                      Capacity: {w.capacity}
+                    </div>
+                  )}
+                  {(w.manager || w.phone) && (
+                    <div className="text-slate-400 text-[11px]">
+                      In-charge: {w.manager}{w.phone ? ` (${w.phone})` : ""}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 export function SetupCloudSyncView() {
   const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState("সার্ভার প্রস্তুত");
+  const [lastSync, setLastSync] = useState("Server ready");
 
   const handleRunSync = async () => {
     setSyncing(true);
     try {
       const res = await syncMasterInvoicesWithServer();
-      const now = new Date().toLocaleTimeString("bn-BD");
+      const now = new Date().toLocaleTimeString("en-US");
       setLastSync(
         res.connected
-          ? `আজ ${now} (${res.invoices.length} টি ইনভয়েস সার্ভারে সিঙ্কড)`
-          : `আজ ${now} (লোকাল মাস্টার আর্কাইভে ${res.invoices.length} টি সংরক্ষিত)`
+          ? `Today at ${now} (${res.invoices.length} invoices synced to server)`
+          : `Today at ${now} (${res.invoices.length} saved in local master archive)`
       );
     } finally {
       setSyncing(false);
@@ -1387,31 +1588,31 @@ export function SetupCloudSyncView() {
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <RefreshCw size={18} className="text-amber-400" />
-              <span>অফলাইন ইনভয়েস ও মেমো সার্ভার সিঙ্ক</span>
+              <span>Offline Invoice & Memo Server Sync</span>
             </h3>
             <p className="text-xs text-slate-400">
-              সকল তৈরি করা ইনভয়েস নিরাপদ সার্ভার ডাটাবেজ ও স্থায়ী মাস্টার আর্কাইভে হালনাগাদ রাখুন
+              Keep all generated invoices updated in the secure server database and master archive
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-            সার্ভার কানেক্টেড
+            Server Connected
           </span>
         </div>
 
         <div className="space-y-3 text-xs">
           <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between">
             <div>
-              <span className="text-white font-bold block">সর্বশেষ সিঙ্ক সম্পন্ন:</span>
+              <span className="text-white font-bold block">Last Synced:</span>
               <span className="text-slate-400">{lastSync}</span>
             </div>
-            <span className="text-emerald-400 font-mono text-xs font-bold">সকল রেকর্ড হালনাগাদ</span>
+            <span className="text-emerald-400 font-mono text-xs font-bold">All records up to date</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between">
             <div>
-              <span className="text-white font-bold block">সিঙ্ক স্থিতি:</span>
-              <span className="text-slate-400">ইনভয়েস, ক্রয় চালান ও কাস্টমার লেজার সিঙ্কড</span>
+              <span className="text-white font-bold block">Sync Status:</span>
+              <span className="text-slate-400">Invoices, purchase memos & customer ledgers synced</span>
             </div>
             <button
               onClick={() => void handleRunSync()}
@@ -1419,7 +1620,7 @@ export function SetupCloudSyncView() {
               className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md disabled:opacity-50"
             >
               <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
-              <span>{syncing ? "সিঙ্ক হচ্ছে..." : "এখনই সিঙ্ক করুন"}</span>
+              <span>{syncing ? "Syncing..." : "Sync Now"}</span>
             </button>
           </div>
         </div>
@@ -1443,8 +1644,8 @@ export function CustomerPaymentEntryView({
 }) {
   const [selectedCustId, setSelectedCustId] = useState(customers[0]?.id || "");
   const [amount, setAmount] = useState<number>(5000);
-  const [method, setMethod] = useState("ক্যাশ (নগদ)");
-  const [note, setNote] = useState("চলতি কিস্তি বাবদ আদায়");
+  const [method, setMethod] = useState("Cash");
+  const [note, setNote] = useState("Installment payment received");
   const [success, setSuccess] = useState(false);
 
   const selectedCust = customers.find((c) => c.id === selectedCustId);
@@ -1463,10 +1664,10 @@ export function CustomerPaymentEntryView({
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <CreditCard size={18} className="text-teal-400" />
-            <span>কাস্টমার পেমেন্ট জমা ও মানি রসিদ এন্ট্রি (Customer Payments)</span>
+            <span>Customer Payments & Money Receipt Entry</span>
           </h3>
           <p className="text-xs text-slate-400">
-            গ্রাহকের বকেয়া পরিশোধ রেকর্ড করুন এবং অফিসিয়াল মানি রসিদ ইস্যু করুন
+            Record customer due payments and issue an official money receipt
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono">
@@ -1477,7 +1678,7 @@ export function CustomerPaymentEntryView({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            গ্রাহক নির্বাচন করুন *
+            Select Customer *
           </label>
           <select
             value={selectedCustId}
@@ -1490,7 +1691,7 @@ export function CustomerPaymentEntryView({
           >
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} {c.bengaliName ? `(${c.bengaliName})` : ""} — বকেয়া: ৳{c.dueAmount.toLocaleString()}
+                {c.name} {c.bengaliName ? `(${c.bengaliName})` : ""} — Due: ৳{c.dueAmount.toLocaleString()}
               </option>
             ))}
           </select>
@@ -1499,15 +1700,15 @@ export function CustomerPaymentEntryView({
         {selectedCust && (
           <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 text-xs">
             <div>
-              <span className="text-[10px] text-slate-400 block font-bold">মোট বিক্রয় বিল</span>
+              <span className="text-[10px] text-slate-400 block font-bold">Total Sales Billed</span>
               <strong className="text-white font-mono">৳{selectedCust.totalBilled.toLocaleString()}</strong>
             </div>
             <div>
-              <span className="text-[10px] text-emerald-400 block font-bold">পরিশোধকৃত</span>
+              <span className="text-[10px] text-emerald-400 block font-bold">Paid</span>
               <strong className="text-emerald-400 font-mono">৳{selectedCust.totalPaid.toLocaleString()}</strong>
             </div>
             <div>
-              <span className="text-[10px] text-rose-400 block font-bold">বর্তমান বকেয়া</span>
+              <span className="text-[10px] text-rose-400 block font-bold">Current Due</span>
               <strong className="text-rose-400 font-mono text-sm">৳{selectedCust.dueAmount.toLocaleString()}</strong>
             </div>
           </div>
@@ -1516,7 +1717,7 @@ export function CustomerPaymentEntryView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              জমার পরিমাণ (টাকা ৳) *
+              Payment Amount (৳) *
             </label>
             <input
               type="number"
@@ -1530,28 +1731,28 @@ export function CustomerPaymentEntryView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              পেমেন্ট মাধ্যম *
+              Payment Method *
             </label>
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
             >
-              <option value="ক্যাশ (নগদ)">ক্যাশ (কাউন্টার নগদ)</option>
-              <option value="ব্যাংক চেক / ডিপোজিট">ব্যাংক চেক / সরাসরি ডিপোজিট</option>
-              <option value="বিকাশ / নগদ (মার্চেন্ট)">বিকাশ / নগদ (মার্চেন্ট অ্যাকাউন্ট)</option>
-              <option value="অনলাইন ফান্ড ট্রান্সফার">অনলাইন ফান্ড ট্রান্সফার (NPSB/BEFTN)</option>
+              <option value="Cash">Cash (Counter)</option>
+              <option value="Bank Cheque / Deposit">Bank Cheque / Direct Deposit</option>
+              <option value="bKash / Nagad (Merchant)">bKash / Nagad (Merchant Account)</option>
+              <option value="Online Fund Transfer">Online Fund Transfer (NPSB/BEFTN)</option>
             </select>
           </div>
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            মন্তব্য ও রেফারেন্স (Note / Receipt Remarks)
+            Note / Receipt Remarks
           </label>
           <input
             type="text"
-            placeholder="উদাঃ চেক নং #78423 অথবা রসিদ নং #094"
+            placeholder="e.g., Cheque #78423 or Receipt #094"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
@@ -1565,12 +1766,12 @@ export function CustomerPaymentEntryView({
           {success ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>পেমেন্ট সফলভাবে সংরক্ষণ ও লেজারে যুক্ত হয়েছে!</span>
+              <span>Payment saved and posted to ledger!</span>
             </>
           ) : (
             <>
               <Coins size={16} />
-              <span>পেমেন্ট জমা নিশ্চিত ও মানি রসিদ প্রিন্ট করুন</span>
+              <span>Confirm Payment & Print Money Receipt</span>
             </>
           )}
         </button>
@@ -1622,7 +1823,7 @@ export function NewProductReturnFormView({
   const [itemDescription, setItemDescription] = useState("");
   const [quantity, setQuantity] = useState("");
   const [creditAmount, setCreditAmount] = useState<number>(8500);
-  const [reason, setReason] = useState("পরিমাপ অমিল / সাইট পরিবর্তন");
+  const [reason, setReason] = useState("Size mismatch / Site change");
   const [actionType, setActionType] = useState<"Credit Note" | "Deduct from Due" | "Cash Refund" | "Replacement Claim">("Credit Note");
   const [notes, setNotes] = useState("");
   const [success, setSuccess] = useState(false);
@@ -1666,10 +1867,10 @@ export function NewProductReturnFormView({
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <FolderPlus size={18} className="text-rose-400" />
-            <span>নতুন মালামাল ফেরত ভাউচার (New Product Return)</span>
+            <span>New Product Return Voucher</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            {companyProfile.bengaliName} • কাস্টমার বিক্রয় ফেরত অথবা সরবরাহকারী কোম্পানি ফেরত এন্ট্রি
+            {companyProfile.name || companyProfile.bengaliName} • Record customer sales returns or supplier company returns
           </p>
         </div>
 
@@ -1690,7 +1891,7 @@ export function NewProductReturnFormView({
             )}
           >
             <Users size={12} />
-            <span>কাস্টমার ফেরত</span>
+            <span>Customer Return</span>
           </button>
           <button
             type="button"
@@ -1707,7 +1908,7 @@ export function NewProductReturnFormView({
             )}
           >
             <Building2 size={12} />
-            <span>কোম্পানি ফেরত</span>
+            <span>Company Return</span>
           </button>
         </div>
       </div>
@@ -1716,12 +1917,12 @@ export function NewProductReturnFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              {returnType === "Customer Return" ? "গ্রাহকের নাম *" : "কোম্পানি / মিলের নাম *"}
+              {returnType === "Customer Return" ? "Customer Name *" : "Company / Mill Name *"}
             </label>
             <input
               type="text"
               required
-              placeholder={returnType === "Customer Return" ? "গ্রাহক বা প্রতিষ্ঠানের নাম" : "যেমন: নাসির গ্লাস, পিএইচপি, কাই"}
+              placeholder={returnType === "Customer Return" ? "Customer or company name" : "e.g., Nasir Glass, PHP, KAI"}
               value={partyName}
               onChange={(e) => setPartyName(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -1730,7 +1931,7 @@ export function NewProductReturnFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              {returnType === "Customer Return" ? "মূল বিক্রয় ইনভয়েস নং" : "ক্রয় মেমো / চালান নং"}
+              {returnType === "Customer Return" ? "Original Sales Invoice No" : "Purchase Memo / Challan No"}
             </label>
             <input
               type="text"
@@ -1744,12 +1945,12 @@ export function NewProductReturnFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            ফেরতকৃত পণ্যের বিবরণ *
+            Returned Product Description *
           </label>
           <input
             type="text"
             required
-            placeholder="উদাঃ ১০ মিমি টেম্পার্ড গ্লাস (৪০ x ৪৮ ইঞ্চি) অথবা ৩-ইঞ্চি থাই সেকশন"
+            placeholder="e.g., 10mm tempered glass (40 x 48 in) or 3-inch Thai section"
             value={itemDescription}
             onChange={(e) => setItemDescription(e.target.value)}
             className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -1759,7 +1960,7 @@ export function NewProductReturnFormView({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ফেরত পরিমাণ (Quantity)
+              Return Quantity
             </label>
             <input
               type="text"
@@ -1771,7 +1972,7 @@ export function NewProductReturnFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ফেরত / সমন্বয় মূল্য (৳)
+              Return / Credit Value (৳)
             </label>
             <input
               type="number"
@@ -1783,17 +1984,17 @@ export function NewProductReturnFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              সমন্বয় পদ্ধতি (Settlement)
+              Settlement Method
             </label>
             <select
               value={actionType}
               onChange={(e) => setActionType(e.target.value as any)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400"
             >
-              <option value="Credit Note">ক্রেডিট নোট ইস্যু (Credit Note)</option>
-              <option value="Deduct from Due">বকেয়া / দেনা থেকে কর্তন</option>
-              <option value="Replacement Claim">মাল রিপ্লেসমেন্ট (Replacement)</option>
-              <option value="Cash Refund">নগদ ক্যাশ রিফান্ড</option>
+              <option value="Credit Note">Issue Credit Note</option>
+              <option value="Deduct from Due">Deduct from Due</option>
+              <option value="Replacement Claim">Replacement Claim</option>
+              <option value="Cash Refund">Cash Refund</option>
             </select>
           </div>
         </div>
@@ -1801,28 +2002,28 @@ export function NewProductReturnFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ফেরতের কারণ
+              Reason for Return
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400"
             >
-              <option value="পরিমাপ অমিল / সাইট পরিবর্তন">পরিমাপ অমিল / সাইট পরিবর্তন</option>
-              <option value="ক্ষতিগ্রস্ত / ক্র্যাক বা কোণা ভাঙা">ক্ষতিগ্রস্ত / ক্র্যাক বা কোণা ভাঙা</option>
-              <option value="মিল ডিফেক্ট / বাবল ও ওয়েভ">মিল ডিফেক্ট / বাবল ও ওয়েভ</option>
-              <option value="ভুল মডেল বা রঙ সরবরাহ">ভুল মডেল বা রঙ সরবরাহ</option>
-              <option value="অতিরিক্ত মালামাল উদ্বৃত্ত">অতিরিক্ত মালামাল উদ্বৃত্ত</option>
+              <option value="Size mismatch / Site change">Size mismatch / Site change</option>
+              <option value="Damaged / Cracked or chipped edge">Damaged / Cracked or chipped edge</option>
+              <option value="Mill defect / Bubbles or wave">Mill defect / Bubbles or wave</option>
+              <option value="Wrong model or color delivered">Wrong model or color delivered</option>
+              <option value="Excess material surplus">Excess material surplus</option>
             </select>
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              মন্তব্য / সাইট রেফারেন্স
+              Notes / Site Reference
             </label>
             <input
               type="text"
-              placeholder="অতিরিক্ত কোনো নোট বা ভাউচার রিমার্কস..."
+              placeholder="Additional note or voucher remarks..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -1837,12 +2038,12 @@ export function NewProductReturnFormView({
           {success ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>রিটার্ন ভাউচার সফলভাবে সংরক্ষণ সম্পন্ন হয়েছে!</span>
+              <span>Return voucher saved successfully!</span>
             </>
           ) : (
             <>
               <FolderPlus size={16} />
-              <span>রিটার্ন ভাউচার সংরক্ষণ ও ক্রেডিট নোট ইস্যু</span>
+              <span>Save Return Voucher & Issue Credit Note</span>
             </>
           )}
         </button>
@@ -1873,7 +2074,7 @@ export function CustomerReturnView({
   const [itemDescription, setItemDescription] = useState("");
   const [quantity, setQuantity] = useState("");
   const [creditAmount, setCreditAmount] = useState<number>(12500);
-  const [reason, setReason] = useState("পরিমাপ অমিল / সাইট পরিবর্তন");
+  const [reason, setReason] = useState("Size mismatch / Site change");
   const [actionType, setActionType] = useState<"Credit Note" | "Deduct from Due" | "Cash Refund">("Deduct from Due");
   const [notes, setNotes] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -1944,7 +2145,7 @@ export function CustomerReturnView({
     }
 
     setReturnsList((prev) => [newReturn, ...prev]);
-    setSuccessMsg(`কাস্টমার "${customerName}"-এর ৳${creditAmount.toLocaleString()} টাকার রিটার্ন ভাউচার সংরক্ষিত হয়েছে!`);
+    setSuccessMsg(`Return voucher for "${customerName}" (৳${creditAmount.toLocaleString()}) saved successfully!`);
     setTimeout(() => {
       setSuccessMsg("");
       setTab("list");
@@ -1985,12 +2186,12 @@ export function CustomerReturnView({
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                  কাস্টমার সেলস রিটার্ন
+                  Customer Sales Return
                 </span>
                 <span className="text-[11px] text-slate-400 font-mono">Customer Return Hub</span>
               </div>
               <h3 className="text-lg font-black text-white mt-0.5">
-                কাস্টমার মালামাল ফেরত, রিফান্ড ও বাকি সমন্বয়
+                Customer Returns, Refunds & Due Adjustments
               </h3>
             </div>
           </div>
@@ -2007,7 +2208,7 @@ export function CustomerReturnView({
               )}
             >
               <Plus size={13} />
-              <span>নতুন কাস্টমার ফেরত</span>
+              <span>New Customer Return</span>
             </button>
             <button
               onClick={() => setTab("list")}
@@ -2019,7 +2220,7 @@ export function CustomerReturnView({
               )}
             >
               <History size={13} />
-              <span>কাস্টমার ফেরত তালিকা ({returnsList.length})</span>
+              <span>Customer Return List ({returnsList.length})</span>
             </button>
           </div>
         </div>
@@ -2028,32 +2229,32 @@ export function CustomerReturnView({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">
-              মোট কাস্টমার ফেরত বিল
+              Total Customer Return Value
             </span>
             <div className="text-xl font-black font-mono text-white mt-1">
               ৳{totalReturned.toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">সর্বমোট {returnsList.length} টি ভাউচার</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Total {returnsList.length} vouchers</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-emerald-400 block font-mono">
-              কাস্টমার বকেয়া থেকে সমন্বয়
+              Deducted from Customer Due
             </span>
             <div className="text-xl font-black font-mono text-emerald-400 mt-1">
               ৳{totalDeducted.toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">বাকি খাতা থেকে হ্রাসকৃত মূল্য</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Reduced from receivables ledger</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-rose-400 block font-mono">
-              ক্রেডিট নোট ও রিফান্ড
+              Credit Notes & Refunds
             </span>
             <div className="text-xl font-black font-mono text-rose-300 mt-1">
               ৳{(totalReturned - totalDeducted).toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">ভবিষ্যৎ ক্রয়ে ব্যবহারযোগ্য ব্যালেন্স</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Balance usable on future purchases</span>
           </div>
         </div>
       </div>
@@ -2064,7 +2265,7 @@ export function CustomerReturnView({
           <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
               <RotateCcw size={16} className="text-rose-400" />
-              <span>কাস্টমার রিটার্ন ও ক্রেডিট ভাউচার ফর্ম</span>
+              <span>Customer Return & Credit Voucher Form</span>
             </h4>
             <span className="text-xs text-slate-400 font-mono">{companyProfile.name}</span>
           </div>
@@ -2080,36 +2281,36 @@ export function CustomerReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  কাস্টমার নির্বাচন করুন *
+                  Select Customer *
                 </label>
                 <select
                   value={selectedCustomerId}
                   onChange={(e) => handleCustomerSelect(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400"
                 >
-                  <option value="">-- তালিকা থেকে কাস্টমার নির্বাচন করুন --</option>
+                  <option value="">-- Select customer from list --</option>
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} {c.dueAmount > 0 ? `(বর্তমান বকেয়া: ৳${c.dueAmount.toLocaleString()})` : "(পরিশোধিত)"}
+                      {c.name} {c.dueAmount > 0 ? `(Current Due: ৳${c.dueAmount.toLocaleString()})` : "(Paid)"}
                     </option>
                   ))}
                 </select>
                 {selectedCustomerObj && (
                   <div className="mt-1.5 text-[11px] flex items-center justify-between text-slate-400 font-mono bg-slate-950/60 p-2 rounded-lg border border-slate-800">
-                    <span>ফোন: {selectedCustomerObj.phone}</span>
-                    <span className="text-rose-400 font-bold">বকেয়া: ৳{selectedCustomerObj.dueAmount.toLocaleString()}</span>
+                    <span>Phone: {selectedCustomerObj.phone}</span>
+                    <span className="text-rose-400 font-bold">Due: ৳{selectedCustomerObj.dueAmount.toLocaleString()}</span>
                   </div>
                 )}
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  অথবা সরাসরি গ্রাহকের নাম লিখুন *
+                  Or Enter Customer Name Directly *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="গ্রাহক বা প্রতিষ্ঠানের নাম"
+                  placeholder="Customer or company name"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2120,11 +2321,11 @@ export function CustomerReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  মূল বিক্রয় ইনভয়েস / রেফারেন্স নং
+                  Original Sales Invoice / Reference No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: INV-2026-104"
+                  placeholder="e.g., INV-2026-104"
                   value={invoiceNo}
                   onChange={(e) => setInvoiceNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2133,11 +2334,11 @@ export function CustomerReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ফেরতকৃত মালামালের পরিমাণ (Quantity)
+                  Returned Quantity
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: পরিমাণ ও একক লিখুন"
+                  placeholder="Enter quantity and unit"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400"
@@ -2148,11 +2349,11 @@ export function CustomerReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ফেরত পণ্যের মডেল নং (Model No)
+                  Returned Product Model No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: GL-10MM-CLR-T"
+                  placeholder="e.g., GL-10MM-CLR-T"
                   value={modelNo}
                   onChange={(e) => setModelNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-sky-300 placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2161,11 +2362,11 @@ export function CustomerReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  সিরিয়াল নম্বর (Serial No)
+                  Serial No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: SN-2026-GL001"
+                  placeholder="e.g., SN-2026-GL001"
                   value={serialNo}
                   onChange={(e) => setSerialNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-emerald-300 placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2175,12 +2376,12 @@ export function CustomerReturnView({
 
             <div>
               <label className="text-xs font-semibold text-slate-300 block mb-1">
-                ফেরতকৃত পণ্যের বিবরণ *
+                Returned Product Description *
               </label>
               <input
                 type="text"
                 required
-                placeholder="যেমন: ১০ মিমি টেম্পার্ড গ্লাস (৪০ x ৪৮ ইঞ্চি) অথবা ৪ ইঞ্চি থাই সিলভার সেকশন"
+                placeholder="e.g., 10mm tempered glass (40 x 48 in) or 4-inch Thai silver section"
                 value={itemDescription}
                 onChange={(e) => setItemDescription(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2190,7 +2391,7 @@ export function CustomerReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ফেরত / ক্রেডিট মূল্য (৳) *
+                  Return / Credit Value (৳) *
                 </label>
                 <input
                   type="number"
@@ -2203,16 +2404,16 @@ export function CustomerReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  সমন্বয় পদ্ধতি (Settlement Method)
+                  Settlement Method
                 </label>
                 <select
                   value={actionType}
                   onChange={(e) => setActionType(e.target.value as any)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400 font-bold"
                 >
-                  <option value="Deduct from Due">কাস্টমারের বকেয়া থেকে সরাসরি কর্তন (Deduct from Due)</option>
-                  <option value="Credit Note">ক্রেডিট নোট ইস্যু (ভবিষ্যৎ ক্রয়ে ছাড়)</option>
-                  <option value="Cash Refund">নগদ ক্যাশ ফেরত (Cash Refund)</option>
+                  <option value="Deduct from Due">Deduct from Customer Due</option>
+                  <option value="Credit Note">Issue Credit Note (Future Purchase Credit)</option>
+                  <option value="Cash Refund">Cash Refund</option>
                 </select>
               </div>
             </div>
@@ -2220,27 +2421,27 @@ export function CustomerReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ফেরতের কারণ
+                  Reason for Return
                 </label>
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-rose-400"
                 >
-                  <option value="পরিমাপ অমিল / সাইট পরিবর্তন">পরিমাপ অমিল / সাইট পরিবর্তন</option>
-                  <option value="গ্লাসে স্ক্র্যাচ / বাবল বা কোণা ভাঙা">গ্লাসে স্ক্র্যাচ / বাবল বা কোণা ভাঙা</option>
-                  <option value="ভুল মডেল বা রঙ ডেলিভারি">ভুল মডেল বা রঙ ডেলিভারি</option>
-                  <option value="অতিরিক্ত মালামাল উদ্বৃত্ত">অতিরিক্ত মালামাল উদ্বৃত্ত</option>
+                  <option value="Size mismatch / Site change">Size mismatch / Site change</option>
+                  <option value="Scratch, bubble or chipped edge">Scratch, bubble or chipped edge</option>
+                  <option value="Wrong model or color delivered">Wrong model or color delivered</option>
+                  <option value="Excess material surplus">Excess material surplus</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  মন্তব্য / ভাউচার রিমার্কস
+                  Notes / Voucher Remarks
                 </label>
                 <input
                   type="text"
-                  placeholder="প্রজেক্ট সাইট বা অনুমোদনের বিবরণ..."
+                  placeholder="Project site or approval details..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400"
@@ -2253,7 +2454,7 @@ export function CustomerReturnView({
               className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-rose-600/30"
             >
               <CheckCircle2 size={16} />
-              <span>কাস্টমার রিটার্ন ভাউচার নিশ্চিত করুন</span>
+              <span>Confirm Customer Return Voucher</span>
             </button>
           </form>
         </div>
@@ -2266,10 +2467,10 @@ export function CustomerReturnView({
             <div>
               <h4 className="text-base font-bold text-white flex items-center gap-2">
                 <Users size={18} className="text-rose-400" />
-                <span>কাস্টমার ফেরত রেজিস্টার তালিকা</span>
+                <span>Customer Returns Register</span>
               </h4>
               <p className="text-xs text-slate-400">
-                গ্রাহকদের ফেরতকৃত গ্লাস ও অ্যালুমিনিয়াম সামগ্রীর পূর্ণাঙ্গ লেজার ও হিস্ট্রি
+                Complete ledger and history of returned items from customers
               </p>
             </div>
 
@@ -2278,7 +2479,7 @@ export function CustomerReturnView({
                 <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="কাস্টমার, ইনভয়েস বা পণ্য দিয়ে খুঁজুন..."
+                  placeholder="Search customer, invoice, or item..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-rose-400 w-64"
@@ -2289,7 +2490,7 @@ export function CustomerReturnView({
                 className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Plus size={14} />
-                <span>নতুন ফেরত</span>
+                <span>New Return</span>
               </button>
             </div>
           </div>
@@ -2298,14 +2499,14 @@ export function CustomerReturnView({
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
                 <tr>
-                  <th className="p-3">রিটার্ন নং</th>
-                  <th className="p-3">কাস্টমার নাম ও রেফারেন্স</th>
-                  <th className="p-3">ফেরত পণ্য ও পরিমাণ</th>
-                  <th className="p-3">কারণ</th>
-                  <th className="p-3 text-right">ফেরত মূল্য</th>
-                  <th className="p-3">সমন্বয় পদ্ধতি</th>
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3 text-center">ভাউচার</th>
+                  <th className="p-3">Return No</th>
+                  <th className="p-3">Customer & Reference</th>
+                  <th className="p-3">Returned Item & Qty</th>
+                  <th className="p-3">Reason</th>
+                  <th className="p-3 text-right">Return Value</th>
+                  <th className="p-3">Settlement</th>
+                  <th className="p-3">Date</th>
+                  <th className="p-3 text-center">Voucher</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -2335,7 +2536,7 @@ export function CustomerReturnView({
                         onClick={() => setViewVoucher(r)}
                         className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
                       >
-                        প্রিন্ট ভাউচার
+                        Print Voucher
                       </button>
                     </td>
                   </tr>
@@ -2352,7 +2553,7 @@ export function CustomerReturnView({
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h4 className="font-bold text-white text-base">কাস্টমার ফেরত ক্রেডিট মেমো</h4>
+                <h4 className="font-bold text-white text-base">Customer Return Credit Memo</h4>
                 <p className="text-xs text-slate-400 font-mono">{viewVoucher.returnNo}</p>
               </div>
               <button
@@ -2365,31 +2566,31 @@ export function CustomerReturnView({
 
             <div className="space-y-3 text-xs bg-slate-950 p-4 rounded-xl border border-slate-800 font-sans">
               <div className="flex justify-between border-b border-slate-800/80 pb-2">
-                <span className="text-slate-400">প্রতিষ্ঠান:</span>
+                <span className="text-slate-400">Company:</span>
                 <strong className="text-white">{companyProfile.name}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">গ্রাহকের নাম:</span>
+                <span className="text-slate-400">Customer Name:</span>
                 <strong className="text-white">{viewVoucher.customerName}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">মূল ইনভয়েস:</span>
+                <span className="text-slate-400">Original Invoice:</span>
                 <span className="font-mono text-amber-300">{viewVoucher.invoiceNo}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">ফেরতকৃত পণ্য:</span>
+                <span className="text-slate-400">Returned Item:</span>
                 <span className="text-slate-200">{viewVoucher.itemDescription} ({viewVoucher.quantityReturned})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">কারণ:</span>
+                <span className="text-slate-400">Reason:</span>
                 <span className="text-slate-300">{viewVoucher.returnReason}</span>
               </div>
               <div className="flex justify-between border-t border-slate-800 pt-2 text-sm">
-                <span className="font-bold text-slate-300">ক্রেডিট / ফেরত মূল্য:</span>
+                <span className="font-bold text-slate-300">Credit / Return Value:</span>
                 <strong className="font-mono text-emerald-400 font-bold">৳{viewVoucher.refundOrCreditAmount.toLocaleString()}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">সমন্বয় স্ট্যাটাস:</span>
+                <span className="text-slate-400">Settlement Status:</span>
                 <span className="font-bold text-rose-300">{viewVoucher.actionType || "Credit Note"} ({viewVoucher.status})</span>
               </div>
             </div>
@@ -2399,14 +2600,14 @@ export function CustomerReturnView({
                 onClick={() => setViewVoucher(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
               >
-                বন্ধ করুন
+                Close
               </button>
               <button
                 onClick={() => window.print()}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Printer size={14} />
-                <span>প্রিন্ট করুন</span>
+                <span>Print</span>
               </button>
             </div>
           </div>
@@ -2438,7 +2639,7 @@ export function CompanyReturnView({
   const [itemDescription, setItemDescription] = useState("");
   const [quantity, setQuantity] = useState("");
   const [claimAmount, setClaimAmount] = useState<number>(38500);
-  const [reason, setReason] = useState("মিল ডিফেক্ট / বাবল ও ওয়েভ");
+  const [reason, setReason] = useState("Mill defect / Bubbles or wave");
   const [actionType, setActionType] = useState<"Deduct from Due" | "Replacement Claim" | "Credit Note">("Deduct from Due");
   const [notes, setNotes] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -2510,7 +2711,7 @@ export function CompanyReturnView({
     }
 
     setReturnsList((prev) => [newReturn, ...prev]);
-    setSuccessMsg(`কোম্পানি "${companyName}"-এর অনুকূলে ৳${claimAmount.toLocaleString()} টাকার রিটার্ন ভাউচার সংরক্ষিত হয়েছে!`);
+    setSuccessMsg(`Company return voucher for "${companyName}" (৳${claimAmount.toLocaleString()}) saved successfully!`);
     setTimeout(() => {
       setSuccessMsg("");
       setTab("list");
@@ -2551,12 +2752,12 @@ export function CompanyReturnView({
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  কোম্পানি ও মিল ফেরত
+                  Company & Mill Return
                 </span>
                 <span className="text-[11px] text-slate-400 font-mono">Company / Mill Return Hub</span>
               </div>
               <h3 className="text-lg font-black text-white mt-0.5">
-                সরবরাহকারী কোম্পানি ও গ্লাস মিল ফেরত এবং দেনা হ্রাস
+                Supplier Company & Mill Returns & Payable Reduction
               </h3>
             </div>
           </div>
@@ -2573,7 +2774,7 @@ export function CompanyReturnView({
               )}
             >
               <Plus size={13} />
-              <span>নতুন কোম্পানি ফেরত</span>
+              <span>New Company Return</span>
             </button>
             <button
               onClick={() => setTab("list")}
@@ -2585,7 +2786,7 @@ export function CompanyReturnView({
               )}
             >
               <History size={13} />
-              <span>কোম্পানি ফেরত তালিকা ({returnsList.length})</span>
+              <span>Company Return List ({returnsList.length})</span>
             </button>
           </div>
         </div>
@@ -2594,32 +2795,32 @@ export function CompanyReturnView({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">
-              মোট কোম্পানি ফেরত দাবি
+              Total Company Return Claims
             </span>
             <div className="text-xl font-black font-mono text-white mt-1">
               ৳{totalReturned.toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">সর্বমোট {returnsList.length} টি ভাউচার</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Total {returnsList.length} vouchers</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-emerald-400 block font-mono">
-              সাপ্লায়ার দেনা হ্রাস (Deducted)
+              Supplier Payable Reduced
             </span>
             <div className="text-xl font-black font-mono text-emerald-400 mt-1">
               ৳{totalDeducted.toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">মিলের মোট দেনা থেকে কর্তনকৃত</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Deducted from supplier balance</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <span className="text-[10px] uppercase font-bold text-amber-400 block font-mono">
-              রিপ্লেসমেন্ট / ক্রেডিট ক্লেইম
+              Replacement / Credit Claims
             </span>
             <div className="text-xl font-black font-mono text-amber-300 mt-1">
               ৳{(totalReturned - totalDeducted).toLocaleString()}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">মিল চালানের মাধ্যমে মাল পাওয়ার কথা</span>
+            <span className="text-[10px] text-slate-500 mt-0.5 block">Pending replacement goods from mill</span>
           </div>
         </div>
       </div>
@@ -2630,7 +2831,7 @@ export function CompanyReturnView({
           <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
               <Building2 size={16} className="text-emerald-400" />
-              <span>কোম্পানি / মিল ফেরত চালান ভাউচার ফর্ম</span>
+              <span>Company / Mill Return Challan Voucher Form</span>
             </h4>
             <span className="text-xs text-slate-400 font-mono">{companyProfile.name}</span>
           </div>
@@ -2646,36 +2847,36 @@ export function CompanyReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  সাপ্লায়ার / মিল কোম্পানি নির্বাচন করুন *
+                  Select Supplier / Mill Company *
                 </label>
                 <select
                   value={selectedSupplierId}
                   onChange={(e) => handleSupplierSelect(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
                 >
-                  <option value="">-- সরবরাহকারী কোম্পানি নির্বাচন করুন --</option>
+                  <option value="">-- Select supplier company --</option>
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} {s.dueAmount > 0 ? `(বর্তমান দেনা: ৳${s.dueAmount.toLocaleString()})` : "(পরিশোধিত)"}
+                      {s.name} {s.dueAmount > 0 ? `(Payable Due: ৳${s.dueAmount.toLocaleString()})` : "(Paid)"}
                     </option>
                   ))}
                 </select>
                 {selectedSupplierObj && (
                   <div className="mt-1.5 text-[11px] flex items-center justify-between text-slate-400 font-mono bg-slate-950/60 p-2 rounded-lg border border-slate-800">
-                    <span>ম্যাটেরিয়াল: {selectedSupplierObj.materialType}</span>
-                    <span className="text-rose-400 font-bold">মিলের দেনা: ৳{selectedSupplierObj.dueAmount.toLocaleString()}</span>
+                    <span>Material: {selectedSupplierObj.materialType}</span>
+                    <span className="text-rose-400 font-bold">Payable Due: ৳{selectedSupplierObj.dueAmount.toLocaleString()}</span>
                   </div>
                 )}
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  অথবা সরাসরি কোম্পানির নাম লিখুন *
+                  Or Enter Company Name Directly *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="যেমন: নাসির গ্লাস, পিএইচপি ফ্লোট গ্লাস, কাই অ্যালুমিনিয়াম"
+                  placeholder="e.g., Nasir Glass, PHP Float Glass, KAI Aluminium"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2686,11 +2887,11 @@ export function CompanyReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ক্রয় মেমো / সরবরাহ চালান নং
+                  Purchase Memo / Challan No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: MEMO-2026-881"
+                  placeholder="e.g., MEMO-2026-881"
                   value={memoNo}
                   onChange={(e) => setMemoNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2699,11 +2900,11 @@ export function CompanyReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  ফেরতকৃত মালামালের পরিমাণ (Quantity)
+                  Returned Quantity
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: পরিমাণ ও একক লিখুন"
+                  placeholder="Enter quantity and unit"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
@@ -2714,11 +2915,11 @@ export function CompanyReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  কোম্পানি পণ্যের মডেল নং (Model No)
+                  Product Model No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: GL-10MM-CLR-T"
+                  placeholder="e.g., GL-10MM-CLR-T"
                   value={modelNo}
                   onChange={(e) => setModelNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-sky-300 placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2727,11 +2928,11 @@ export function CompanyReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  সিরিয়াল নম্বর (Serial No)
+                  Serial No
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: SN-2026-GL001"
+                  placeholder="e.g., SN-2026-GL001"
                   value={serialNo}
                   onChange={(e) => setSerialNo(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-emerald-300 placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2741,12 +2942,12 @@ export function CompanyReturnView({
 
             <div>
               <label className="text-xs font-semibold text-slate-300 block mb-1">
-                ডিফেক্টিভ কাঁচামাল / পণ্যের বিবরণ *
+                Defective Material / Product Description *
               </label>
               <input
                 type="text"
                 required
-                placeholder="যেমন: ১০ মিমি টেম্পার্ড ক্লিয়ার গ্লাস শিট (ফ্যাক্টরি স্ক্র্যাচ ও ফাটল)"
+                placeholder="e.g., 10mm tempered clear glass sheet (factory scratch & crack)"
                 value={itemDescription}
                 onChange={(e) => setItemDescription(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2756,7 +2957,7 @@ export function CompanyReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  দাবি / দেনা হ্রাস মূল্য (৳) *
+                  Claim / Payable Deduction Value (৳) *
                 </label>
                 <input
                   type="number"
@@ -2769,16 +2970,16 @@ export function CompanyReturnView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  কোম্পানি সমন্বয় পদ্ধতি
+                  Company Settlement Method
                 </label>
                 <select
                   value={actionType}
                   onChange={(e) => setActionType(e.target.value as any)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400 font-bold"
                 >
-                  <option value="Deduct from Due">সাপ্লায়ার দেনা থেকে সরাসরি কর্তন (Deduct from Due)</option>
-                  <option value="Replacement Claim">মিল থেকে নতুন মাল রিপ্লেসমেন্ট চালান গ্রহণ</option>
-                  <option value="Credit Note">কোম্পানি ক্রেডিট নোট ইস্যু</option>
+                  <option value="Deduct from Due">Deduct Directly from Supplier Payable</option>
+                  <option value="Replacement Claim">Receive Replacement Goods from Mill</option>
+                  <option value="Credit Note">Issue Company Credit Note</option>
                 </select>
               </div>
             </div>
@@ -2786,28 +2987,28 @@ export function CompanyReturnView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  কোম্পানি ফেরতের কারণ
+                  Reason for Return
                 </label>
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
                 >
-                  <option value="মিল প্রোডাকশন ডিফেক্ট / বাবল ও ওয়েভ">মিল প্রোডাকশন ডিফেক্ট / বাবল ও ওয়েভ</option>
-                  <option value="ফ্যাক্টরি পরিবহনকালে ক্র্যাক বা ভাঙা">ফ্যাক্টরি পরিবহনকালে ক্র্যাক বা ভাঙা</option>
-                  <option value="গ্রেড বা কালার শেড অমিল">গ্রেড বা কালার শেড অমিল</option>
-                  <option value="ব্যান্ডিং বা অ্যালুমিনিয়াম সেকশন টুইস্ট">ব্যান্ডিং বা অ্যালুমিনিয়াম সেকশন টুইস্ট</option>
-                  <option value="পরিমাপ ও থিকনেস অমিল">পরিমাপ ও থিকনেস অমিল</option>
+                  <option value="Mill defect / Bubbles or wave">Mill defect / Bubbles or wave</option>
+                  <option value="Cracked or broken in transit">Cracked or broken in transit</option>
+                  <option value="Grade or color shade mismatch">Grade or color shade mismatch</option>
+                  <option value="Bending or aluminium section twist">Bending or aluminium section twist</option>
+                  <option value="Size or thickness mismatch">Size or thickness mismatch</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  মন্তব্য / গেট পাস ও ট্রাক রেফারেন্স
+                  Notes / Gate Pass & Truck Reference
                 </label>
                 <input
                   type="text"
-                  placeholder="ডেলিভারি চালান বা ড্রাইভার রিসিভিং নোট..."
+                  placeholder="Delivery challan or driver receiving note..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
@@ -2820,7 +3021,7 @@ export function CompanyReturnView({
               className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-emerald-600/30"
             >
               <CheckCircle2 size={16} />
-              <span>কোম্পানি ফেরত ভাউচার নিশ্চিত ও দেনা সমন্বয়</span>
+              <span>Confirm Company Return Voucher & Adjust Payable</span>
             </button>
           </form>
         </div>
@@ -2833,10 +3034,10 @@ export function CompanyReturnView({
             <div>
               <h4 className="text-base font-bold text-white flex items-center gap-2">
                 <Building2 size={18} className="text-emerald-400" />
-                <span>কোম্পানি ও মিল ফেরত রেজিস্টার তালিকা</span>
+                <span>Company & Mill Returns Register</span>
               </h4>
               <p className="text-xs text-slate-400">
-                গ্লাস মিল ও সাপ্লায়ার কোম্পানিতে ফেরত পাঠানো কাঁচামাল ও দেনা হ্রাস রেকর্ড
+                Records of defective materials returned to suppliers and payable adjustments
               </p>
             </div>
 
@@ -2845,7 +3046,7 @@ export function CompanyReturnView({
                 <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="কোম্পানি, মেমো বা পণ্য দিয়ে খুঁজুন..."
+                  placeholder="Search company, memo, or item..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 w-64"
@@ -2856,7 +3057,7 @@ export function CompanyReturnView({
                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Plus size={14} />
-                <span>নতুন ফেরত</span>
+                <span>New Return</span>
               </button>
             </div>
           </div>
@@ -2865,14 +3066,14 @@ export function CompanyReturnView({
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
                 <tr>
-                  <th className="p-3">রিটার্ন নং</th>
-                  <th className="p-3">কোম্পানি / মিল ও মেমো</th>
-                  <th className="p-3">ফেরত মালামাল ও পরিমাণ</th>
-                  <th className="p-3">কারণ</th>
-                  <th className="p-3 text-right">দাবি মূল্য (৳)</th>
-                  <th className="p-3">সমন্বয় পদ্ধতি</th>
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3 text-center">ভাউচার</th>
+                  <th className="p-3">Return No</th>
+                  <th className="p-3">Company / Mill & Memo</th>
+                  <th className="p-3">Returned Item & Qty</th>
+                  <th className="p-3">Reason</th>
+                  <th className="p-3 text-right">Claim Value (৳)</th>
+                  <th className="p-3">Settlement</th>
+                  <th className="p-3">Date</th>
+                  <th className="p-3 text-center">Voucher</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -2902,7 +3103,7 @@ export function CompanyReturnView({
                         onClick={() => setViewVoucher(r)}
                         className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
                       >
-                        প্রিন্ট মেমো
+                        Print Memo
                       </button>
                     </td>
                   </tr>
@@ -2919,7 +3120,7 @@ export function CompanyReturnView({
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h4 className="font-bold text-white text-base">কোম্পানি ফেরত চালান ও ক্রেডিট মেমো</h4>
+                <h4 className="font-bold text-white text-base">Company Return Challan & Credit Memo</h4>
                 <p className="text-xs text-slate-400 font-mono">{viewVoucher.returnNo}</p>
               </div>
               <button
@@ -2932,31 +3133,31 @@ export function CompanyReturnView({
 
             <div className="space-y-3 text-xs bg-slate-950 p-4 rounded-xl border border-slate-800 font-sans">
               <div className="flex justify-between border-b border-slate-800/80 pb-2">
-                <span className="text-slate-400">প্রেরক প্রতিষ্ঠান:</span>
+                <span className="text-slate-400">Sender Company:</span>
                 <strong className="text-white">{companyProfile.name}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">প্রাপক কোম্পানি / মিল:</span>
+                <span className="text-slate-400">Recipient Company / Mill:</span>
                 <strong className="text-white">{viewVoucher.customerName}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">ক্রয় চালান / মেমো:</span>
+                <span className="text-slate-400">Purchase Challan / Memo:</span>
                 <span className="font-mono text-amber-300">{viewVoucher.invoiceNo}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">ডিফেক্টিভ মালামাল:</span>
+                <span className="text-slate-400">Defective Material:</span>
                 <span className="text-slate-200">{viewVoucher.itemDescription} ({viewVoucher.quantityReturned})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">ফেরতের কারণ:</span>
+                <span className="text-slate-400">Return Reason:</span>
                 <span className="text-slate-300">{viewVoucher.returnReason}</span>
               </div>
               <div className="flex justify-between border-t border-slate-800 pt-2 text-sm">
-                <span className="font-bold text-slate-300">দেনা হ্রাস / সমন্বয় মূল্য:</span>
+                <span className="font-bold text-slate-300">Payable Deduction / Credit:</span>
                 <strong className="font-mono text-emerald-400 font-bold">৳{viewVoucher.refundOrCreditAmount.toLocaleString()}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">সমন্বয় স্ট্যাটাস:</span>
+                <span className="text-slate-400">Settlement Status:</span>
                 <span className="font-bold text-emerald-300">{viewVoucher.actionType} ({viewVoucher.status})</span>
               </div>
             </div>
@@ -2966,14 +3167,14 @@ export function CompanyReturnView({
                 onClick={() => setViewVoucher(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
               >
-                বন্ধ করুন
+                Close
               </button>
               <button
                 onClick={() => window.print()}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Printer size={14} />
-                <span>প্রিন্ট করুন</span>
+                <span>Print</span>
               </button>
             </div>
           </div>
@@ -3021,10 +3222,10 @@ export function ProductReturnListView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <History size={18} className="text-rose-400" />
-            <span>ফেরত পণ্যের রেজিস্টার তালিকা (Product Return List)</span>
+            <span>Product Return List</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            কাস্টমার ও সরবরাহকারী কোম্পানি উভয়ের মডেল ও সিরিয়াল নম্বরযুক্ত রিটার্ন ভাউচার খতিয়ান
+            Return vouchers ledger for both customers and supplier companies with model & serial tracking
           </p>
         </div>
 
@@ -3038,7 +3239,7 @@ export function ProductReturnListView() {
                 filterType === "all" ? "bg-slate-800 text-white shadow-sm" : "text-slate-400 hover:text-white"
               )}
             >
-              সকল ফেরত ({returns.length})
+              All Returns ({returns.length})
             </button>
             <button
               onClick={() => setFilterType("Customer Return")}
@@ -3048,7 +3249,7 @@ export function ProductReturnListView() {
               )}
             >
               <Users size={11} />
-              <span>কাস্টমার ফেরত ({customerCount})</span>
+              <span>Customer Returns ({customerCount})</span>
             </button>
             <button
               onClick={() => setFilterType("Company Return")}
@@ -3058,7 +3259,7 @@ export function ProductReturnListView() {
               )}
             >
               <Building2 size={11} />
-              <span>কোম্পানি ফেরত ({companyCount})</span>
+              <span>Company Returns ({companyCount})</span>
             </button>
           </div>
 
@@ -3066,7 +3267,7 @@ export function ProductReturnListView() {
             <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
-              placeholder="পণ্য, মডেল বা সিরিয়াল দিয়ে খুঁজুন..."
+              placeholder="Search item, model, or serial..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-8 pr-3 py-1 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-rose-400 w-52"
@@ -3079,14 +3280,14 @@ export function ProductReturnListView() {
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">রিটার্ন নং ও ধরন</th>
-              <th className="p-3">গ্রাহক / কোম্পানি ও ইনভয়েস</th>
-              <th className="p-3">ফেরত পণ্য, মডেল ও সিরিয়াল</th>
-              <th className="p-3">কারণ</th>
-              <th className="p-3 text-right">ফেরত / সমন্বয় মূল্য</th>
-              <th className="p-3">পদ্ধতি</th>
-              <th className="p-3">তারিখ</th>
-              <th className="p-3 text-center">অ্যাকশন</th>
+              <th className="p-3">Return No & Type</th>
+              <th className="p-3">Customer / Company & Invoice</th>
+              <th className="p-3">Returned Item, Model & Serial</th>
+              <th className="p-3">Reason</th>
+              <th className="p-3 text-right">Return / Credit Value</th>
+              <th className="p-3">Method</th>
+              <th className="p-3">Date</th>
+              <th className="p-3 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -3140,7 +3341,7 @@ export function ProductReturnListView() {
                     onClick={() => setViewVoucher(r)}
                     className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] border border-slate-700 transition-colors cursor-pointer"
                   >
-                    ভাউচার
+                    Voucher
                   </button>
                 </td>
               </tr>
@@ -3156,7 +3357,7 @@ export function ProductReturnListView() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h4 className="font-bold text-white text-base">
-                  {viewVoucher.returnType === "Company Return" ? "কোম্পানি ফেরত মেমো" : "কাস্টমার ফেরত মেমো"}
+                  {viewVoucher.returnType === "Company Return" ? "Company Return Memo" : "Customer Return Memo"}
                 </h4>
                 <p className="text-xs text-slate-400 font-mono">{viewVoucher.returnNo}</p>
               </div>
@@ -3170,24 +3371,24 @@ export function ProductReturnListView() {
 
             <div className="space-y-3 text-xs bg-slate-950 p-4 rounded-xl border border-slate-800 font-sans">
               <div className="flex justify-between">
-                <span className="text-slate-400">ধরন:</span>
+                <span className="text-slate-400">Type:</span>
                 <span className="font-bold text-white">{viewVoucher.returnType || "Customer Return"}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">পক্ষ (Party):</span>
+                <span className="text-slate-400">Party:</span>
                 <strong className="text-white">{viewVoucher.customerName}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">ইনভয়েস / মেমো:</span>
+                <span className="text-slate-400">Invoice / Memo:</span>
                 <span className="font-mono text-amber-300">{viewVoucher.invoiceNo}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">মালামাল:</span>
+                <span className="text-slate-400">Material:</span>
                 <span className="text-slate-200">{viewVoucher.itemDescription} ({viewVoucher.quantityReturned})</span>
               </div>
               {(viewVoucher.modelNo || viewVoucher.serialNo) && (
                 <div className="flex justify-between font-mono">
-                  <span className="text-slate-400">মডেল ও সিরিয়াল নং:</span>
+                  <span className="text-slate-400">Model & Serial No:</span>
                   <span className="text-sky-300">
                     {viewVoucher.modelNo && <span>Model: {viewVoucher.modelNo}</span>}
                     {viewVoucher.modelNo && viewVoucher.serialNo && <span> | </span>}
@@ -3196,15 +3397,15 @@ export function ProductReturnListView() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-slate-400">কারণ:</span>
+                <span className="text-slate-400">Reason:</span>
                 <span className="text-slate-300">{viewVoucher.returnReason}</span>
               </div>
               <div className="flex justify-between border-t border-slate-800 pt-2 text-sm">
-                <span className="font-bold text-slate-300">ফেরত / সমন্বয় মূল্য:</span>
+                <span className="font-bold text-slate-300">Return / Credit Value:</span>
                 <strong className="font-mono text-emerald-400 font-bold">৳{viewVoucher.refundOrCreditAmount.toLocaleString()}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">পদ্ধতি ও স্ট্যাটাস:</span>
+                <span className="text-slate-400">Method & Status:</span>
                 <span className="font-bold text-rose-300">{viewVoucher.actionType || "Credit Note"} ({viewVoucher.status})</span>
               </div>
             </div>
@@ -3214,14 +3415,14 @@ export function ProductReturnListView() {
                 onClick={() => setViewVoucher(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
               >
-                বন্ধ করুন
+                Close
               </button>
               <button
                 onClick={() => window.print()}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
               >
                 <Printer size={14} />
-                <span>প্রিন্ট করুন</span>
+                <span>Print</span>
               </button>
             </div>
           </div>
@@ -3244,7 +3445,7 @@ export function NewPurchaseMemoFormView({
 }) {
   const [dealerName, setDealerName] = useState(suppliers[0]?.name || "Nasir Glass Industries Ltd");
   const [memoNo, setMemoNo] = useState("MEMO-" + Math.floor(1000 + Math.random() * 9000));
-  const [material, setMaterial] = useState("১০ মিমি ক্লিয়ার শিট গ্লাস (৭২ x ৪৮)");
+  const [material, setMaterial] = useState("10mm Clear Sheet Glass (72 x 48)");
   const [totalQty, setTotalQty] = useState("");
   const [grandTotal, setGrandTotal] = useState<number>(185000);
   const [advancePaid, setAdvancePaid] = useState<number>(100000);
@@ -3264,10 +3465,10 @@ export function NewPurchaseMemoFormView({
       <div className="border-b border-slate-800 pb-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <ShoppingCart size={18} className="text-emerald-400" />
-          <span>নতুন কাঁচামাল ক্রয় চালান এন্ট্রি (New Purchase Memo)</span>
+          <span>New Purchase Memo Entry</span>
         </h3>
         <p className="text-xs text-slate-400">
-          মিল বা ডিলার থেকে আসা গ্লাস, সেকশন ও হার্ডওয়্যার চালানের তথ্য ও বিল সংরক্ষণ
+          Record supplier purchase challans, material details, and bill amounts
         </p>
       </div>
 
@@ -3275,7 +3476,7 @@ export function NewPurchaseMemoFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ডিলার / সাপ্লায়ার কোম্পানি *
+              Dealer / Supplier Company *
             </label>
             <select
               value={dealerName}
@@ -3284,7 +3485,7 @@ export function NewPurchaseMemoFormView({
             >
               {suppliers.map((s) => (
                 <option key={s.id} value={s.name}>
-                  {s.name} ({s.bengaliName || ""})
+                  {s.name}{s.bengaliName ? ` (${s.bengaliName})` : ""}
                 </option>
               ))}
             </select>
@@ -3292,7 +3493,7 @@ export function NewPurchaseMemoFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              চালান / মেমো নম্বর *
+              Challan / Memo Number *
             </label>
             <input
               type="text"
@@ -3306,7 +3507,7 @@ export function NewPurchaseMemoFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            ম্যাটেরিয়ালের বিবরণ
+            Material Description
           </label>
           <input
             type="text"
@@ -3320,7 +3521,7 @@ export function NewPurchaseMemoFormView({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              পরিমাণ ও ওজন
+              Quantity & Weight
             </label>
             <input
               type="text"
@@ -3332,7 +3533,7 @@ export function NewPurchaseMemoFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              মোট ক্রয় মূল্য (৳)
+              Total Purchase Amount (৳)
             </label>
             <input
               type="number"
@@ -3344,7 +3545,7 @@ export function NewPurchaseMemoFormView({
 
           <div>
             <label className="text-xs font-semibold text-emerald-400 block mb-1">
-              পরিশোধিত অর্থ (৳)
+              Amount Paid (৳)
             </label>
             <input
               type="number"
@@ -3356,7 +3557,7 @@ export function NewPurchaseMemoFormView({
         </div>
 
         <div className="p-3 bg-emerald-950/40 rounded-xl border border-emerald-800/40 flex items-center justify-between text-xs">
-          <span className="text-slate-300">অবশিষ্ট দেনা (Due Balance):</span>
+          <span className="text-slate-300">Remaining Due Balance:</span>
           <strong className="text-rose-400 font-mono text-sm">
             ৳{Math.max(0, grandTotal - advancePaid).toLocaleString()}
           </strong>
@@ -3369,12 +3570,12 @@ export function NewPurchaseMemoFormView({
           {success ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>ক্রয় চালান সফলভাবে সংরক্ষিত হয়েছে!</span>
+              <span>Purchase memo saved successfully!</span>
             </>
           ) : (
             <>
               <ShoppingCart size={16} />
-              <span>মেমো এন্ট্রি সেভ করুন ও স্টক আপডেট করুন</span>
+              <span>Save Memo Entry & Update Stock</span>
             </>
           )}
         </button>
@@ -3391,10 +3592,10 @@ export function ReturnToDealerFormView({
   onReturnSaved: () => void;
 }) {
   const [dealerName, setDealerName] = useState(suppliers[0]?.name || "PHP Float Glass Industries");
-  const [item, setItem] = useState("৫ মিমি ডার্ক ব্লু গ্লাস (ক্র্যাক ও বাবল ডিফেক্ট)");
+  const [item, setItem] = useState("5mm Dark Blue Glass (Crack & bubble defect)");
   const [qty, setQty] = useState("");
   const [amount, setAmount] = useState<number>(38500);
-  const [reason, setReason] = useState("মিল ডিফেক্ট / কোয়ালিটি ড্রপ");
+  const [reason, setReason] = useState("Mill defect / Quality drop");
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -3411,10 +3612,10 @@ export function ReturnToDealerFormView({
       <div className="border-b border-slate-800 pb-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <ArrowUpRight size={18} className="text-emerald-400" />
-          <span>ডিলারে মালামাল ফেরত ভাউচার (New Return To Dealer)</span>
+          <span>New Return to Dealer Voucher</span>
         </h3>
         <p className="text-xs text-slate-400">
-          সাপ্লায়ার বা মিল থেকে আসা ত্রুটিপূর্ণ মালামাল ফেরত পাঠিয়ে দেনা হ্রাস করুন
+          Return defective goods to suppliers or mills and reduce your payable balance
         </p>
       </div>
 
@@ -3422,7 +3623,7 @@ export function ReturnToDealerFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ডিলার / মিল সাপ্লায়ার *
+              Dealer / Mill Supplier *
             </label>
             <select
               value={dealerName}
@@ -3439,7 +3640,7 @@ export function ReturnToDealerFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ফেরত সমন্বয় মূল্য (টাকা ৳)
+              Return Adjustment Value (৳)
             </label>
             <input
               type="number"
@@ -3452,7 +3653,7 @@ export function ReturnToDealerFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            ফেরতকৃত পণ্যের বিবরণ
+            Returned Product Description
           </label>
           <input
             type="text"
@@ -3465,7 +3666,7 @@ export function ReturnToDealerFormView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              পরিমাণ ও ক্রেটস
+              Quantity & Crates
             </label>
             <input
               type="text"
@@ -3477,7 +3678,7 @@ export function ReturnToDealerFormView({
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              ফেরত পাঠানোর কারণ
+              Reason for Return
             </label>
             <input
               type="text"
@@ -3495,12 +3696,12 @@ export function ReturnToDealerFormView({
           {success ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>ডিলার ফেরত ভাউচার সংরক্ষিত হয়েছে!</span>
+              <span>Dealer return voucher saved!</span>
             </>
           ) : (
             <>
               <ArrowUpRight size={16} />
-              <span>ডিলারে ফেরত নোট সেভ করুন ও দেনা সমন্বয় করুন</span>
+              <span>Save Return Note & Adjust Payable</span>
             </>
           )}
         </button>
@@ -3514,10 +3715,10 @@ export function ReturnToDealerFormView({
 // -------------------------------------------------------------
 
 export function LedgerTransferView() {
-  const [fromAccount, setFromAccount] = useState("নগদ ক্যাশ কাউন্টার (Central Cash)");
-  const [toAccount, setToAccount] = useState("ডাচ-বাংলা ব্যাংক (Current A/C #110)");
+  const [fromAccount, setFromAccount] = useState("Cash Counter (Central Cash)");
+  const [toAccount, setToAccount] = useState("Dutch-Bangla Bank (Current A/C #110)");
   const [transferAmount, setTransferAmount] = useState<number>(35000);
-  const [transferNote, setTransferNote] = useState("দৈনিক বিক্রয় থেকে ব্যাংকে স্থানান্তর");
+  const [transferNote, setTransferNote] = useState("Daily sales transfer to bank");
   const [success, setSuccess] = useState(false);
 
   const handleTransfer = (e: React.FormEvent) => {
@@ -3532,10 +3733,10 @@ export function LedgerTransferView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <ArrowLeftRight size={18} className="text-amber-400" />
-            <span>লেজার ফান্ড ট্রান্সফার (Ledger Transfer)</span>
+            <span>Ledger Fund Transfer</span>
           </h3>
           <p className="text-xs text-slate-400">
-            ক্যাশ কাউন্টার, ফ্যাক্টরি চলতি তহবিল ও ব্যাংক হিসাবের মধ্যে অভ্যন্তরীণ অর্থ স্থানান্তর
+            Transfer funds between cash counter, factory operating fund, and bank accounts
           </p>
         </div>
       </div>
@@ -3544,41 +3745,41 @@ export function LedgerTransferView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              উৎস হিসাব (From Account) *
+              From Account *
             </label>
             <select
               value={fromAccount}
               onChange={(e) => setFromAccount(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
             >
-              <option value="নগদ ক্যাশ কাউন্টার (Central Cash)">নগদ ক্যাশ কাউন্টার (Central Cash)</option>
-              <option value="ডাচ-বাংলা ব্যাংক (Current A/C #110)">ডাচ-বাংলা ব্যাংক (Current A/C #110)</option>
-              <option value="ইসলামী ব্যাংক বাংলাদেশ (A/C #904)">ইসলামী ব্যাংক বাংলাদেশ (A/C #904)</option>
-              <option value="বিকাশ মার্চেন্ট ক্যাশ">বিকাশ মার্চেন্ট ক্যাশ</option>
-              <option value="ফ্যাক্টরি পেটি ক্যাশ">ফ্যাক্টরি পেটি ক্যাশ</option>
+              <option value="Cash Counter (Central Cash)">Cash Counter (Central Cash)</option>
+              <option value="Dutch-Bangla Bank (Current A/C #110)">Dutch-Bangla Bank (Current A/C #110)</option>
+              <option value="Islami Bank Bangladesh (A/C #904)">Islami Bank Bangladesh (A/C #904)</option>
+              <option value="bKash Merchant Cash">bKash Merchant Cash</option>
+              <option value="Factory Petty Cash">Factory Petty Cash</option>
             </select>
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              গন্তব্য হিসাব (To Account) *
+              To Account *
             </label>
             <select
               value={toAccount}
               onChange={(e) => setToAccount(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
             >
-              <option value="ডাচ-বাংলা ব্যাংক (Current A/C #110)">ডাচ-বাংলা ব্যাংক (Current A/C #110)</option>
-              <option value="ইসলামী ব্যাংক বাংলাদেশ (A/C #904)">ইসলামী ব্যাংক বাংলাদেশ (A/C #904)</option>
-              <option value="নগদ ক্যাশ কাউন্টার (Central Cash)">নগদ ক্যাশ কাউন্টার (Central Cash)</option>
-              <option value="ফ্যাক্টরি পেটি ক্যাশ">ফ্যাক্টরি পেটি ক্যাশ</option>
+              <option value="Dutch-Bangla Bank (Current A/C #110)">Dutch-Bangla Bank (Current A/C #110)</option>
+              <option value="Islami Bank Bangladesh (A/C #904)">Islami Bank Bangladesh (A/C #904)</option>
+              <option value="Cash Counter (Central Cash)">Cash Counter (Central Cash)</option>
+              <option value="Factory Petty Cash">Factory Petty Cash</option>
             </select>
           </div>
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            স্থানান্তর পরিমাণ (টাকা ৳) *
+            Transfer Amount (৳) *
           </label>
           <input
             type="number"
@@ -3591,7 +3792,7 @@ export function LedgerTransferView() {
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            মন্তব্য ও চেক/ট্রানজেকশন আইডি
+            Note & Cheque / Transaction ID
           </label>
           <input
             type="text"
@@ -3608,12 +3809,12 @@ export function LedgerTransferView() {
           {success ? (
             <>
               <CheckCircle2 size={16} />
-              <span>তহবিল সফলভাবে স্থানান্তরিত হয়েছে!</span>
+              <span>Funds transferred successfully!</span>
             </>
           ) : (
             <>
               <ArrowLeftRight size={16} />
-              <span>তহবিল স্থানান্তর সম্পন্ন করুন</span>
+              <span>Complete Fund Transfer</span>
             </>
           )}
         </button>
@@ -3630,8 +3831,8 @@ export function ReceiptArchiveView() {
       customer: "Engr. Tanvir Ahmed",
       date: "2026-06-22",
       amount: 50000,
-      mode: "বিকাশ মার্চেন্ট",
-      purpose: "১০ মিমি টেম্পার্ড গ্লাস কিস্তি আদায়"
+      mode: "bKash Merchant",
+      purpose: "10mm tempered glass installment collection"
     },
     {
       id: "rc-2",
@@ -3639,8 +3840,8 @@ export function ReceiptArchiveView() {
       customer: "Al-Baraka Commercial Tower",
       date: "2026-06-21",
       amount: 150000,
-      mode: "ব্যাংক চেক #77812",
-      purpose: "কার্টেন ওয়াল প্রোজেক্ট অগ্রগতি বিল"
+      mode: "Bank Cheque #77812",
+      purpose: "Curtain wall project progress bill"
     },
     {
       id: "rc-3",
@@ -3648,8 +3849,8 @@ export function ReceiptArchiveView() {
       customer: "Dr. Nazmul Huda",
       date: "2026-06-20",
       amount: 25000,
-      mode: "ক্যাশ নগদ",
-      purpose: "শাওয়ার কিউবিকল ফিটিংস বুকিং"
+      mode: "Cash",
+      purpose: "Shower cubicle fittings booking"
     }
   ];
 
@@ -3659,10 +3860,10 @@ export function ReceiptArchiveView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Archive size={18} className="text-amber-400" />
-            <span>মানি রসিদ আর্কাইভ (Receipt Archive)</span>
+            <span>Money Receipt Archive</span>
           </h3>
           <p className="text-xs text-slate-400">
-            সকল ইস্যুকৃত ডিজিটাল মানি রসিদের সংরক্ষিত খাতা ও প্রিন্ট কপি
+            Saved register and print copies of all issued digital money receipts
           </p>
         </div>
       </div>
@@ -3671,13 +3872,13 @@ export function ReceiptArchiveView() {
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">রসিদ নং</th>
-              <th className="p-3">গ্রাহক</th>
-              <th className="p-3">তারিখ</th>
-              <th className="p-3">পেমেন্ট মাধ্যম</th>
-              <th className="p-3">উদ্দেশ্য / বিবরণ</th>
-              <th className="p-3 text-right">আদায়কৃত টাকা</th>
-              <th className="p-3 text-center">অ্যাকশন</th>
+              <th className="p-3">Receipt No</th>
+              <th className="p-3">Customer</th>
+              <th className="p-3">Date</th>
+              <th className="p-3">Payment Method</th>
+              <th className="p-3">Purpose / Description</th>
+              <th className="p-3 text-right">Amount Collected</th>
+              <th className="p-3 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -3697,7 +3898,7 @@ export function ReceiptArchiveView() {
                     className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center gap-1 mx-auto cursor-pointer"
                   >
                     <Printer size={12} />
-                    <span>প্রিন্ট রসিদ</span>
+                    <span>Print Receipt</span>
                   </button>
                 </td>
               </tr>
@@ -3719,29 +3920,99 @@ export interface NewRecordedExpenseItem {
   paymentMode?: string;
 }
 
+export const EXPENSE_HEADS_STORAGE_KEY = "expense_categories";
+
+export const DEFAULT_EXPENSE_HEADS = [
+  "Staff Salary",
+  "Raw Materials",
+  "Transport & Delivery",
+  "Electricity & Utility",
+  "Office Rent",
+  "Office Stationery",
+  "Maintenance & Servicing",
+  "Refreshments & Snacks",
+  "Other Expenses",
+];
+
+function loadSavedExpenseHeads(): string[] {
+  try {
+    const saved = localStorage.getItem(EXPENSE_HEADS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return DEFAULT_EXPENSE_HEADS;
+}
+
+function saveExpenseHeads(heads: string[]) {
+  try {
+    localStorage.setItem(EXPENSE_HEADS_STORAGE_KEY, JSON.stringify(heads));
+  } catch {}
+}
+
 export function AddExpenseVoucherView({
-  onExpenseAdded
+  onExpenseAdded,
+  expenseHeads: externalHeads,
+  onUpdateExpenseHeads,
+  onOpenManageHeads,
 }: {
   onExpenseAdded: (newExpense?: NewRecordedExpenseItem) => void;
+  expenseHeads?: string[];
+  onUpdateExpenseHeads?: (heads: string[]) => void;
+  onOpenManageHeads?: () => void;
 }) {
-  const [head, setHead] = useState("ফ্যাক্টরি চা-নাস্তা ও আপ্যায়ন");
-  const [amount, setAmount] = useState<number>(450);
-  const [paidTo, setPaidTo] = useState("রহিম টি স্টল");
-  const [paymentMode, setPaymentMode] = useState("পেটি ক্যাশ নগদ");
-  const [note, setNote] = useState("কারিগর ও টেকনিশিয়ানদের সন্ধ্যার নাস্তা");
+  const [localHeads, setLocalHeads] = useState<string[]>(() =>
+    externalHeads && externalHeads.length > 0 ? externalHeads : loadSavedExpenseHeads()
+  );
+  const heads = externalHeads ?? localHeads;
+
+  const updateHeads = (next: string[]) => {
+    setLocalHeads(next);
+    saveExpenseHeads(next);
+    if (onUpdateExpenseHeads) onUpdateExpenseHeads(next);
+  };
+
+  const [head, setHead] = useState("");
+  const [amount, setAmount] = useState<string>("");
+  const [paidTo, setPaidTo] = useState("");
+  const [paymentMode, setPaymentMode] = useState("Petty Cash");
+  const [note, setNote] = useState("");
   const [success, setSuccess] = useState(false);
+  const [headAddedNotice, setHeadAddedNotice] = useState(false);
+
+  const trimmedHead = head.trim();
+  const headExists = trimmedHead
+    ? heads.some((h) => h.toLowerCase() === trimmedHead.toLowerCase())
+    : true;
+
+  const handleQuickAddHead = () => {
+    if (!trimmedHead || headExists) return;
+    const next = [...heads, trimmedHead];
+    updateHeads(next);
+    setHeadAddedNotice(true);
+    setTimeout(() => setHeadAddedNotice(false), 1800);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const numericAmount = Number(amount);
+    if (!trimmedHead || !numericAmount || numericAmount <= 0) return;
+
+    // Auto-save custom Expense Head so it appears in suggestions next time
+    if (!headExists) {
+      updateHeads([...heads, trimmedHead]);
+    }
+
     const now = new Date();
     const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const newEntry: NewRecordedExpenseItem = {
       id: Date.now(),
       date: localDate,
-      category: head,
-      amount: Number(amount) || 0,
-      note: note || paidTo,
-      paidTo,
+      category: trimmedHead,
+      amount: numericAmount,
+      note: note.trim() || paidTo.trim() || trimmedHead,
+      paidTo: paidTo.trim() || "—",
       paymentMode,
     };
     try {
@@ -3751,52 +4022,96 @@ export function AddExpenseVoucherView({
     setSuccess(true);
     setTimeout(() => {
       setSuccess(false);
+      setHead("");
+      setAmount("");
+      setPaidTo("");
+      setNote("");
       onExpenseAdded(newEntry);
-    }, 900);
+    }, 800);
   };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-6 shadow-xl">
-      <div className="border-b border-slate-800 pb-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Plus size={18} className="text-amber-400" />
-          <span>দৈনিক খরচ এন্ট্রি ও ভাউচার (Add Expense)</span>
-        </h3>
-        <p className="text-xs text-slate-400">
-          ফ্যাক্টরি পরিচালন ও অফিস দৈনন্দিন খরচ দ্রুত লিপিবদ্ধ করুন
-        </p>
+      <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Plus size={18} className="text-amber-400" />
+            <span>Add Daily Expense Voucher</span>
+          </h3>
+          <p className="text-xs text-slate-400">
+            Select an existing expense head or type a new one to save it automatically
+          </p>
+        </div>
+        {onOpenManageHeads && (
+          <button
+            type="button"
+            onClick={onOpenManageHeads}
+            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Layers size={13} />
+            <span>Manage Heads ({heads.length})</span>
+          </button>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">
-              খরচের খাত (Expense Head) *
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300 block">
+              Expense Head *
             </label>
-            <select
-              value={head}
-              onChange={(e) => setHead(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
-            >
-              <option value="ফ্যাক্টরি চা-নাস্তা ও আপ্যায়ন">ফ্যাক্টরি চা-নাস্তা ও আপ্যায়ন</option>
-              <option value="গ্লাস পরিবহন ও ভ্যান ভাড়া">গ্লাস পরিবহন ও ভ্যান ভাড়া</option>
-              <option value="কাটিং ব্লেড, ড্রিল বিট ও কনজিউমেবল">কাটিং ব্লেড, ড্রিল বিট ও কনজিউমেবল</option>
-              <option value="বিদ্যুৎ ও জেনারেটর ডিজেল">বিদ্যুৎ ও জেনারেটর ডিজেল</option>
-              <option value="অফিস স্টেশনারি ও পেপার">অফিস স্টেশনারি ও পেপার</option>
-              <option value="মেশিনারি সার্ভিসিং ও লুব্রিকেন্ট">মেশিনারি সার্ভিসিং ও লুব্রিকেন্ট</option>
-            </select>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                list="custom-expense-heads-list"
+                required
+                value={head}
+                onChange={(e) => setHead(e.target.value)}
+                placeholder="Select or type custom expense head..."
+                className="flex-1 min-w-0 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              />
+              {trimmedHead && !headExists && (
+                <button
+                  type="button"
+                  onClick={handleQuickAddHead}
+                  className="px-2.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  title="Save this custom head for future use"
+                >
+                  <Plus size={13} />
+                  <span>Add</span>
+                </button>
+              )}
+            </div>
+            <datalist id="custom-expense-heads-list">
+              {heads.map((h) => (
+                <option key={h} value={h} />
+              ))}
+            </datalist>
+            {headAddedNotice && (
+              <p className="text-[10px] text-emerald-400 font-medium">
+                Saved to Expense Head list!
+              </p>
+            )}
+            {trimmedHead && !headExists && !headAddedNotice && (
+              <p className="text-[10px] text-amber-300/90">
+                New head — will be saved automatically when you submit or click Add.
+              </p>
+            )}
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">
-              খরচের পরিমাণ (টাকা ৳) *
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300 block">
+              Expense Amount (৳) *
             </label>
             <input
               type="number"
               required
+              min="1"
+              step="any"
               value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm font-mono font-bold text-rose-300 focus:outline-none focus:border-amber-400"
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0"
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm font-mono font-bold text-rose-300 placeholder-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
         </div>
@@ -3804,41 +4119,44 @@ export function AddExpenseVoucherView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              প্রাপকের নাম / দোকান (Paid To)
+              Paid To
             </label>
             <input
               type="text"
               value={paidTo}
               onChange={(e) => setPaidTo(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+              placeholder="Person, vendor, or shop name"
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              পেমেন্ট সোর্স
+              Payment Source
             </label>
             <select
               value={paymentMode}
               onChange={(e) => setPaymentMode(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
             >
-              <option value="পেটি ক্যাশ নগদ">পেটি ক্যাশ নগদ</option>
-              <option value="মূল ক্যাশ কাউন্টার">মূল ক্যাশ কাউন্টার</option>
-              <option value="বিকাশ / নগদ">বিকাশ / নগদ</option>
+              <option value="Petty Cash">Petty Cash</option>
+              <option value="Main Cash Counter">Main Cash Counter</option>
+              <option value="Bank Account">Bank Account</option>
+              <option value="bKash / Nagad">bKash / Nagad</option>
             </select>
           </div>
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            খরচের বিবরণ ও মন্তব্য
+            Expense Description &amp; Note
           </label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+            placeholder="Optional note or bill reference..."
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
           />
         </div>
 
@@ -3849,12 +4167,12 @@ export function AddExpenseVoucherView({
           {success ? (
             <>
               <CheckCircle2 size={16} />
-              <span>খরচ সফলভাবে ক্যাশ বহিতে এন্ট্রি হয়েছে!</span>
+              <span>Expense recorded in cash book!</span>
             </>
           ) : (
             <>
               <Plus size={16} />
-              <span>খরচ ভাউচার সংরক্ষণ করুন</span>
+              <span>Save Expense Voucher</span>
             </>
           )}
         </button>
@@ -3863,14 +4181,249 @@ export function AddExpenseVoucherView({
   );
 }
 
-export function ExpenseDetailsView() {
-  const expenseSummary = [
-    { head: "গ্লাস পরিবহন ও ডেলিভারি ভ্যান", amount: 28500, count: 18, share: "35%" },
-    { head: "কাটিং ব্লেড, সিলিকন ও স্ক্রু", amount: 22400, count: 12, share: "28%" },
-    { head: "ফ্যাক্টরি বিদ্যুৎ ও ডিজেল বিল", amount: 16800, count: 4, share: "21%" },
-    { head: "চা-নাস্তা ও স্টাফ আপ্যায়ন", amount: 8900, count: 32, share: "11%" },
-    { head: "অফিস স্টেশনারি ও ইন্টারনেট", amount: 4200, count: 5, share: "5%" }
-  ];
+export function ManageExpenseHeadsView({
+  expenseHeads: externalHeads,
+  onUpdateExpenseHeads,
+}: {
+  expenseHeads?: string[];
+  onUpdateExpenseHeads?: (heads: string[]) => void;
+}) {
+  const [localHeads, setLocalHeads] = useState<string[]>(() =>
+    externalHeads ?? loadSavedExpenseHeads()
+  );
+  const heads = externalHeads ?? localHeads;
+
+  const [newHeadInput, setNewHeadInput] = useState("");
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editingValue, setEditingValue] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const persistHeads = (next: string[]) => {
+    setLocalHeads(next);
+    saveExpenseHeads(next);
+    if (onUpdateExpenseHeads) onUpdateExpenseHeads(next);
+  };
+
+  const handleAddHead = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newHeadInput.trim();
+    if (!cleaned) return;
+    if (heads.some((h) => h.toLowerCase() === cleaned.toLowerCase())) {
+      setErrorMsg("This expense head already exists.");
+      return;
+    }
+    setErrorMsg("");
+    persistHeads([...heads, cleaned]);
+    setNewHeadInput("");
+  };
+
+  const handleSaveEdit = (idx: number) => {
+    const cleaned = editingValue.trim();
+    if (!cleaned) return;
+    if (
+      heads.some(
+        (h, i) => i !== idx && h.toLowerCase() === cleaned.toLowerCase()
+      )
+    ) {
+      setErrorMsg("Another expense head already uses that name.");
+      return;
+    }
+    setErrorMsg("");
+    const next = heads.map((h, i) => (i === idx ? cleaned : h));
+    persistHeads(next);
+    setEditingIndex(null);
+    setEditingValue("");
+  };
+
+  const handleDeleteHead = (idx: number) => {
+    persistHeads(heads.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-3xl mx-auto space-y-5 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Layers size={18} className="text-amber-400" />
+            <span>Manage Expense Heads ({heads.length})</span>
+          </h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Add, rename, or remove your custom expense categories. They appear automatically in Add Expense Voucher.
+          </p>
+        </div>
+        {heads.length > 0 && (
+          <button
+            type="button"
+            onClick={() => persistHeads([])}
+            className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold cursor-pointer transition-colors"
+          >
+            Clear All
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={handleAddHead} className="flex items-center gap-2">
+        <input
+          type="text"
+          value={newHeadInput}
+          onChange={(e) => {
+            setNewHeadInput(e.target.value);
+            if (errorMsg) setErrorMsg("");
+          }}
+          placeholder="Enter a new expense head (e.g. Internet Bill, Van Rent, Tea & Snacks)..."
+          className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+        >
+          <Plus size={14} />
+          <span>Add Head</span>
+        </button>
+      </form>
+
+      {errorMsg && (
+        <p className="text-xs text-rose-400 font-medium">{errorMsg}</p>
+      )}
+
+      {heads.length === 0 ? (
+        <div className="p-8 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
+          No expense heads added yet. Add your first category above.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {heads.map((headName, idx) => (
+            <div
+              key={`${headName}-${idx}`}
+              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800"
+            >
+              {editingIndex === idx ? (
+                <div className="flex items-center gap-1.5 flex-1">
+                  <input
+                    type="text"
+                    value={editingValue}
+                    onChange={(e) => setEditingValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSaveEdit(idx);
+                      } else if (e.key === "Escape") {
+                        setEditingIndex(null);
+                      }
+                    }}
+                    className="flex-1 min-w-0 px-2 py-1 bg-slate-800 border border-amber-400 rounded-lg text-xs text-white focus:outline-none"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSaveEdit(idx)}
+                    className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                    title="Save"
+                  >
+                    <Check size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingIndex(null)}
+                    className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer"
+                    title="Cancel"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <span className="text-xs font-semibold text-white truncate">
+                    {headName}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingIndex(idx);
+                        setEditingValue(headName);
+                        setErrorMsg("");
+                      }}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 cursor-pointer transition-colors"
+                      title="Rename"
+                    >
+                      <Edit2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHead(idx)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer transition-colors"
+                      title="Delete"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ExpenseDetailsView({
+  expenses: externalExpenses,
+  onDeleteExpense,
+}: {
+  expenses?: any[];
+  onDeleteExpense?: (id: number) => void;
+}) {
+  const [localExpenses, setLocalExpenses] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem("expenses");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const items = externalExpenses ?? localExpenses;
+
+  const totalAmount = useMemo(
+    () => items.reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+    [items]
+  );
+
+  const expenseSummary = useMemo(() => {
+    const map = new Map<string, { amount: number; count: number }>();
+    items.forEach((e) => {
+      const key = e.category || "Uncategorized";
+      const prev = map.get(key) || { amount: 0, count: 0 };
+      map.set(key, {
+        amount: prev.amount + (Number(e.amount) || 0),
+        count: prev.count + 1,
+      });
+    });
+    return Array.from(map.entries())
+      .map(([head, data]) => ({
+        head,
+        amount: data.amount,
+        count: data.count,
+        share:
+          totalAmount > 0
+            ? `${Math.round((data.amount / totalAmount) * 100)}%`
+            : "0%",
+      }))
+      .sort((a, b) => b.amount - a.amount);
+  }, [items, totalAmount]);
+
+  const handleDelete = (id: number) => {
+    if (onDeleteExpense) {
+      onDeleteExpense(id);
+    } else {
+      const next = items.filter((e) => e.id !== id);
+      setLocalExpenses(next);
+      try {
+        localStorage.setItem("expenses", JSON.stringify(next));
+      } catch {}
+    }
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5 shadow-lg">
@@ -3878,34 +4431,84 @@ export function ExpenseDetailsView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <PieChart size={18} className="text-amber-400" />
-            <span>খরচের বিস্তারিত বিবরণ ও খাতভিত্তিক সামারি (Expense Details)</span>
+            <span>Expense Details &amp; Category Summary</span>
           </h3>
           <p className="text-xs text-slate-400">
-            চলতি মাসের মোট পরিচালন ব্যয় ও খাতভিত্তিক শতকরা হিসাব
+            Live operating expenses and percentage breakdown by category
           </p>
         </div>
         <div className="text-right">
-          <span className="text-[10px] text-slate-400 block font-bold">মোট ব্যয়</span>
-          <strong className="text-base font-mono text-rose-400">৳৮০,৮০০</strong>
+          <span className="text-[10px] text-slate-400 block font-bold">Total Expense</span>
+          <strong className="text-base font-mono text-rose-400">
+            ৳{totalAmount.toLocaleString()}
+          </strong>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {expenseSummary.map((item, idx) => (
-          <div key={idx} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-white">{item.head}</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
-                {item.share}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-400">{item.count}টি ভাউচার</span>
-              <strong className="text-rose-400 font-mono">৳{item.amount.toLocaleString()}</strong>
-            </div>
+      {items.length === 0 ? (
+        <div className="p-10 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
+          No expense vouchers recorded yet. Use <strong className="text-amber-300">Add Expense</strong> to record your first entry.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {expenseSummary.map((item) => (
+              <div key={item.head} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-white truncate">{item.head}</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold shrink-0">
+                    {item.share}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-400">{item.count} voucher{item.count === 1 ? "" : "s"}</span>
+                  <strong className="text-rose-400 font-mono">৳{item.amount.toLocaleString()}</strong>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-800">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
+                <tr>
+                  <th className="p-3">Date</th>
+                  <th className="p-3">Expense Head</th>
+                  <th className="p-3">Paid To</th>
+                  <th className="p-3">Source</th>
+                  <th className="p-3">Note</th>
+                  <th className="p-3 text-right">Amount</th>
+                  <th className="p-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 text-slate-200">
+                {items.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="p-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">{exp.date}</td>
+                    <td className="p-3 font-semibold text-white">{exp.category}</td>
+                    <td className="p-3 text-slate-300">{exp.paidTo || "—"}</td>
+                    <td className="p-3 text-[11px] text-amber-300">{exp.paymentMode || "Cash"}</td>
+                    <td className="p-3 text-slate-400">{exp.note || "—"}</td>
+                    <td className="p-3 text-right font-mono font-bold text-rose-400">
+                      ৳{(Number(exp.amount) || 0).toLocaleString()}
+                    </td>
+                    <td className="p-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(exp.id)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer transition-colors"
+                        title="Delete voucher"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -3915,22 +4518,22 @@ export function StoreTransfersView() {
     {
       id: "tr-1",
       transferNo: "TR-2026-031",
-      from: "টঙ্গী সেন্ট্রাল ফ্যাক্টরি",
-      to: "মিরপুর শোরুম ডিপো",
-      items: "স্থানান্তরিত মালামাল ও ফ্রেম (২০ বান্ডেল)",
-      vehicle: "পিকআপ (ঢাকা মেট্রো-ন ১১-৪৪৫৫)",
-      driver: "রফিক ড্রাইভার (01711-889900)",
+      from: "Tongi Central Factory",
+      to: "Mirpur Showroom Depot",
+      items: "Transferred goods & frames (20 bundles)",
+      vehicle: "Pickup (Dhaka Metro-Na 11-4455)",
+      driver: "Rafiq Driver (01711-889900)",
       date: "2026-06-22",
       status: "In Transit"
     },
     {
       id: "tr-2",
       transferNo: "TR-2026-030",
-      from: "টঙ্গী সেন্ট্রাল ফ্যাক্টরি",
-      to: "উত্তরা প্রজেক্ট সাইট",
-      items: "প্রজেক্ট সাইট মালামাল প্যানেল",
-      vehicle: "কাভার্ড ভ্যান (ঢাকা মেট্রো-ট ১২-৩৩২২)",
-      driver: "করিম মিয়া (01819-223344)",
+      from: "Tongi Central Factory",
+      to: "Uttara Project Site",
+      items: "Project site material panels",
+      vehicle: "Covered Van (Dhaka Metro-Ta 12-3322)",
+      driver: "Karim Mia (01819-223344)",
       date: "2026-06-20",
       status: "Received"
     }
@@ -3942,10 +4545,10 @@ export function StoreTransfersView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Truck size={18} className="text-amber-400" />
-            <span>স্টোর মালামাল স্থানান্তর নোট (Store Transfers)</span>
+            <span>Store Transfers</span>
           </h3>
           <p className="text-xs text-slate-400">
-            কেন্দ্রীয় কারখানা থেকে শোরুম বা প্রজেক্ট সাইটে স্টক চালান মুভমেন্ট
+            Stock movement challans from central factory to showroom or project sites
           </p>
         </div>
       </div>
@@ -3954,12 +4557,12 @@ export function StoreTransfersView() {
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">ট্রান্সফার নং</th>
-              <th className="p-3">উৎস ও গন্তব্য হাব</th>
-              <th className="p-3">মালামাল তালিকা</th>
-              <th className="p-3">পরিবহন ও চালক</th>
-              <th className="p-3">তারিখ</th>
-              <th className="p-3 text-center">স্থিতি</th>
+              <th className="p-3">Transfer No</th>
+              <th className="p-3">Origin & Destination Hub</th>
+              <th className="p-3">Items List</th>
+              <th className="p-3">Vehicle & Driver</th>
+              <th className="p-3">Date</th>
+              <th className="p-3 text-center">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -3968,7 +4571,7 @@ export function StoreTransfersView() {
                 <td className="p-3 font-mono font-bold text-amber-400">{t.transferNo}</td>
                 <td className="p-3">
                   <div className="text-white font-bold">{t.to}</div>
-                  <div className="text-[10px] text-slate-400">উৎস: {t.from}</div>
+                  <div className="text-[10px] text-slate-400">From: {t.from}</div>
                 </td>
                 <td className="p-3 text-slate-300">{t.items}</td>
                 <td className="p-3">
@@ -3983,7 +4586,7 @@ export function StoreTransfersView() {
                       t.status === "Received" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300 animate-pulse"
                     )}
                   >
-                    {t.status === "Received" ? "পৌঁছেছে" : "পথে আছে"}
+                    {t.status === "Received" ? "Received" : "In Transit"}
                   </span>
                 </td>
               </tr>
@@ -4000,114 +4603,459 @@ export function StoreTransfersView() {
 // -------------------------------------------------------------
 
 export function SetupCategoriesView() {
-  const categories = [
-    { id: "c1", name: "ক্লিয়ার ও টেম্পার্ড গ্লাস (Clear & Toughened Glass)", count: "১৮টি আইটেম" },
-    { id: "c2", name: "রিফ্লেক্টিভ ও রঙিন গ্লাস (Reflective & Tinted Glass)", count: "১২টি আইটেম" },
-    { id: "c3", name: "ফ্রস্টেড ও ডিজাইন গ্লাস (Frosted & Acid Glass)", count: "৮টি আইটেম" },
-    { id: "c4", name: "থাই অ্যালুমিনিয়াম স্লাইডিং প্রোফাইল (Sliding Profile)", count: "২৪টি আইটেম" },
-    { id: "c5", name: "সিলিকন, গ্যাসকেট ও সিল্যান্ট (Sealants & Gaskets)", count: "১৪টি আইটেম" },
-    { id: "c6", name: "উইন্ডো রোলার, হ্যান্ডেল ও হার্ডওয়্যার (Hardware & Locks)", count: "৩৬টি আইটেম" }
-  ];
+  const [savedCategories, setSavedCategories] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("product_categories");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((c) => typeof c === "string" && c.trim()) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [products, setProducts] = useState<ProductItem[]>(() => {
+    try {
+      const raw = localStorage.getItem("astgd_products");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [newCategoryName, setNewCategoryName] = useState("");
+
+  useEffect(() => {
+    const syncData = () => {
+      try {
+        const rawCats = localStorage.getItem("product_categories");
+        const parsedCats = rawCats ? JSON.parse(rawCats) : [];
+        setSavedCategories(
+          Array.isArray(parsedCats) ? parsedCats.filter((c) => typeof c === "string" && c.trim()) : []
+        );
+      } catch {
+        setSavedCategories([]);
+      }
+      try {
+        const rawProds = localStorage.getItem("astgd_products");
+        const parsedProds = rawProds ? JSON.parse(rawProds) : [];
+        setProducts(Array.isArray(parsedProds) ? parsedProds : []);
+      } catch {
+        setProducts([]);
+      }
+    };
+    window.addEventListener("storage", syncData);
+    return () => window.removeEventListener("storage", syncData);
+  }, []);
+
+  const categoryRows = useMemo(() => {
+    const counts = new Map<string, { name: string; count: number; isSaved: boolean }>();
+    savedCategories.forEach((cat) => {
+      const clean = cat.trim();
+      if (!clean) return;
+      counts.set(clean.toLowerCase(), { name: clean, count: 0, isSaved: true });
+    });
+    products.forEach((p) => {
+      const clean = (p.category || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { name: clean, count: 1, isSaved: false });
+      }
+    });
+    return Array.from(counts.values());
+  }, [savedCategories, products]);
+
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    if (savedCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      setNewCategoryName("");
+      return;
+    }
+    const updated = [...savedCategories, trimmed];
+    setSavedCategories(updated);
+    try {
+      localStorage.setItem("product_categories", JSON.stringify(updated));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+    setNewCategoryName("");
+  };
+
+  const handleRemoveCategory = (catName: string) => {
+    const updated = savedCategories.filter((c) => c.toLowerCase() !== catName.toLowerCase());
+    setSavedCategories(updated);
+    try {
+      localStorage.setItem("product_categories", JSON.stringify(updated));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-4xl mx-auto space-y-6 shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Grid size={18} className="text-amber-400" />
-            <span>পণ্য ক্যাটাগরি কনফিগারেশন (Categories)</span>
+            <span>Product Categories Configuration</span>
           </h3>
           <p className="text-xs text-slate-400">
-            গ্লাস ও অ্যালুমিনিয়াম আইটেমসমূহের গ্রুপ ও শ্রেণিবিভাগ
+            Categories and item counts based on the products you add
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-          ৬টি মূল ক্যাটাগরি
+          {categoryRows.length} {categoryRows.length === 1 ? "Category" : "Categories"}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {categories.map((c) => (
-          <div key={c.id} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1 hover:border-amber-500/40 transition-all">
-            <h4 className="text-sm font-bold text-white">{c.name}</h4>
-            <p className="text-xs text-emerald-400 font-mono">{c.count}</p>
-          </div>
-        ))}
-      </div>
+      <form onSubmit={handleAddCategory} className="flex items-center gap-2">
+        <input
+          type="text"
+          value={newCategoryName}
+          onChange={(e) => setNewCategoryName(e.target.value)}
+          placeholder="Enter new category name..."
+          className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={14} />
+          <span>Add</span>
+        </button>
+      </form>
+
+      {categoryRows.length === 0 ? (
+        <div className="p-8 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-1">
+          <p className="text-sm font-semibold text-slate-300">No categories yet</p>
+          <p className="text-xs text-slate-500">
+            Add categories above or enter one while adding a new product to see it listed here with item counts.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {categoryRows.map((c) => (
+            <div
+              key={c.name}
+              className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start justify-between gap-2 hover:border-amber-500/40 transition-all"
+            >
+              <div className="space-y-1 min-w-0">
+                <h4 className="text-sm font-bold text-white truncate">{c.name}</h4>
+                <p className="text-xs text-emerald-400 font-mono">{c.count} {c.count === 1 ? "item" : "items"}</p>
+              </div>
+              {c.isSaved && c.count === 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCategory(c.name)}
+                  title="Delete category"
+                  className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 export function SetupBrandsView() {
-  const brands = [
-    { name: "Nasir Glass Industries Ltd", origin: "বাংলাদেশ", type: "ফ্লোট ও টেম্পার্ড গ্লাস প্রস্তুতকারক" },
-    { name: "PHP Float Glass Industries", origin: "বাংলাদেশ", type: "রিফ্লেক্টিভ ও ক্লিয়ার শিট গ্লাস" },
-    { name: "BTA (Bangladesh Thai Aluminium)", origin: "বাংলাদেশ", type: "অ্যালুমিনিয়াম প্রোফাইল সেকশন" },
-    { name: "KAI Aluminium Ltd", origin: "বাংলাদেশ", type: "হেভি ডিউটি কার্টেনওয়াল ও কমার্শিয়াল সেকশন" },
-    { name: "Chung Hua Aluminium", origin: "বাংলাদেশ", type: "অ্যানোডাইজড ব্রোঞ্জ ও সিলভার সেকশন" },
-    { name: "Dow Corning (DuPont)", origin: "USA / জার্মানি", type: "ওয়েদারপ্রুফ সিলিকন সিল্যান্ট" }
-  ];
+  const [savedBrands, setSavedBrands] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("product_brands");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((b) => typeof b === "string" && b.trim()) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [products, setProducts] = useState<ProductItem[]>(() => {
+    try {
+      const raw = localStorage.getItem("astgd_products");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [newBrandName, setNewBrandName] = useState("");
+
+  useEffect(() => {
+    const syncData = () => {
+      try {
+        const rawBrands = localStorage.getItem("product_brands");
+        const parsedBrands = rawBrands ? JSON.parse(rawBrands) : [];
+        setSavedBrands(
+          Array.isArray(parsedBrands) ? parsedBrands.filter((b) => typeof b === "string" && b.trim()) : []
+        );
+      } catch {
+        setSavedBrands([]);
+      }
+      try {
+        const rawProds = localStorage.getItem("astgd_products");
+        const parsedProds = rawProds ? JSON.parse(rawProds) : [];
+        setProducts(Array.isArray(parsedProds) ? parsedProds : []);
+      } catch {
+        setProducts([]);
+      }
+    };
+    window.addEventListener("storage", syncData);
+    return () => window.removeEventListener("storage", syncData);
+  }, []);
+
+  const brandRows = useMemo(() => {
+    const counts = new Map<string, { name: string; count: number; isSaved: boolean }>();
+    savedBrands.forEach((b) => {
+      const clean = b.trim();
+      if (!clean) return;
+      counts.set(clean.toLowerCase(), { name: clean, count: 0, isSaved: true });
+    });
+    products.forEach((p) => {
+      const clean = (p.brand || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { name: clean, count: 1, isSaved: false });
+      }
+    });
+    return Array.from(counts.values());
+  }, [savedBrands, products]);
+
+  const handleAddBrand = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newBrandName.trim();
+    if (!trimmed) return;
+    if (savedBrands.some((b) => b.toLowerCase() === trimmed.toLowerCase())) {
+      setNewBrandName("");
+      return;
+    }
+    const updated = [...savedBrands, trimmed];
+    setSavedBrands(updated);
+    try {
+      localStorage.setItem("product_brands", JSON.stringify(updated));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+    setNewBrandName("");
+  };
+
+  const handleRemoveBrand = (brandName: string) => {
+    const updated = savedBrands.filter((b) => b.toLowerCase() !== brandName.toLowerCase());
+    setSavedBrands(updated);
+    try {
+      localStorage.setItem("product_brands", JSON.stringify(updated));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-4xl mx-auto space-y-6 shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Award size={18} className="text-amber-400" />
-            <span>ব্র্যান্ড ও মিল প্রস্তুতকারক তালিকা (Brands)</span>
+            <span>Brands & Manufacturers</span>
           </h3>
           <p className="text-xs text-slate-400">
-            অফিসিয়াল ডিলারশিপ ও কাঁচামাল সরবরাহকারী প্রস্তুতকারক ব্র্যান্ড
+            Brands you enter while adding products will automatically appear here
           </p>
         </div>
+        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          {brandRows.length} {brandRows.length === 1 ? "Brand" : "Brands"}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {brands.map((b, i) => (
-          <div key={i} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-            <div>
-              <h4 className="text-sm font-bold text-white">{b.name}</h4>
-              <p className="text-xs text-slate-400">{b.type}</p>
+      <form onSubmit={handleAddBrand} className="flex items-center gap-2">
+        <input
+          type="text"
+          value={newBrandName}
+          onChange={(e) => setNewBrandName(e.target.value)}
+          placeholder="Enter new brand name..."
+          className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={14} />
+          <span>Add</span>
+        </button>
+      </form>
+
+      {brandRows.length === 0 ? (
+        <div className="p-8 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-1">
+          <p className="text-sm font-semibold text-slate-300">No brands yet</p>
+          <p className="text-xs text-slate-500">
+            Add brands above or enter one while adding a product to see it listed here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {brandRows.map((b) => (
+            <div
+              key={b.name}
+              className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2 hover:border-amber-500/40 transition-all"
+            >
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-white truncate">{b.name}</h4>
+                <p className="text-xs text-emerald-400 font-mono">{b.count} {b.count === 1 ? "item" : "items"}</p>
+              </div>
+              {b.isSaved && b.count === 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveBrand(b.name)}
+                  title="Delete brand"
+                  className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
-            <span className="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-amber-300 font-bold border border-slate-700">
-              {b.origin}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+interface DepartmentEntry {
+  id: string;
+  name: string;
+  head: string;
+}
+
 export function SetupDepartmentsView() {
-  const departments = [
-    { name: "শোরুম সেলস ও কাস্টমার রিলেশনস", head: "মোঃ শাহাদাত হোসেন (ম্যানেজার)" },
-    { name: "ফ্যাক্টরি ফেব্রিকেশন ও গ্লাস কাটিং", head: "ওস্তাদ খলিলুর রহমান (হেড টেকনিশিয়ান)" },
-    { name: "হিসাব বিভাগ ও পে-রোল (Accounts)", head: "মোহাম্মদ তারেক হাসান (অ্যাকাউন্ট্যান্ট)" },
-    { name: "স্টোর ও ইনভেন্টরি ম্যানেজমেন্ট", head: "মোকাররম হোসেন (স্টোর অফিসার)" },
-    { name: "অন-সাইট ইনস্টলেশন ও প্রজেক্ট ফিটিংস", head: "ইঞ্জিনিয়ার আরিফুল ইসলাম (সাইট সুপারভাইজার)" }
-  ];
+  const [departments, setDepartments] = useState<DepartmentEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem("company_departments");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [deptName, setDeptName] = useState("");
+  const [deptHead, setDeptHead] = useState("");
+
+  const persistDepartments = (next: DepartmentEntry[]) => {
+    setDepartments(next);
+    try {
+      localStorage.setItem("company_departments", JSON.stringify(next));
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleAddDepartment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = deptName.trim();
+    if (!cleanName) return;
+    const entry: DepartmentEntry = {
+      id: `dept-${Date.now()}`,
+      name: cleanName,
+      head: deptHead.trim(),
+    };
+    persistDepartments([...departments, entry]);
+    setDeptName("");
+    setDeptHead("");
+  };
+
+  const handleRemoveDepartment = (id: string) => {
+    persistDepartments(departments.filter((d) => d.id !== id));
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-3xl mx-auto space-y-6 shadow-xl">
-      <div className="border-b border-slate-800 pb-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Building2 size={18} className="text-amber-400" />
-          <span>বিভাগীয় প্রশাসনিক কাঠামো (Departments)</span>
-        </h3>
-        <p className="text-xs text-slate-400">
-          প্রতিষ্ঠানের অপারেশনাল ও কার্যনির্বাহী বিভাগসমূহ
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Building2 size={18} className="text-amber-400" />
+            <span>Departments Structure</span>
+          </h3>
+          <p className="text-xs text-slate-400">
+            Organization departments and responsible heads
+          </p>
+        </div>
+        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          {departments.length} {departments.length === 1 ? "Department" : "Departments"}
+        </span>
       </div>
 
-      <div className="space-y-3">
-        {departments.map((d, i) => (
-          <div key={i} className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-white font-bold text-sm">{d.name}</span>
-            <span className="text-amber-300 font-medium">দায়িত্বপ্রাপ্ত: {d.head}</span>
-          </div>
-        ))}
-      </div>
+      <form onSubmit={handleAddDepartment} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+        <input
+          type="text"
+          required
+          value={deptName}
+          onChange={(e) => setDeptName(e.target.value)}
+          placeholder="Department name..."
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <input
+          type="text"
+          value={deptHead}
+          onChange={(e) => setDeptHead(e.target.value)}
+          placeholder="Department head (optional)"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={14} />
+          <span>Add</span>
+        </button>
+      </form>
+
+      {departments.length === 0 ? (
+        <div className="p-8 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-1">
+          <p className="text-sm font-semibold text-slate-300">No departments added yet</p>
+          <p className="text-xs text-slate-500">
+            Whenever needed, you can add departments and responsible heads from above.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {departments.map((d) => (
+            <div
+              key={d.id}
+              className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3 text-xs"
+            >
+              <span className="text-white font-bold text-sm">{d.name}</span>
+              <div className="flex items-center gap-3">
+                {d.head && <span className="text-amber-300 font-medium">Head: {d.head}</span>}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveDepartment(d.id)}
+                  title="Delete department"
+                  className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -4142,10 +5090,10 @@ export function SetupMultiProductsBatchView() {
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Boxes size={18} className="text-amber-400" />
-            <span>একাধিক পণ্য ব্যাচ রেট আপডেট (Multi Products)</span>
+            <span>Multi-Product Batch Rate Update</span>
           </h3>
           <p className="text-xs text-slate-400">
-            একসাথে সকল গ্লাস ও সেকশনের মডেল, সিরিয়াল, বিক্রয় মূল্য ও স্টক পরিমাণ হালনাগাদ করুন
+            Update selling rates, model numbers, serials, and stock quantities together
           </p>
         </div>
         <button
@@ -4153,7 +5101,7 @@ export function SetupMultiProductsBatchView() {
           className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer shadow-md"
         >
           {saved ? <Check size={14} /> : <RefreshCw size={14} />}
-          <span>{saved ? "সংরক্ষিত হয়েছে!" : "সকল রেট সেভ করুন"}</span>
+          <span>{saved ? "Saved!" : "Save All Rates"}</span>
         </button>
       </div>
 
@@ -4161,14 +5109,14 @@ export function SetupMultiProductsBatchView() {
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
             <tr>
-              <th className="p-3">কোড</th>
-              <th className="p-3">পণ্যের নাম</th>
-              <th className="p-3">মডেল নম্বর</th>
-              <th className="p-3">সিরিয়াল নম্বর</th>
-              <th className="p-3">ব্র্যান্ড ও ক্যাটাগরি</th>
-              <th className="p-3 text-right">মজুদ স্টক</th>
-              <th className="p-3 text-right">ক্রয় দর</th>
-              <th className="p-3 text-right">বিক্রয় দর (৳/Unit)</th>
+              <th className="p-3">Code</th>
+              <th className="p-3">Product Name</th>
+              <th className="p-3">Model No</th>
+              <th className="p-3">Serial No</th>
+              <th className="p-3">Brand & Category</th>
+              <th className="p-3 text-right">Stock</th>
+              <th className="p-3 text-right">Purchase Rate</th>
+              <th className="p-3 text-right">Selling Rate (৳/Unit)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">

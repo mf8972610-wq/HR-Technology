@@ -169,9 +169,9 @@ export const CORE_SELL_INVOICE_FIELDS: SellInvoiceFieldDef[] = [
   {
     id: "rackTableNo",
     label: "Rack / Table No:*",
-    bengaliLabel: "র্যাক নং / টেবিল নং বা নাম / রুম:",
+    bengaliLabel: "Rack / Table / Room:",
     objectModelName: "Rack / Table No",
-    tooltipPath: "Rack No, Table No, Room or Location (কোন র্যাক বা কোন ঘরে মাল আছে)",
+    tooltipPath: "Rack No, Table No, Room or Location",
     controlType: "text",
     defaultOnForm: true,
   },
@@ -218,7 +218,7 @@ export const CORE_SELL_INVOICE_FIELDS: SellInvoiceFieldDef[] = [
   {
     id: "discount",
     label: "Discount (%):",
-    bengaliLabel: "ডিসকাউন্ট (%):",
+    bengaliLabel: "Discount (%):",
     objectModelName: "Discount (%)",
     tooltipPath: "Discount (%)",
     controlType: "currency",
@@ -227,7 +227,7 @@ export const CORE_SELL_INVOICE_FIELDS: SellInvoiceFieldDef[] = [
   {
     id: "lessAmount",
     label: "Less (৳):",
-    bengaliLabel: "লেস / ছাড় (টাকা):",
+    bengaliLabel: "Less (Amount):",
     objectModelName: "Less (৳)",
     tooltipPath: "Less (Taka)",
     controlType: "currency",

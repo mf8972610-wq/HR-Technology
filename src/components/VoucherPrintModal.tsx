@@ -224,7 +224,7 @@ export const VoucherPrintModal: React.FC<VoucherPrintModalProps> = ({
       {item.receiptImage && (
         <div className="mt-8 pt-4 border-t border-dashed border-slate-300 print:break-inside-avoid">
           <div className="text-[11px] font-bold text-slate-700 mb-2">
-            Attached Physical Receipt / Cash Memo Photo (ক্যাশ মেমো / রসিদ কপি):
+            Attached Physical Receipt / Cash Memo Photo:
           </div>
           <div className="max-w-xs border border-slate-300 rounded p-1 bg-white">
             <img
@@ -247,7 +247,7 @@ export const VoucherPrintModal: React.FC<VoucherPrintModalProps> = ({
             <Printer className="w-4 h-4 text-blue-400" />
             <div>
               <span className="font-semibold text-sm">
-                {isBatchMode ? `Batch Voucher Print Preview (${voucherList.length} Items)` : 'Voucher Print Preview (প্রিন্ট কপি)'}
+                {isBatchMode ? `Batch Voucher Print Preview (${voucherList.length} Items)` : 'Voucher Print Preview'}
               </span>
               {isBatchMode && (
                 <span className="ml-2 text-xs font-mono text-emerald-400 font-bold">

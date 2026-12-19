@@ -72,9 +72,7 @@ export type PurchaseOptionKey =
 
 export type MiscOptionKey =
   | "ledgerTransfer"
-  | "ledgerDetails"
   | "receiptArchive"
-  | "receiveTransfer"
   | "checkSmsBalance"
   | "currentPromotion"
   | "addExpense"
@@ -89,11 +87,9 @@ export type SetupOptionKey =
   | "department"
   | "newCustomer"
   | "newDealer"
-  | "subDepartment"
   | "multiProducts"
   | "warehouses"
-  | "syncInvoices"
-  | "syncMemo";
+  | "syncInvoices";
 
 export interface OptionDef<T extends string> {
   key: T;
@@ -108,44 +104,44 @@ export const SALES_OPTIONS: OptionDef<SalesOptionKey>[] = [
   {
     key: "newInvoice",
     title: "New Invoice",
-    bengaliTitle: "নতুন ইনভয়েস তৈরি",
+    bengaliTitle: "Create Sales Memo",
     icon: FileText,
-    description: "পিওএস সেলস কাউন্টার ও ক্যাশ/বাকি মেমো তৈরি করুন"
+    description: "POS sales counter and cash/credit memo creation"
   },
   {
     key: "invoiceList",
     title: "Invoice List",
-    bengaliTitle: "বিক্রয় ইনভয়েস তালিকা",
+    bengaliTitle: "Sales Invoice Register",
     icon: FileSpreadsheet,
-    description: "সকল গ্রাহক চালান, তারিখ ও পেমেন্ট স্ট্যাটাস খাতা"
+    description: "All customer invoices, dates, and payment status"
   },
   {
     key: "customerDetails",
     title: "Customer Details",
-    bengaliTitle: "কাস্টমার বিবরণ ও খাতা",
+    bengaliTitle: "Accounts & Ledgers",
     icon: Users,
-    description: "কাস্টমার ডিরেক্টরি, মোট বিল ও বকেয়া পাওনা হিসাব"
+    description: "Customer directory, total billing, and due balances"
   },
   {
     key: "newBooking",
     title: "New Booking",
-    bengaliTitle: "নতুন কাজের বুকিং",
+    bengaliTitle: "Order Pre-Booking",
     icon: Calendar,
-    description: "প্রজেক্টের গ্লাস ও অ্যালুমিনিয়াম উইন্ডো অগ্রিম বুকিং"
+    description: "Advance project orders and pre-bookings"
   },
   {
     key: "customerPayments",
     title: "Customer Payments",
-    bengaliTitle: "কাস্টমার পেমেন্ট জমা",
+    bengaliTitle: "Receive Payment",
     icon: CreditCard,
-    description: "গ্রাহকদের থেকে নগদ/ব্যাংক/বিকাশ পেমেন্ট রসিদ তৈরি"
+    description: "Create cash, bank, or mobile payment receipts"
   },
   {
     key: "bookingList",
     title: "Booking List",
-    bengaliTitle: "বুকিং তালিকা ও ডেলিভারি",
+    bengaliTitle: "Orders & Delivery",
     icon: CheckSquare,
-    description: "চলমান প্রজেক্ট অর্ডার, ফেব্রিকেশন স্ট্যাটাস ও বাকি টাকা"
+    description: "Active orders, fulfillment status, and balance due"
   }
 ];
 
@@ -154,30 +150,30 @@ export const RETURN_OPTIONS: OptionDef<ReturnOptionKey>[] = [
   {
     key: "newProductReturn",
     title: "New Product Return",
-    bengaliTitle: "নতুন মালামাল ফেরত",
+    bengaliTitle: "Quick Credit Note",
     icon: FolderPlus,
-    description: "ক্ষতিগ্রস্ত বা পরিমাপে অমিল মালামাল ফেরত ও দ্রুত ক্রেডিট নোট"
+    description: "Return damaged or mismatched items and issue credit note"
   },
   {
     key: "productReturnList",
     title: "Product Return List",
-    bengaliTitle: "ফেরত পণ্যের তালিকা",
+    bengaliTitle: "Return History",
     icon: History,
-    description: "গ্রাহক ও কোম্পানি সাপ্লায়ারদের সকল রিটার্ন ভাউচারের হিস্ট্রি"
+    description: "History of all customer and supplier return vouchers"
   },
   {
     key: "customerReturn",
     title: "Customer Return",
-    bengaliTitle: "কাস্টমার ফেরত",
+    bengaliTitle: "Sales Return",
     icon: Users,
-    description: "গ্রাহকের বিক্রয়কৃত মালামাল ফেরত, রিফান্ড ও বাকি সমন্বয়"
+    description: "Process customer returns, refunds, and due adjustments"
   },
   {
     key: "companyReturn",
     title: "Company Return",
-    bengaliTitle: "কোম্পানি ফেরত",
+    bengaliTitle: "Supplier Return",
     icon: Building2,
-    description: "গ্লাস মিল ও সাপ্লায়ার কোম্পানিতে ডিফেক্টিভ মাল ফেরত ও দেনা হ্রাস"
+    description: "Return defective items to suppliers and adjust payables"
   }
 ];
 
@@ -186,192 +182,164 @@ export const PURCHASE_OPTIONS: OptionDef<PurchaseOptionKey>[] = [
   {
     key: "newPurchaseMemo",
     title: "New Purchase Memo",
-    bengaliTitle: "নতুন ক্রয় মেমো",
+    bengaliTitle: "Add Purchase Entry",
     icon: ShoppingCart,
-    description: "মিল ও আমদানিকারক থেকে গ্লাস ও সেকশন ক্রয় চালান এন্ট্রি"
+    description: "Record new stock purchase invoices from suppliers"
   },
   {
     key: "memoList",
     title: "Memo List",
-    bengaliTitle: "ক্রয় মেমো তালিকা",
+    bengaliTitle: "Purchase Register",
     icon: FileText,
-    description: "সকল কাঁচামাল ক্রয় মেমো, পরিমাণ ও দর তালিকা"
+    description: "All purchase memos, quantities, and unit rates"
   },
   {
     key: "dealerDetails",
     title: "Dealer Details",
-    bengaliTitle: "ডিলার ও মিল প্রোফাইল",
+    bengaliTitle: "Supplier Profiles",
     icon: Factory,
-    description: "সাপ্লায়ার ও ডিলার পরিচিতি, ফোন ও লেনদেন সামারি"
+    description: "Supplier directory, contact info, and transaction summary"
   },
   {
     key: "dealerPayments",
     title: "Dealer Payments",
-    bengaliTitle: "ডিলার দেনা পরিশোধ",
+    bengaliTitle: "Pay Suppliers",
     icon: Coins,
-    description: "মিল ও ডিলারদের পাওনা পরিশোধ ভাউচার তৈরি"
+    description: "Create payment vouchers for suppliers and dealers"
   },
   {
     key: "newReturnToDealer",
     title: "New Return To Dealer",
-    bengaliTitle: "ডিলারে মালামাল ফেরত",
+    bengaliTitle: "Supplier Return",
     icon: ArrowUpRight,
-    description: "ত্রুটিপূর্ণ অ্যালুমিনিয়াম বা গ্লাস ডিলারে ফেরত পাঠানো"
+    description: "Return defective items back to supplier or dealer"
   }
 ];
 
-// 4. Miscellaneous Options (10 options from user screenshot)
+// 4. Miscellaneous Options (8 unique options)
 export const MISC_OPTIONS: OptionDef<MiscOptionKey>[] = [
   {
     key: "ledgerTransfer",
     title: "Ledger Transfer",
-    bengaliTitle: "লেজার ফান্ড ট্রান্সফার",
+    bengaliTitle: "Fund Transfer",
     icon: ArrowLeftRight,
-    description: "ক্যাশ কাউন্টার থেকে ব্যাংক বা পেটি ক্যাশে তহবিল স্থানান্তর"
-  },
-  {
-    key: "ledgerDetails",
-    title: "Ledger Details",
-    bengaliTitle: "লেজার খতিয়ান বিবরণ",
-    icon: BookOpen,
-    description: "সাধারণ খতিয়ান, ডেবিট-ক্রেডিট হিসাব ও চূড়ান্ত ব্যালেন্স"
+    description: "Transfer funds between cash counter, bank, or petty cash"
   },
   {
     key: "receiptArchive",
     title: "Receipt Archive",
-    bengaliTitle: "মানি রসিদ আর্কাইভ",
+    bengaliTitle: "Digital Receipts",
     icon: Archive,
-    description: "সকল পেমেন্ট ও বিক্রয় মানি রসিদের ডিজিটাল কপি"
-  },
-  {
-    key: "receiveTransfer",
-    title: "Receive Transfer",
-    bengaliTitle: "তহবিল গ্রহণ রেজিস্টার",
-    icon: ArrowDownLeft,
-    description: "সাইট বা শাখা কাউন্টার থেকে গৃহীত টাকার রেজিস্টার"
+    description: "Digital archive of all payment and sales money receipts"
   },
   {
     key: "checkSmsBalance",
     title: "Check SMS Balance",
-    bengaliTitle: "এসএমএস ব্যালেন্স চেক",
+    bengaliTitle: "SMS Gateway",
     icon: MessageSquare,
-    description: "কাস্টমার নোটিফিকেশন গেটওয়ে ব্যালেন্স ও হিস্ট্রি"
+    description: "Customer notification gateway balance and send history"
   },
   {
     key: "currentPromotion",
     title: "Current Promotion",
-    bengaliTitle: "চলমান প্রমোশন ও অফার",
+    bengaliTitle: "Offers & Discounts",
     icon: TrendingUp,
-    description: "সিজনাল ছাড়, ক্যাম্পেইন ভাউচার ও স্পেশাল অফার"
+    description: "Seasonal discounts, campaign vouchers, and special offers"
   },
   {
     key: "addExpense",
     title: "Add Expense",
-    bengaliTitle: "দৈনিক খরচ এন্ট্রি",
+    bengaliTitle: "Daily Expense Entry",
     icon: Plus,
-    description: "ফ্যাক্টরি ও অফিস পরিচালন খরচ দ্রুত যুক্ত করুন"
+    description: "Quickly add office and operational expenses"
   },
   {
     key: "expenseDetails",
     title: "Expense Details",
-    bengaliTitle: "খরচের বিস্তারিত বিবরণ",
+    bengaliTitle: "Expense Breakdown",
     icon: PieChart,
-    description: "খাতভিত্তিক ব্যয় চার্ট, তারিখ ও ভাউচার সামারি"
+    description: "Category-wise expense charts, dates, and voucher summary"
   },
   {
     key: "manageExpenseHead",
     title: "Manage Expense Head",
-    bengaliTitle: "ব্যয় খাত ব্যবস্থাপনা",
+    bengaliTitle: "Expense Categories",
     icon: Layers,
-    description: "ভাড়া, বিদ্যুৎ, পরিবহন, ব্লেড ইত্যাদি খরচের খাত"
+    description: "Manage rent, utility, transport, and misc expense heads"
   },
   {
     key: "storeTransfers",
     title: "Store Transfers",
-    bengaliTitle: "স্টোর মালামাল স্থানান্তর",
+    bengaliTitle: "Stock Transfer",
     icon: Truck,
-    description: "মূল ফ্যাক্টরি থেকে শোরুমে গ্লাস ও সেকশন ডেলিভারি"
+    description: "Transfer stock items between warehouses and showrooms"
   }
 ];
 
-// 5. Setup Options (11 options from user screenshot)
+// 5. Setup Options (9 unique options)
 export const SETUP_OPTIONS: OptionDef<SetupOptionKey>[] = [
   {
     key: "newProducts",
     title: "New Products",
-    bengaliTitle: "নতুন পণ্য এন্ট্রি",
+    bengaliTitle: "Add Product",
     icon: Box,
-    description: "নতুন মডেলের গ্লাস, সেকশন ও হার্ডওয়্যার আইটেম যোগ করুন"
+    description: "Add new products, models, and serial items to catalog"
   },
   {
     key: "categories",
     title: "Categories",
-    bengaliTitle: "পণ্য ক্যাটাগরি",
+    bengaliTitle: "Product Categories",
     icon: Grid,
-    description: "ক্লিয়ার, রিফ্লেক্টিভ, ফ্রস্টেড, থাই অ্যালুমিনিয়াম ক্যাটাগরি"
+    description: "Create and organize custom product categories"
   },
   {
     key: "brands",
     title: "Brands",
-    bengaliTitle: "ব্র্যান্ড ও প্রস্তুতকারক",
+    bengaliTitle: "Brands & Makers",
     icon: Award,
-    description: "থাই, নাসির, পিএইচপি, বিটিএ, চুং হুয়া ইত্যাদি ব্র্যান্ড"
+    description: "Add and manage product brands and manufacturers"
   },
   {
     key: "department",
     title: "Department",
-    bengaliTitle: "বিভাগ ও শাখা",
+    bengaliTitle: "Departments & Units",
     icon: Building2,
-    description: "কাটিং, ফেব্রিকেশন, ইনস্টলেশন ও অ্যাকাউন্টস বিভাগ"
+    description: "Configure operational teams, departments, and sub-units"
   },
   {
     key: "newCustomer",
     title: "New Customer",
-    bengaliTitle: "নতুন কাস্টমার নিবন্ধন",
+    bengaliTitle: "Register Customer",
     icon: UserPlus,
-    description: "নতুন ক্লায়েন্ট, ডেভেলপার ও ফেব্রিকেটর রেজিস্টার করুন"
+    description: "Register new clients, dealers, and buyers"
   },
   {
     key: "newDealer",
     title: "New Dealer",
-    bengaliTitle: "নতুন ডিলার এন্ট্রি",
+    bengaliTitle: "Add Supplier",
     icon: Briefcase,
-    description: "নতুন কাঁচামাল সরবরাহকারী মিল বা আমদানিকারক যোগ করুন"
-  },
-  {
-    key: "subDepartment",
-    title: "Sub Department",
-    bengaliTitle: "উপ-বিভাগ",
-    icon: GitBranch,
-    description: "স্লাইডিং ইউনিট, কার্টেন ওয়াল টিম, ডাবল গ্লেজিং উইং"
+    description: "Add new material suppliers or wholesale dealers"
   },
   {
     key: "multiProducts",
     title: "Multi Products",
-    bengaliTitle: "একসাথে একাধিক পণ্য",
+    bengaliTitle: "Bulk Entry",
     icon: Boxes,
-    description: "বাল্ক প্রোডাক্ট ইমপোর্ট ও একসাথে দর হালনাগাদ"
+    description: "Bulk product entry and quick price updates"
   },
   {
     key: "warehouses",
     title: "Warehouses",
-    bengaliTitle: "গুদাম ও ওয়্যারহাউস",
+    bengaliTitle: "Storage Locations",
     icon: Warehouse,
-    description: "মূল ফ্যাক্টরি ইয়ার্ড, শোরুম গোডাউন ও সাইট ডিপো"
+    description: "Manage factory yards, showrooms, and warehouses"
   },
   {
     key: "syncInvoices",
-    title: "Sync Invoices",
-    bengaliTitle: "ইনভয়েস ডাটা সিঙ্ক",
+    title: "Cloud Sync & Backup",
+    bengaliTitle: "Sync Memos & Data",
     icon: RefreshCw,
-    description: "অফলাইন সেলস মেমো ক্লাউড ডাটাবেজে আপডেট করুন"
-  },
-  {
-    key: "syncMemo",
-    title: "Sync Memo",
-    bengaliTitle: "ক্রয় মেমো সিঙ্ক",
-    icon: Database,
-    description: "লোকাল ক্রয় চালান ও স্টক ডাটা সিঙ্ক ও ব্যাকআপ"
+    description: "Sync offline sales invoices, purchase memos, and stock data"
   }
 ];
 
@@ -442,10 +410,10 @@ export function ModuleOptionsGrid<T extends string>({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-slate-200">
-          {title} মেনু ও অপশন তালিকা ({options.length}টি অপশন)
+          {title} Menu &amp; Options ({options.length} options)
         </h3>
         <span className="text-[11px] text-slate-400 font-mono">
-          যেকোনো অপশনে ক্লিক করে সরাসরি এন্ট্রি ও পরিচালনা করুন
+          Click any option to open and manage directly
         </span>
       </div>
 

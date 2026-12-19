@@ -158,7 +158,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                   return `${it.description || "Item"}${modelTag}${snTag} (${qtyLabel} × ৳${Number(it.unitPrice || 0).toLocaleString()})`;
                 })
                 .join(", ")
-            : "বিক্রয় চালান (Sales Invoice)";
+            : "Sales Invoice";
 
         const firstGoods =
           s.items && s.items.length > 0
@@ -208,7 +208,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             particular: "Invoice Collection",
             account: "Cash / Bank",
             otherAccount: "Account Receivable",
-            description: `নগদ / জমা আদায় — মেমো #${memoStr}`,
+            description: `Cash / Deposit Collection — Memo #${memoStr}`,
             goods: "Cash Collection",
             debit: 0,
             credit: paidAtInvoice,
@@ -236,9 +236,12 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
 
             const isBank =
               String(p.method || "").toLowerCase().includes("bank") ||
-              String(p.method || "").includes("ব্যাংক") ||
-              String(p.method || "").includes("বিকাশ") ||
-              String(p.method || "").includes("অনলাইন");
+              String(p.method || "").toLowerCase().includes("bkash") ||
+              String(p.method || "").toLowerCase().includes("nagad") ||
+              String(p.method || "").toLowerCase().includes("online") ||
+              String(p.method || "").includes("\u09AC\u09CD\u09AF\u09BE\u0982\u0995") ||
+              String(p.method || "").includes("\u09AC\u09BF\u0995\u09BE\u09B6") ||
+              String(p.method || "").includes("\u0985\u09A8\u09B2\u09BE\u0987\u09A8");
 
             sumTrackedCredit += amt;
             list.push({
@@ -248,7 +251,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               particular: "Payment Received",
               account: isBank ? (p.method || "Bank Collection") : "Cash in Hand",
               otherAccount: "Account Receivable",
-              description: `${p.note || "বকেয়া পরিশোধ আদায়"}${p.method ? ` (${p.method})` : ""}`,
+              description: `${p.note || "Due payment received"}${p.method ? ` (${p.method})` : ""}`,
               goods: p.method || "Cash Collection",
               debit: 0,
               credit: amt,
@@ -286,7 +289,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               particular: "Product Return",
               account: "Sales Return",
               otherAccount: "Account Receivable",
-              description: `পণ্য ফেরত: ${itemName}${r.quantityReturned ? ` (${r.quantityReturned})` : ""} — ${reasonTxt}`,
+              description: `Product Return: ${itemName}${r.quantityReturned ? ` (${r.quantityReturned})` : ""} — ${reasonTxt}`,
               goods: itemName,
               debit: 0,
               returnAmount: retAmt,
@@ -327,7 +330,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
         id: "ledger-opening-balance",
         date: fromDate || "2025-01-01",
         voucherNo: "OPENING",
-        particular: "Opening Balance (পূর্ববর্তী ব্যালেন্স)",
+        particular: "Opening Balance",
         account: "Account Receivable",
         otherAccount: "Previous Balance",
         description: `Brought Forward Opening Balance for ${customer.name}`,
@@ -472,10 +475,10 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
           <button
             onClick={onBack}
             className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold flex items-center gap-2 border border-slate-700 transition-all cursor-pointer shadow-sm active:scale-95"
-            title="কাস্টমার তালিকায় ফিরে যান"
+            title="Back to customer list"
           >
             <ArrowLeft size={16} className="text-amber-400" />
-            <span>← কাস্টমার তালিকা (Back)</span>
+            <span>Back to Customers</span>
           </button>
 
           <div className="hidden sm:block h-6 w-px bg-slate-800" />
@@ -494,7 +497,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             {customerDropdownOpen && (
               <div className="absolute left-0 mt-2 w-72 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl z-50 py-2 max-h-72 overflow-y-auto">
                 <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  কাস্টমার নির্বাচন করুন ({customers.length})
+                  Select Customer ({customers.length})
                 </div>
                 {customers.map((c) => (
                   <button
@@ -535,7 +538,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             title="Image 1: PrismERP Party Ledger (Date | Account | Voucher | Debit | Credit | Balance)"
           >
             <BookOpen size={13} />
-            <span>পার্টি লেজার (PrismERP)</span>
+            <span>Party Ledger (PrismERP)</span>
           </button>
 
           <button
@@ -548,7 +551,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             title="Image 3: Sadman Thai Aluminium Ledger (Date | Particular | Memo | Goods | Bill | Deposit | Balance)"
           >
             <Layers size={13} />
-            <span>আইটেম ও মেমো খতিয়ান</span>
+            <span>Item &amp; Memo Ledger</span>
           </button>
 
           <button
@@ -561,7 +564,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             title="Image 2: Glass Ledger (Date | Voucher | Weight MT | Sales | Collections | Closing Balance)"
           >
             <Receipt size={13} />
-            <span>গ্লাস ও মেটেরিয়াল লেজার</span>
+            <span>Material Ledger</span>
           </button>
         </div>
 
@@ -571,10 +574,10 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             <button
               onClick={() => onRecordPayment(customer)}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-              title="নতুন জমা / আদায় এন্ট্রি"
+              title="Record new payment collection"
             >
               <Plus size={14} />
-              <span>জমা আদায়</span>
+              <span>Receive Payment</span>
             </button>
           )}
 
@@ -582,17 +585,17 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             <button
               onClick={() => onNewInvoice(customer)}
               className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-              title="নতুন বিক্রয় চালান তৈরি"
+              title="Create new sales invoice"
             >
               <Plus size={14} />
-              <span>নতুন চালান</span>
+              <span>New Invoice</span>
             </button>
           )}
 
           <button
             onClick={handleExportCSV}
             className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-all cursor-pointer"
-            title="CSV এক্সপোর্ট"
+            title="Export CSV"
           >
             <Download size={14} />
             <span className="hidden sm:inline">CSV</span>
@@ -601,10 +604,10 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
           <button
             onClick={handlePrint}
             className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
-            title="A4 সাইজে লেজার প্রিন্ট বা পিডিএফ করুন"
+            title="Print ledger on A4 or save as PDF"
           >
             <Printer size={15} />
-            <span>🖨️ প্রিন্ট লেজার</span>
+            <span>Print Ledger</span>
           </button>
         </div>
       </div>
@@ -614,7 +617,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Calendar size={14} className="text-amber-400" />
-            <span className="font-bold">তারিখ রেঞ্জ:</span>
+            <span className="font-bold">Date Range:</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -624,7 +627,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               onChange={(e) => setFromDate(e.target.value)}
               className="px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
             />
-            <span className="text-slate-500 text-xs">থেকে</span>
+            <span className="text-slate-500 text-xs">to</span>
             <input
               type="date"
               value={toDate}
@@ -642,7 +645,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               }}
               className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
             >
-              সকল রেকর্ড
+              All Records
             </button>
             <button
               onClick={() => {
@@ -651,7 +654,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               }}
               className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
             >
-              চলতি বছর (2026)
+              This Year (2026)
             </button>
             <button
               onClick={() => {
@@ -660,7 +663,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
               }}
               className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
             >
-              ত্রৈমাসিক
+              Quarterly
             </button>
           </div>
         </div>
@@ -670,7 +673,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
-            placeholder="ভাউচার, মেমো বা পণ্যের নাম খুঁজুন..."
+            placeholder="Search voucher, memo, or item..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 w-64"
@@ -681,35 +684,35 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
       {/* KPI Summary Cards (Screen Only) */}
       <div className="print:hidden grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm">
-          <span className="text-[10px] text-slate-400 block uppercase font-bold">পূর্ববর্তী জের (Opening)</span>
+          <span className="text-[10px] text-slate-400 block uppercase font-bold">Opening Balance</span>
           <strong className="text-sm sm:text-base font-mono text-slate-200">
             ৳{summary.opening.toLocaleString()}
           </strong>
         </div>
 
         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm">
-          <span className="text-[10px] text-sky-400 block uppercase font-bold">মোট বিক্রয় বিল (Dr)</span>
+          <span className="text-[10px] text-sky-400 block uppercase font-bold">Total Sales (Dr)</span>
           <strong className="text-sm sm:text-base font-mono text-sky-300">
             ৳{summary.totalDebit.toLocaleString()}
           </strong>
         </div>
 
         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm">
-          <span className="text-[10px] text-emerald-400 block uppercase font-bold">মোট জমা / আদায় (Cr)</span>
+          <span className="text-[10px] text-emerald-400 block uppercase font-bold">Total Paid (Cr)</span>
           <strong className="text-sm sm:text-base font-mono text-emerald-300">
             ৳{summary.totalCredit.toLocaleString()}
           </strong>
         </div>
 
         <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 shadow-sm">
-          <span className="text-[10px] text-amber-400 block uppercase font-bold">ফেরত ও ছাড় (Return)</span>
+          <span className="text-[10px] text-amber-400 block uppercase font-bold">Returns &amp; Discounts</span>
           <strong className="text-sm sm:text-base font-mono text-amber-300">
             ৳{summary.totalReturn.toLocaleString()}
           </strong>
         </div>
 
         <div className="col-span-2 sm:col-span-1 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 shadow-sm">
-          <span className="text-[10px] text-amber-300 block uppercase font-bold">বর্তমান বাকি জের (Closing)</span>
+          <span className="text-[10px] text-amber-300 block uppercase font-bold">Closing Balance</span>
           <strong className="text-sm sm:text-base font-mono text-amber-400 font-bold">
             ৳{formatBalance(summary.closingBalance)}
           </strong>
@@ -791,7 +794,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                   {filteredTransactions.filter((t) => t.source !== "opening").length === 0 ? (
                     <tr>
                       <td colSpan={8} className="p-6 text-center text-slate-500 text-xs">
-                        এই কাস্টমারের জন্য এখনো কোনো ক্রয়/বিক্রয় বা জমা লেনদেন পাওয়া যায়নি।
+                        No sales, purchase, or payment transactions found for this customer yet.
                       </td>
                     </tr>
                   ) : (
@@ -830,7 +833,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                 <tfoot>
                   <tr className="border-t-2 border-slate-900 bg-slate-100 font-bold text-slate-900">
                     <td colSpan={5} className="p-2 border-r border-slate-900 text-right uppercase">
-                      Total Transactions / মোট:
+                      Total Transactions:
                     </td>
                     <td className="p-2 border-r border-slate-900 text-right font-mono">
                       {summary.totalDebit.toLocaleString(undefined, {
@@ -903,7 +906,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                     <td className="p-2 border-r border-slate-900 font-mono text-[11px] text-center">
                       {fromDate.replace(/-/g, ".")}
                     </td>
-                    <td className="p-2 border-r border-slate-900 text-[11px] font-bold">Opening Balance (পূর্ববর্তী জের)</td>
+                    <td className="p-2 border-r border-slate-900 text-[11px] font-bold">Opening Balance</td>
                     <td className="p-2 border-r border-slate-900"></td>
                     <td className="p-2 border-r border-slate-900"></td>
                     <td className="p-2 border-r border-slate-900 text-right font-mono"></td>
@@ -954,7 +957,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                 <tfoot>
                   <tr className="border-t-2 border-slate-900 bg-slate-100 font-bold text-slate-900">
                     <td colSpan={4} className="p-2 border-r border-slate-900 text-right uppercase">
-                      মোট সমাপনী ব্যালেন্স:
+                      Total Closing Balance:
                     </td>
                     <td className="p-2 border-r border-slate-900 text-right font-mono">
                       {summary.totalDebit.toLocaleString()}
@@ -969,7 +972,7 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
                       {summary.closingBalance.toLocaleString()}
                     </td>
                     <td colSpan={2} className="p-2 text-xs text-slate-500">
-                      কাস্টমার চলমান খতিয়ান হিসাব
+                      Running Customer Ledger
                     </td>
                   </tr>
                 </tfoot>
@@ -977,9 +980,9 @@ export const CustomerLedgerView: React.FC<CustomerLedgerViewProps> = ({
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-500 mt-6 pt-3 border-t border-slate-200">
-              <div>প্রিন্ট তারিখ: {new Date().toLocaleDateString("bn-BD")}</div>
-              <div>হিসাব রক্ষকের স্বাক্ষর: ______________________</div>
-              <div>গ্রাহকের স্বাক্ষর: ______________________</div>
+              <div>Print Date: {new Date().toLocaleDateString("en-GB")}</div>
+              <div>Accountant Signature: ______________________</div>
+              <div>Customer Signature: ______________________</div>
             </div>
           </div>
         )}

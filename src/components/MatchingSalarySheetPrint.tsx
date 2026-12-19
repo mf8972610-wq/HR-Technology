@@ -14,7 +14,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { SalarySheetEntry, CompanyProfile } from '../types';
-import { formatTaka, toBengaliDigits, numberToWordsInTaka } from '../utils/numberToWordsBangla';
+import { formatTaka, numberToWordsInTaka } from '../utils/numberToWordsBangla';
 import { triggerSalarySheetPrintPreview } from '../utils/salaryPrintPreview';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -55,13 +55,13 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
     const banglaMonthNames = [
-      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
     ];
     const monthIndex = parseInt(monthStr, 10) - 1;
     if (monthIndex >= 0 && monthIndex < 12) {
       monthNameEn = `${monthNames[monthIndex]} ${yearStr}`;
-      monthNameBn = `${banglaMonthNames[monthIndex]} ${toBengaliDigits(yearStr)}`;
+      monthNameBn = `${banglaMonthNames[monthIndex]} ${yearStr}`;
     }
   }
 
@@ -387,7 +387,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                 language === 'both' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Dual (বাংলা/EN)
+              Dual (Standard)
             </button>
             <button
               onClick={() => setLanguage('bn')}
@@ -395,7 +395,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                 language === 'bn' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'
               }`}
             >
-              বাংলা
+              Compact
             </button>
             <button
               onClick={() => setLanguage('en')}
@@ -965,7 +965,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
               <div className="flex items-center gap-2">
                 <span>MONTHLY SALARY &amp; OVERTIME WAGES STATEMENT</span>
                 <span>/</span>
-                <span className="font-normal font-sans">মাসিক কর্মকর্তা ও কর্মচারীদের বেতন ও ওভারটাইম মজুরি বিবরণী</span>
+                <span className="font-normal font-sans">Monthly Staff Salary &amp; Overtime Wages Statement</span>
               </div>
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <span>MONTH: <strong className="text-amber-400 font-bold">{monthNameEn.toUpperCase()}</strong></span>
@@ -982,46 +982,46 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
               <thead>
                 <tr className="bg-slate-200 text-slate-900 border-b border-slate-400 text-center font-bold">
                   <th className="border border-slate-400 px-1 py-1 w-7">
-                    {language === 'bn' ? 'নং' : language === 'en' ? 'SL' : 'SL / নং'}
+                    SL
                   </th>
                   <th className="border border-slate-400 px-1 py-1 w-14">
-                    {language === 'bn' ? 'আইডি' : language === 'en' ? 'ID' : 'ID / কোড'}
+                    ID
                   </th>
                   <th className="border border-slate-400 px-2 py-1 text-left min-w-[160px]">
-                    {language === 'bn' ? 'কর্মচারীর নাম ও পদবী' : language === 'en' ? 'Employee Name & Role' : 'Employee Name & Designation'}
+                    Employee Name &amp; Designation
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-right w-16">
-                    {language === 'bn' ? 'মূল বেতন' : language === 'en' ? 'Basic' : 'Basic (মূল)'}
+                    Basic
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-right w-16">
-                    {language === 'bn' ? 'ভাতা' : language === 'en' ? 'Allowances' : 'Allowances (ভাতা)'}
+                    Allowances
                   </th>
                   <th className="border border-slate-400 px-1 py-1 text-center w-14">
-                    {language === 'bn' ? 'হাজির দিন' : language === 'en' ? 'Duty/Days' : 'Duty/Days'}
+                    Duty/Days
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-right w-16">
-                    {language === 'bn' ? 'ওভারটাইম' : language === 'en' ? 'Overtime' : 'Overtime (ও/টি)'}
+                    Overtime
                   </th>
                   <th className="border border-slate-400 px-1 py-1 text-right w-14">
-                    {language === 'bn' ? 'বোনাস' : language === 'en' ? 'Bonus' : 'Bonus'}
+                    Bonus
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-right w-18 bg-slate-300 font-black">
-                    {language === 'bn' ? 'মোট প্রদেয়' : language === 'en' ? 'Gross' : 'Gross (মোট)'}
+                    Gross
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-right w-16 text-rose-800 bg-rose-50/80">
-                    {language === 'bn' ? 'অগ্রিম কর্তন' : language === 'en' ? 'Advance Ded.' : 'Advance (অগ্রিম)'}
+                    Advance Ded.
                   </th>
                   <th className="border border-slate-400 px-1 py-1 text-right w-14 text-rose-800 bg-rose-50/80">
-                    {language === 'bn' ? 'অন্যান্য কর্তন' : language === 'en' ? 'Other Ded.' : 'Other Ded.'}
+                    Other Ded.
                   </th>
                   <th className="border border-slate-400 px-2 py-1 text-right w-20 bg-emerald-100/90 text-emerald-950 font-black">
-                    {language === 'bn' ? 'নিট প্রদেয়' : language === 'en' ? 'Net Pay' : 'Net Pay (নিট)'}
+                    Net Pay
                   </th>
                   <th className="border border-slate-400 px-1.5 py-1 text-center w-16">
-                    {language === 'bn' ? 'পেমেন্ট মাধ্যম' : language === 'en' ? 'Pay Mode' : 'Mode'}
+                    Pay Mode
                   </th>
                   <th className="border border-slate-400 px-2 py-1 text-center w-28 print:w-32">
-                    {language === 'bn' ? 'কর্মচারীর স্বাক্ষর' : language === 'en' ? "Signature" : 'Receiver Signature'}
+                    Receiver Signature
                   </th>
                 </tr>
               </thead>
@@ -1038,7 +1038,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                     >
                       {/* SL */}
                       <td className="border border-slate-400 px-1 py-1.5 text-center font-mono text-slate-700">
-                        {language === 'bn' ? toBengaliDigits(index + 1) : index + 1}
+                        {index + 1}
                       </td>
 
                       {/* ID */}
@@ -1070,12 +1070,12 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
 
                       {/* Basic */}
                       <td className="border border-slate-400 px-1.5 py-1.5 text-right font-mono">
-                        {language === 'bn' ? toBengaliDigits(formatTaka(row.basicSalary)) : formatTaka(row.basicSalary)}
+                        {formatTaka(row.basicSalary)}
                       </td>
 
                       {/* Allowances */}
                       <td className="border border-slate-400 px-1.5 py-1.5 text-right font-mono">
-                        {language === 'bn' ? toBengaliDigits(formatTaka(row.totalAllowance)) : formatTaka(row.totalAllowance)}
+                        {formatTaka(row.totalAllowance)}
                       </td>
 
                       {/* Duty / Days */}
@@ -1116,7 +1116,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
 
                       {/* Gross */}
                       <td className="border border-slate-400 px-1.5 py-1.5 text-right font-mono font-bold text-slate-900 bg-slate-100/70">
-                        {language === 'bn' ? toBengaliDigits(formatTaka(row.grossPayable)) : formatTaka(row.grossPayable)}
+                        {formatTaka(row.grossPayable)}
                       </td>
 
                       {/* Advance Deduction (Highlight clearly!) */}
@@ -1125,7 +1125,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                           <div>
                             <span>-{formatTaka(row.advanceDeduction)}</span>
                             <div className="text-[7.5px] text-rose-500 font-sans uppercase">
-                              (অগ্রিম কর্তন)
+                              (Advance Ded.)
                             </div>
                           </div>
                         ) : (
@@ -1144,7 +1144,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
 
                       {/* Net Payable Salary */}
                       <td className="border border-slate-400 px-2 py-1.5 text-right font-mono font-black text-emerald-950 text-[11px] bg-emerald-50">
-                        {language === 'bn' ? toBengaliDigits(formatTaka(row.netPayable)) : `৳ ${formatTaka(row.netPayable)}`}
+                        {`৳ ${formatTaka(row.netPayable)}`}
                       </td>
 
                       {/* Payment Method */}
@@ -1173,7 +1173,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                 <tr className="bg-slate-300 text-slate-900 font-black border-t-2 border-slate-500 text-center">
                   <td colSpan={3} className="border border-slate-400 px-2 py-2 text-left">
                     <span className="text-xs uppercase">
-                      {language === 'bn' ? 'সর্বমোট (Grand Total):' : 'Grand Total:'}
+                      Grand Total:
                     </span>
                     <span className="ml-2 font-normal font-mono text-[10px] text-slate-700">
                       [{salaryEntries.length} Employees]
@@ -1217,7 +1217,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
           {/* Amount in words & Notes */}
           <div className="mt-3 p-2 bg-slate-50 border border-slate-300 rounded text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
-              <span className="font-bold text-slate-800">Total Net Payable (কথায়): </span>
+              <span className="font-bold text-slate-800">Total Net Payable (in words): </span>
               <span className="font-serif italic font-semibold text-slate-900">
                 {numberToWordsInTaka(totals.netPayable)}
               </span>
@@ -1239,7 +1239,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                   {companyProfile.accountant}
                 </div>
                 <div className="text-[9px] text-slate-600">
-                  Prepared By (হিসাব সহকারী)
+                  Prepared By (Accounts Assistant)
                 </div>
               </div>
 
@@ -1249,7 +1249,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                   Senior Accountant
                 </div>
                 <div className="text-[9px] text-slate-600">
-                  Checked &amp; Verified (হিসাবরক্ষক)
+                  Checked &amp; Verified (Accountant)
                 </div>
               </div>
 
@@ -1259,7 +1259,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                   {companyProfile.manager}
                 </div>
                 <div className="text-[9px] text-slate-600">
-                  Factory In-Charge (কারখানা ইন-চার্জ)
+                  Factory In-Charge
                 </div>
               </div>
 
