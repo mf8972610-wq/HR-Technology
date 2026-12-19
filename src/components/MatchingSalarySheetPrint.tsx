@@ -245,7 +245,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
       doc.text('Proprietor / MD Approval', 215, sigY + 4);
     }
 
-    const cleanPdfCompany = (companyProfile.name || 'Payroll').replace(/[^a-zA-Z0-9]/g, '_');
+    const cleanPdfCompany = (companyProfile.name || 'Salary_Sheet').replace(/[^a-zA-Z0-9]/g, '_');
     doc.save(`${cleanPdfCompany}_SalarySheet_${selectedMonth}.pdf`);
   };
 
@@ -331,7 +331,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
       totalRow.map(escapeCSV).join(','),
     ].join('\r\n');
 
-    const cleanCompany = (companyProfile.name || 'Payroll').replace(/[^a-zA-Z0-9]/g, '_');
+    const cleanCompany = (companyProfile.name || 'Salary_Sheet').replace(/[^a-zA-Z0-9]/g, '_');
     const cleanMonth = (selectedMonth || 'Month').replace(/[^a-zA-Z0-9]/g, '_');
     const fileName = `${cleanCompany}_Salary_Sheet_${cleanMonth}.csv`;
 
@@ -371,7 +371,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
                 </span>
               </h2>
               <p className="text-[11px] text-slate-400">
-                Official payroll format for {companyProfile.name}
+                Official salary sheet format for {companyProfile.name}
               </p>
             </div>
           </div>
@@ -496,7 +496,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
           <button
             onClick={handleDownloadCsv}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white font-medium rounded shadow transition-all active:scale-95 cursor-pointer"
-            title="Export to CSV for payroll management"
+            title="Export to CSV for salary management"
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
@@ -955,7 +955,7 @@ export const MatchingSalarySheetPrint: React.FC<MatchingSalarySheetPrintProps> =
               {/* Right Document Seal */}
               <div className="w-16 h-16 rounded-full border-2 border-dashed border-emerald-700 flex flex-col items-center justify-center p-1 bg-emerald-50 text-[9px] font-bold text-emerald-800 uppercase tracking-tighter text-center leading-tight">
                 <span>OFFICIAL</span>
-                <span className="text-[10px] font-black">PAYROLL</span>
+                <span className="text-[10px] font-black">SALARY</span>
                 <span>SEAL</span>
               </div>
             </div>

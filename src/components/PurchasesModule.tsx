@@ -14,23 +14,28 @@ export const PurchasesModule: React.FC<PurchasesModuleProps> = ({ activeDatabase
 
   // Load from localStorage
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('astgd_purchases');
-      if (saved) {
-        const allPurchases: Purchase[] = JSON.parse(saved);
-        setPurchases(
-          allPurchases.filter(
-            (p) => !p.databaseName || p.databaseName === activeDatabaseName || p.databaseName === 'MainDatabase'
-          )
-        );
-      } else {
-        setPurchases([]);
+    const loadPurchases = () => {
+      try {
+        const saved = localStorage.getItem('astgd_purchases');
+        if (saved) {
+          const allPurchases: Purchase[] = JSON.parse(saved);
+          setPurchases(
+            allPurchases.filter(
+              (p) => !p.databaseName || p.databaseName === activeDatabaseName || p.databaseName === 'MainDatabase'
+            )
+          );
+        } else {
+          setPurchases([]);
+        }
+      } catch (e) {
+        console.error('Error loading purchases', e);
+      } finally {
+        setLoading(false);
       }
-    } catch (e) {
-      console.error('Error loading purchases', e);
-    } finally {
-      setLoading(false);
-    }
+    };
+    loadPurchases();
+    window.addEventListener('storage', loadPurchases);
+    return () => window.removeEventListener('storage', loadPurchases);
   }, [activeDatabaseName]);
 
   useEffect(() => {
@@ -53,6 +58,7 @@ export const PurchasesModule: React.FC<PurchasesModuleProps> = ({ activeDatabase
     allPurchases = [...allPurchases, ...updatedPurchases];
     localStorage.setItem('astgd_purchases', JSON.stringify(allPurchases));
     setPurchases(updatedPurchases);
+    window.dispatchEvent(new Event('storage'));
   };
 
   const handleSavePurchase = (newPurchase: Purchase) => {

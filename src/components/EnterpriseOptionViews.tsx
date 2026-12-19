@@ -530,16 +530,112 @@ export function NewBookingFormView({
 // PURCHASE SUB-VIEWS (Memo List, Dealer Return, etc.)
 // -------------------------------------------------------------
 
+const PURCHASE_MEMOS_STORAGE_KEY = "hr_purchase_memos";
+
+function loadAllPurchaseMemos(): PurchaseMemoRecord[] {
+  const byMemoNo = new Map<string, PurchaseMemoRecord>();
+
+  try {
+    const rawMemos = localStorage.getItem(PURCHASE_MEMOS_STORAGE_KEY);
+    if (rawMemos) {
+      const parsed: PurchaseMemoRecord[] = JSON.parse(rawMemos);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((m) => {
+          if (m && m.memoNo) byMemoNo.set(m.memoNo, m);
+        });
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    const rawPurchases = localStorage.getItem("astgd_purchases");
+    if (rawPurchases) {
+      const parsed: any[] = JSON.parse(rawPurchases);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((p, idx) => {
+          const memoNo = String(p?.poNumber || `PO-${idx + 1}`);
+          if (byMemoNo.has(memoNo)) return;
+          const total = Number(p?.totalAmount) || 0;
+          const paid = Number(p?.depositAmount ?? (p?.status === "Completed" ? total : 0)) || 0;
+          const due = Number(p?.dueAmount ?? Math.max(0, total - paid)) || 0;
+          const firstItem = Array.isArray(p?.items) && p.items.length > 0 ? p.items[0] : null;
+          const totalQtyNum = Array.isArray(p?.items)
+            ? p.items.reduce((sum: number, it: any) => sum + (Number(it?.quantity) || 0), 0)
+            : 0;
+          const paymentStatus: "Paid" | "Partial" | "Unpaid" =
+            due <= 0 && total > 0 ? "Paid" : paid > 0 ? "Partial" : "Unpaid";
+          byMemoNo.set(memoNo, {
+            id: String(p?.id || `po-${idx}`),
+            memoNo,
+            dealerName: p?.vendorName || "Supplier",
+            date: p?.date || "",
+            materialCategory:
+              firstItem?.description ||
+              (Array.isArray(p?.items) && p.items.length > 0
+                ? `${p.items.length} items`
+                : "Purchase"),
+            totalQuantity: totalQtyNum > 0 ? String(totalQtyNum) : "—",
+            grandTotal: total,
+            paidAmount: paid,
+            dueBalance: due,
+            paymentStatus,
+          });
+        });
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return Array.from(byMemoNo.values());
+}
+
 export function PurchaseMemoListView({ companyProfile }: { companyProfile: CompanyProfile }) {
-  const [memos] = useState<PurchaseMemoRecord[]>(INITIAL_PURCHASE_MEMOS);
+  const [memos, setMemos] = useState<PurchaseMemoRecord[]>(() => loadAllPurchaseMemos());
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    const syncMemos = () => setMemos(loadAllPurchaseMemos());
+    syncMemos();
+    window.addEventListener("storage", syncMemos);
+    return () => window.removeEventListener("storage", syncMemos);
+  }, [companyProfile.name]);
+
+  const handleDeleteMemo = (memo: PurchaseMemoRecord) => {
+    try {
+      const rawMemos = localStorage.getItem(PURCHASE_MEMOS_STORAGE_KEY);
+      if (rawMemos) {
+        const list: PurchaseMemoRecord[] = JSON.parse(rawMemos);
+        localStorage.setItem(
+          PURCHASE_MEMOS_STORAGE_KEY,
+          JSON.stringify(list.filter((m) => m.id !== memo.id && m.memoNo !== memo.memoNo))
+        );
+      }
+      const rawPurchases = localStorage.getItem("astgd_purchases");
+      if (rawPurchases) {
+        const list: any[] = JSON.parse(rawPurchases);
+        localStorage.setItem(
+          "astgd_purchases",
+          JSON.stringify(list.filter((p) => p.id !== memo.id && p.poNumber !== memo.memoNo))
+        );
+      }
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+    setMemos(loadAllPurchaseMemos());
+  };
+
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return memos;
     return memos.filter(
       (m) =>
-        m.memoNo.toLowerCase().includes(search.toLowerCase()) ||
-        m.dealerName.toLowerCase().includes(search.toLowerCase()) ||
-        m.materialCategory.toLowerCase().includes(search.toLowerCase())
+        m.memoNo.toLowerCase().includes(q) ||
+        m.dealerName.toLowerCase().includes(q) ||
+        m.materialCategory.toLowerCase().includes(q)
     );
   }, [memos, search]);
 
@@ -580,39 +676,58 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
               <th className="p-3 text-right">Paid</th>
               <th className="p-3 text-right">Due Balance</th>
               <th className="p-3 text-center">Status</th>
+              <th className="p-3 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
-            {filtered.map((m) => (
-              <tr key={m.id} className="hover:bg-slate-800/40 transition-colors">
-                <td className="p-3 font-mono font-bold text-emerald-400">{m.memoNo}</td>
-                <td className="p-3 font-bold text-white">{m.dealerName}</td>
-                <td className="p-3 font-mono text-slate-400">{m.date}</td>
-                <td className="p-3">
-                  <div className="text-slate-300">{m.materialCategory}</div>
-                  <div className="text-[10px] text-emerald-300 font-mono">{m.totalQuantity}</div>
-                </td>
-                <td className="p-3 text-right font-mono font-bold">৳{m.grandTotal.toLocaleString()}</td>
-                <td className="p-3 text-right font-mono text-emerald-400 font-bold">
-                  ৳{m.paidAmount.toLocaleString()}
-                </td>
-                <td className="p-3 text-right font-mono text-rose-400">
-                  {m.dueBalance > 0 ? `৳${m.dueBalance.toLocaleString()}` : "Paid"}
-                </td>
-                <td className="p-3 text-center">
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                      m.paymentStatus === "Paid" && "bg-emerald-500/20 text-emerald-300",
-                      m.paymentStatus === "Partial" && "bg-amber-500/20 text-amber-300",
-                      m.paymentStatus === "Unpaid" && "bg-rose-500/20 text-rose-300"
-                    )}
-                  >
-                    {m.paymentStatus}
-                  </span>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="p-10 text-center text-slate-400">
+                  No purchase memos recorded yet. Create a new purchase memo or purchase entry to see it here.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((m) => (
+                <tr key={m.id} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 font-mono font-bold text-emerald-400">{m.memoNo}</td>
+                  <td className="p-3 font-bold text-white">{m.dealerName}</td>
+                  <td className="p-3 font-mono text-slate-400">{m.date}</td>
+                  <td className="p-3">
+                    <div className="text-slate-300">{m.materialCategory}</div>
+                    <div className="text-[10px] text-emerald-300 font-mono">{m.totalQuantity}</div>
+                  </td>
+                  <td className="p-3 text-right font-mono font-bold">৳{m.grandTotal.toLocaleString()}</td>
+                  <td className="p-3 text-right font-mono text-emerald-400 font-bold">
+                    ৳{m.paidAmount.toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right font-mono text-rose-400">
+                    {m.dueBalance > 0 ? `৳${m.dueBalance.toLocaleString()}` : "Paid"}
+                  </td>
+                  <td className="p-3 text-center">
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                        m.paymentStatus === "Paid" && "bg-emerald-500/20 text-emerald-300",
+                        m.paymentStatus === "Partial" && "bg-amber-500/20 text-amber-300",
+                        m.paymentStatus === "Unpaid" && "bg-rose-500/20 text-rose-300"
+                      )}
+                    >
+                      {m.paymentStatus}
+                    </span>
+                  </td>
+                  <td className="p-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMemo(m)}
+                      className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 cursor-pointer"
+                      title="Delete memo"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -624,50 +739,173 @@ export function PurchaseMemoListView({ companyProfile }: { companyProfile: Compa
 // MISCELLANEOUS SUB-VIEWS (SMS, Promos, Store Transfer, Ledger)
 // -------------------------------------------------------------
 
+interface SmsGatewayConfig {
+  senderId: string;
+  provider: string;
+  balance: number;
+}
+
+const SMS_CONFIG_STORAGE_KEY = "hr_sms_gateway";
+
+function loadSmsConfig(): SmsGatewayConfig {
+  try {
+    const raw = localStorage.getItem(SMS_CONFIG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        senderId: typeof parsed?.senderId === "string" ? parsed.senderId : "",
+        provider: typeof parsed?.provider === "string" ? parsed.provider : "",
+        balance: Number(parsed?.balance) || 0,
+      };
+    }
+  } catch {}
+  return { senderId: "", provider: "", balance: 0 };
+}
+
 export function CheckSmsBalanceView() {
-  const [balance, setBalance] = useState(1485);
+  const [config, setConfig] = useState<SmsGatewayConfig>(() => loadSmsConfig());
+  const [showConfigForm, setShowConfigForm] = useState(false);
+  const [draftConfig, setDraftConfig] = useState<SmsGatewayConfig>(() => loadSmsConfig());
   const [testNumber, setTestNumber] = useState("");
-  const [testMessage, setTestMessage] = useState("Thank you! Your order is ready.");
+  const [testMessage, setTestMessage] = useState("");
   const [sentAlert, setSentAlert] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const persistConfig = (next: SmsGatewayConfig) => {
+    setConfig(next);
+    try {
+      localStorage.setItem(SMS_CONFIG_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const handleSaveConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    persistConfig({
+      senderId: draftConfig.senderId.trim(),
+      provider: draftConfig.provider.trim(),
+      balance: Math.max(0, Number(draftConfig.balance) || 0),
+    });
+    setShowConfigForm(false);
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 1800);
+  };
 
   const handleSendTestSms = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!testNumber) return;
-    setBalance((prev) => Math.max(0, prev - 1));
+    if (!testNumber.trim() || !testMessage.trim()) return;
+    if (config.balance > 0) {
+      persistConfig({ ...config, balance: Math.max(0, config.balance - 1) });
+    }
     setSentAlert(true);
-    setTimeout(() => setSentAlert(false), 2000);
+    setTimeout(() => {
+      setSentAlert(false);
+      setTestNumber("");
+      setTestMessage("");
+    }, 1800);
   };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-6 shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <MessageSquare size={18} className="text-amber-400" />
-            <span>Bulk SMS Gateway & Customer Notifications</span>
+            <span>Bulk SMS Gateway &amp; Customer Notifications</span>
           </h3>
           <p className="text-xs text-slate-400">
-            Automated SMS status for invoices, booking confirmations, and payment receipts
+            Configure your SMS gateway later for invoices, bookings, and payment receipts
           </p>
         </div>
-        <div className="p-3 rounded-xl bg-amber-500/20 border border-amber-500/30 text-right">
-          <span className="text-[10px] text-amber-300 block font-bold uppercase">Remaining SMS</span>
-          <strong className="text-xl font-mono text-white">{balance.toLocaleString()}</strong>
+        <div className="flex items-center gap-2">
+          <div className="p-2.5 px-3.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-right">
+            <span className="text-[10px] text-amber-300 block font-bold uppercase">Remaining SMS</span>
+            <strong className="text-lg font-mono text-white">{config.balance.toLocaleString()}</strong>
+          </div>
         </div>
       </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-slate-300">
+          {savedNotice ? (
+            <span className="text-emerald-400">SMS gateway settings saved!</span>
+          ) : (
+            "Gateway Details"
+          )}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setDraftConfig(config);
+            setShowConfigForm((v) => !v);
+          }}
+          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <Edit2 size={12} />
+          <span>{showConfigForm ? "Cancel" : "Configure Gateway"}</span>
+        </button>
+      </div>
+
+      {showConfigForm && (
+        <form onSubmit={handleSaveConfig} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-slate-400 block mb-1">Sender ID</label>
+              <input
+                type="text"
+                value={draftConfig.senderId}
+                onChange={(e) => setDraftConfig({ ...draftConfig, senderId: e.target.value })}
+                placeholder="e.g. MYSHOP"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 block mb-1">Gateway Provider</label>
+              <input
+                type="text"
+                value={draftConfig.provider}
+                onChange={(e) => setDraftConfig({ ...draftConfig, provider: e.target.value })}
+                placeholder="Provider name"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 block mb-1">SMS Balance</label>
+              <input
+                type="number"
+                min="0"
+                value={draftConfig.balance}
+                onChange={(e) => setDraftConfig({ ...draftConfig, balance: Number(e.target.value) })}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-amber-300 font-mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl cursor-pointer transition-colors"
+          >
+            Save Gateway Settings
+          </button>
+        </form>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
           <span className="text-[10px] text-slate-400 block font-bold">Sender ID (Masking)</span>
-          <strong className="text-sm font-mono text-emerald-400">SMSALERT</strong>
+          <strong className="text-sm font-mono text-emerald-400">
+            {config.senderId || "Not set"}
+          </strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
           <span className="text-[10px] text-slate-400 block font-bold">Gateway Provider</span>
-          <strong className="text-sm text-slate-200">Teletalk / SSL Wireless</strong>
+          <strong className="text-sm text-slate-200">
+            {config.provider || "Not configured"}
+          </strong>
         </div>
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-[10px] text-slate-400 block font-bold">Delivery Rate</span>
-          <strong className="text-sm font-mono text-emerald-400">99.4% Active</strong>
+          <span className="text-[10px] text-slate-400 block font-bold">Status</span>
+          <strong className={cn("text-sm font-mono", config.provider ? "text-emerald-400" : "text-slate-400")}>
+            {config.provider ? "Configured" : "Pending Setup"}
+          </strong>
         </div>
       </div>
 
@@ -677,10 +915,10 @@ export function CheckSmsBalanceView() {
           <label className="text-[11px] text-slate-400 block mb-1">Recipient Mobile Number</label>
           <input
             type="text"
-            placeholder="01712xxxxxx"
+            placeholder="017xxxxxxxx"
             value={testNumber}
             onChange={(e) => setTestNumber(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 font-mono"
           />
         </div>
         <div>
@@ -689,7 +927,8 @@ export function CheckSmsBalanceView() {
             rows={2}
             value={testMessage}
             onChange={(e) => setTestMessage(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+            placeholder="Type your message here..."
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
           />
         </div>
         <button
@@ -699,7 +938,7 @@ export function CheckSmsBalanceView() {
           {sentAlert ? (
             <>
               <Check size={15} />
-              <span>SMS Sent!</span>
+              <span>Test message queued!</span>
             </>
           ) : (
             <>
@@ -713,69 +952,186 @@ export function CheckSmsBalanceView() {
   );
 }
 
+interface PromotionItem {
+  id: string;
+  title: string;
+  discount: string;
+  material: string;
+  validTill: string;
+  code: string;
+}
+
+const PROMOTIONS_STORAGE_KEY = "hr_promotions";
+
 export function CurrentPromotionsView() {
-  const promos = [
-    {
-      id: "p1",
-      title: "Summer Fabricator Special Discount",
-      discount: "10% OFF",
-      material: "10mm & 12mm Clear Tempered Glass",
-      validTill: "30 Jul 2026",
-      code: "SUMMER10GLASS"
-    },
-    {
-      id: "p2",
-      title: "BTA Silver Section Bundle Offer",
-      discount: "৳15/kg Cashback",
-      material: "4-inch Sliding & Casement Window Section",
-      validTill: "15 Jul 2026",
-      code: "BTABUNDLE15"
-    },
-    {
-      id: "p3",
-      title: "Free Installation Hardware Kit",
-      discount: "100% Free",
-      material: "Special hardware bundle on bulk orders",
-      validTill: "31 Aug 2026",
-      code: "FREEROLLER26"
-    }
-  ];
+  const [promos, setPromos] = useState<PromotionItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(PROMOTIONS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [form, setForm] = useState({
+    title: "",
+    discount: "",
+    material: "",
+    validTill: "",
+    code: "",
+  });
+
+  const persistPromos = (next: PromotionItem[]) => {
+    setPromos(next);
+    try {
+      localStorage.setItem(PROMOTIONS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const handleAddPromo = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    const item: PromotionItem = {
+      id: `promo-${Date.now()}`,
+      title: form.title.trim(),
+      discount: form.discount.trim() || "OFFER",
+      material: form.material.trim() || "—",
+      validTill: form.validTill.trim() || "—",
+      code: form.code.trim().toUpperCase() || "PROMO",
+    };
+    persistPromos([item, ...promos]);
+    setForm({ title: "", discount: "", material: "", validTill: "", code: "" });
+    setShowAddForm(false);
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-4xl mx-auto space-y-6 shadow-xl">
-      <div className="border-b border-slate-800 pb-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <TrendingUp size={18} className="text-amber-400" />
-          <span>Active Promotions & Discount Campaigns</span>
-        </h3>
-        <p className="text-xs text-slate-400">
-          Active offers for architects, real estate developers, and regular fabricators
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <TrendingUp size={18} className="text-amber-400" />
+            <span>Active Promotions &amp; Discount Campaigns</span>
+          </h3>
+          <p className="text-xs text-slate-400">
+            Create and manage seasonal discounts, offers, and promo codes
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAddForm((v) => !v)}
+          className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-md"
+        >
+          <Plus size={14} />
+          <span>{showAddForm ? "Close Form" : "Add Promotion"}</span>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {promos.map((p) => (
-          <div
-            key={p.id}
-            className="p-5 rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 border border-amber-500/30 flex flex-col justify-between space-y-4 shadow-lg hover:border-amber-400 transition-all"
-          >
-            <div className="space-y-2">
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-block">
-                {p.discount}
-              </span>
-              <h4 className="text-sm font-bold text-white">{p.title}</h4>
-              <p className="text-xs text-slate-300">{p.material}</p>
+      {showAddForm && (
+        <form onSubmit={handleAddPromo} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Offer Title *</label>
+              <input
+                type="text"
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="e.g. Seasonal Discount"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
             </div>
-
-            <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-              <span className="font-mono bg-slate-900 px-2 py-1 rounded border border-slate-700 text-amber-300 font-bold">
-                {p.code}
-              </span>
-              <span className="text-slate-400 font-mono">Valid till: {p.validTill}</span>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Discount Badge</label>
+              <input
+                type="text"
+                value={form.discount}
+                onChange={(e) => setForm({ ...form, discount: e.target.value })}
+                placeholder="e.g. 10% OFF or ৳500 OFF"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Applies To / Description</label>
+              <input
+                type="text"
+                value={form.material}
+                onChange={(e) => setForm({ ...form, material: e.target.value })}
+                placeholder="Product or order details"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-slate-300 font-semibold block mb-1">Promo Code</label>
+                <input
+                  type="text"
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  placeholder="SAVE10"
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-amber-300 font-mono uppercase focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="text-slate-300 font-semibold block mb-1">Valid Till</label>
+                <input
+                  type="date"
+                  value={form.validTill}
+                  onChange={(e) => setForm({ ...form, validTill: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
             </div>
           </div>
-        ))}
-      </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl cursor-pointer transition-colors"
+          >
+            Save Promotion
+          </button>
+        </form>
+      )}
+
+      {promos.length === 0 ? (
+        <div className="p-10 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
+          No promotions added yet. Click <strong className="text-amber-300">Add Promotion</strong> when you are ready to create an offer.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {promos.map((p) => (
+            <div
+              key={p.id}
+              className="p-5 rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 border border-amber-500/30 flex flex-col justify-between space-y-4 shadow-lg hover:border-amber-400 transition-all"
+            >
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-block">
+                    {p.discount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => persistPromos(promos.filter((item) => item.id !== p.id))}
+                    className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
+                    title="Delete promotion"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+                <h4 className="text-sm font-bold text-white">{p.title}</h4>
+                <p className="text-xs text-slate-300">{p.material}</p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] gap-2">
+                <span className="font-mono bg-slate-900 px-2 py-1 rounded border border-slate-700 text-amber-300 font-bold">
+                  {p.code}
+                </span>
+                <span className="text-slate-400 font-mono">Valid till: {p.validTill}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -3443,21 +3799,80 @@ export function NewPurchaseMemoFormView({
   suppliers: SupplierItem[];
   onSaveMemo: () => void;
 }) {
-  const [dealerName, setDealerName] = useState(suppliers[0]?.name || "Nasir Glass Industries Ltd");
+  const [dealerName, setDealerName] = useState(suppliers[0]?.name || "");
   const [memoNo, setMemoNo] = useState("MEMO-" + Math.floor(1000 + Math.random() * 9000));
-  const [material, setMaterial] = useState("10mm Clear Sheet Glass (72 x 48)");
+  const [material, setMaterial] = useState("");
   const [totalQty, setTotalQty] = useState("");
-  const [grandTotal, setGrandTotal] = useState<number>(185000);
-  const [advancePaid, setAdvancePaid] = useState<number>(100000);
+  const [grandTotal, setGrandTotal] = useState<number>(0);
+  const [advancePaid, setAdvancePaid] = useState<number>(0);
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const total = Math.max(0, Number(grandTotal) || 0);
+    const paid = Math.max(0, Number(advancePaid) || 0);
+    const due = Math.max(0, total - paid);
+    const cleanMemoNo = memoNo.trim() || "MEMO-" + Math.floor(1000 + Math.random() * 9000);
+    const today = new Date().toISOString().split("T")[0];
+    const paymentStatus: "Paid" | "Partial" | "Unpaid" =
+      due <= 0 && total > 0 ? "Paid" : paid > 0 ? "Partial" : "Unpaid";
+
+    const newMemo: PurchaseMemoRecord = {
+      id: `memo-${Date.now()}`,
+      memoNo: cleanMemoNo,
+      dealerName: dealerName.trim() || "Supplier",
+      date: today,
+      materialCategory: material.trim() || "Purchase Item",
+      totalQuantity: totalQty.trim() || "—",
+      grandTotal: total,
+      paidAmount: paid,
+      dueBalance: due,
+      paymentStatus,
+    };
+
+    try {
+      const existingRaw = localStorage.getItem(PURCHASE_MEMOS_STORAGE_KEY);
+      const existing: PurchaseMemoRecord[] = existingRaw ? JSON.parse(existingRaw) : [];
+      localStorage.setItem(
+        PURCHASE_MEMOS_STORAGE_KEY,
+        JSON.stringify([newMemo, ...existing])
+      );
+
+      // Also sync to astgd_purchases so PO / Purchase list stays in sync
+      const existingPurchasesRaw = localStorage.getItem("astgd_purchases");
+      const existingPurchases: any[] = existingPurchasesRaw ? JSON.parse(existingPurchasesRaw) : [];
+      const qtyNum = Number(String(totalQty).replace(/[^\d.]/g, "")) || 1;
+      const newPurchase = {
+        id: newMemo.id,
+        poNumber: cleanMemoNo,
+        date: today,
+        vendorName: newMemo.dealerName,
+        totalAmount: total,
+        depositAmount: paid,
+        dueAmount: due,
+        status: due <= 0 && total > 0 ? "Completed" : "Pending",
+        items: [
+          {
+            description: newMemo.materialCategory,
+            quantity: qtyNum,
+            unitPrice: qtyNum > 0 ? total / qtyNum : total,
+          },
+        ],
+      };
+      localStorage.setItem(
+        "astgd_purchases",
+        JSON.stringify([newPurchase, ...existingPurchases])
+      );
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      // ignore storage errors
+    }
+
     setSuccess(true);
     setTimeout(() => {
       setSuccess(false);
       onSaveMemo();
-    }, 1200);
+    }, 800);
   };
 
   return (
@@ -3478,17 +3893,20 @@ export function NewPurchaseMemoFormView({
             <label className="text-xs font-semibold text-slate-300 block mb-1">
               Dealer / Supplier Company *
             </label>
-            <select
+            <input
+              type="text"
+              required
+              list="purchase-suppliers-datalist"
               value={dealerName}
               onChange={(e) => setDealerName(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
-            >
+              placeholder="Select or type supplier name..."
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+            />
+            <datalist id="purchase-suppliers-datalist">
               {suppliers.map((s) => (
-                <option key={s.id} value={s.name}>
-                  {s.name}{s.bengaliName ? ` (${s.bengaliName})` : ""}
-                </option>
+                <option key={s.id} value={s.name} />
               ))}
-            </select>
+            </datalist>
           </div>
 
           <div>
@@ -3507,14 +3925,15 @@ export function NewPurchaseMemoFormView({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            Material Description
+            Material Description *
           </label>
           <input
             type="text"
             required
             value={material}
             onChange={(e) => setMaterial(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
+            placeholder="Enter item / material description..."
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
           />
         </div>
 
@@ -3527,7 +3946,8 @@ export function NewPurchaseMemoFormView({
               type="text"
               value={totalQty}
               onChange={(e) => setTotalQty(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"
+              placeholder="e.g. 50 pcs / 200 kg"
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
             />
           </div>
 
@@ -3537,8 +3957,9 @@ export function NewPurchaseMemoFormView({
             </label>
             <input
               type="number"
-              value={grandTotal}
+              value={grandTotal || ""}
               onChange={(e) => setGrandTotal(Number(e.target.value))}
+              placeholder="0"
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono font-bold text-white focus:outline-none focus:border-emerald-400"
             />
           </div>
@@ -3549,8 +3970,9 @@ export function NewPurchaseMemoFormView({
             </label>
             <input
               type="number"
-              value={advancePaid}
+              value={advancePaid || ""}
               onChange={(e) => setAdvancePaid(Number(e.target.value))}
+              placeholder="0"
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-400"
             />
           </div>
@@ -3714,32 +4136,167 @@ export function ReturnToDealerFormView({
 // MISCELLANEOUS SUB-VIEWS (Fund Transfer, Receipt Archive, Expenses, Store Transfer)
 // -------------------------------------------------------------
 
+const TRANSFER_ACCOUNTS_STORAGE_KEY = "hr_transfer_accounts";
+
+function loadTransferAccounts(): string[] {
+  try {
+    const saved = localStorage.getItem(TRANSFER_ACCOUNTS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+function saveTransferAccounts(accounts: string[]) {
+  try {
+    localStorage.setItem(TRANSFER_ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  } catch {}
+}
+
 export function LedgerTransferView() {
-  const [fromAccount, setFromAccount] = useState("Cash Counter (Central Cash)");
-  const [toAccount, setToAccount] = useState("Dutch-Bangla Bank (Current A/C #110)");
-  const [transferAmount, setTransferAmount] = useState<number>(35000);
-  const [transferNote, setTransferNote] = useState("Daily sales transfer to bank");
+  const [accounts, setAccounts] = useState<string[]>(() => loadTransferAccounts());
+  const [newAccountName, setNewAccountName] = useState("");
+  const [showManageAccounts, setShowManageAccounts] = useState(false);
+
+  const [fromAccount, setFromAccount] = useState("");
+  const [toAccount, setToAccount] = useState("");
+  const [transferAmount, setTransferAmount] = useState<string>("");
+  const [transferNote, setTransferNote] = useState("");
   const [success, setSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const persistAccounts = (next: string[]) => {
+    setAccounts(next);
+    saveTransferAccounts(next);
+  };
+
+  const handleAddAccount = (name?: string) => {
+    const cleaned = (name ?? newAccountName).trim();
+    if (!cleaned) return;
+    if (!accounts.some((a) => a.toLowerCase() === cleaned.toLowerCase())) {
+      persistAccounts([...accounts, cleaned]);
+    }
+    setNewAccountName("");
+  };
+
+  const handleDeleteAccount = (idx: number) => {
+    persistAccounts(accounts.filter((_, i) => i !== idx));
+  };
 
   const handleTransfer = (e: React.FormEvent) => {
     e.preventDefault();
+    const fromClean = fromAccount.trim();
+    const toClean = toAccount.trim();
+    const numericAmount = Number(transferAmount);
+
+    if (!fromClean || !toClean) {
+      setErrorMsg("Please enter or select both From and To accounts.");
+      return;
+    }
+    if (fromClean.toLowerCase() === toClean.toLowerCase()) {
+      setErrorMsg("From Account and To Account must be different.");
+      return;
+    }
+    if (!numericAmount || numericAmount <= 0) {
+      setErrorMsg("Please enter a valid transfer amount.");
+      return;
+    }
+
+    setErrorMsg("");
+    // Save any newly typed accounts automatically for future use
+    let updatedAccounts = [...accounts];
+    if (!updatedAccounts.some((a) => a.toLowerCase() === fromClean.toLowerCase())) {
+      updatedAccounts.push(fromClean);
+    }
+    if (!updatedAccounts.some((a) => a.toLowerCase() === toClean.toLowerCase())) {
+      updatedAccounts.push(toClean);
+    }
+    if (updatedAccounts.length !== accounts.length) {
+      persistAccounts(updatedAccounts);
+    }
+
     setSuccess(true);
-    setTimeout(() => setSuccess(false), 2000);
+    setTimeout(() => {
+      setSuccess(false);
+      setTransferAmount("");
+      setTransferNote("");
+    }, 1800);
   };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-6 shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <ArrowLeftRight size={18} className="text-amber-400" />
             <span>Ledger Fund Transfer</span>
           </h3>
           <p className="text-xs text-slate-400">
-            Transfer funds between cash counter, factory operating fund, and bank accounts
+            Add your own cash, mobile wallet, or bank accounts and transfer funds between them
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowManageAccounts((v) => !v)}
+          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <Plus size={13} />
+          <span>Manage Accounts ({accounts.length})</span>
+        </button>
       </div>
+
+      {showManageAccounts && (
+        <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newAccountName}
+              onChange={(e) => setNewAccountName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddAccount();
+                }
+              }}
+              placeholder="Add account (e.g. Main Cash, Bank A/C, bKash)..."
+              className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              onClick={() => handleAddAccount()}
+              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer transition-colors shrink-0"
+            >
+              Add
+            </button>
+          </div>
+          {accounts.length === 0 ? (
+            <p className="text-[11px] text-slate-500 text-center py-2">
+              No accounts added yet. Add your accounts above or type them directly in the form below.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {accounts.map((acc, idx) => (
+                <span
+                  key={`${acc}-${idx}`}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white"
+                >
+                  <span>{acc}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAccount(idx)}
+                    className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                    title="Remove account"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleTransfer} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3747,35 +4304,44 @@ export function LedgerTransferView() {
             <label className="text-xs font-semibold text-slate-300 block mb-1">
               From Account *
             </label>
-            <select
+            <input
+              type="text"
+              list="transfer-accounts-list"
+              required
               value={fromAccount}
-              onChange={(e) => setFromAccount(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
-            >
-              <option value="Cash Counter (Central Cash)">Cash Counter (Central Cash)</option>
-              <option value="Dutch-Bangla Bank (Current A/C #110)">Dutch-Bangla Bank (Current A/C #110)</option>
-              <option value="Islami Bank Bangladesh (A/C #904)">Islami Bank Bangladesh (A/C #904)</option>
-              <option value="bKash Merchant Cash">bKash Merchant Cash</option>
-              <option value="Factory Petty Cash">Factory Petty Cash</option>
-            </select>
+              onChange={(e) => {
+                setFromAccount(e.target.value);
+                if (errorMsg) setErrorMsg("");
+              }}
+              placeholder="Select or type source account..."
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
               To Account *
             </label>
-            <select
+            <input
+              type="text"
+              list="transfer-accounts-list"
+              required
               value={toAccount}
-              onChange={(e) => setToAccount(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
-            >
-              <option value="Dutch-Bangla Bank (Current A/C #110)">Dutch-Bangla Bank (Current A/C #110)</option>
-              <option value="Islami Bank Bangladesh (A/C #904)">Islami Bank Bangladesh (A/C #904)</option>
-              <option value="Cash Counter (Central Cash)">Cash Counter (Central Cash)</option>
-              <option value="Factory Petty Cash">Factory Petty Cash</option>
-            </select>
+              onChange={(e) => {
+                setToAccount(e.target.value);
+                if (errorMsg) setErrorMsg("");
+              }}
+              placeholder="Select or type destination account..."
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            />
           </div>
         </div>
+
+        <datalist id="transfer-accounts-list">
+          {accounts.map((acc) => (
+            <option key={acc} value={acc} />
+          ))}
+        </datalist>
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
@@ -3784,23 +4350,34 @@ export function LedgerTransferView() {
           <input
             type="number"
             required
+            min="1"
+            step="any"
             value={transferAmount}
-            onChange={(e) => setTransferAmount(Number(e.target.value))}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-400"
+            onChange={(e) => {
+              setTransferAmount(e.target.value);
+              if (errorMsg) setErrorMsg("");
+            }}
+            placeholder="0"
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm font-mono font-bold text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-400"
           />
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1">
-            Note & Cheque / Transaction ID
+            Note &amp; Cheque / Transaction ID
           </label>
           <input
             type="text"
             value={transferNote}
             onChange={(e) => setTransferNote(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+            placeholder="Optional transfer note or reference ID..."
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
           />
         </div>
+
+        {errorMsg && (
+          <p className="text-xs text-rose-400 font-medium">{errorMsg}</p>
+        )}
 
         <button
           type="submit"
@@ -3823,40 +4400,74 @@ export function LedgerTransferView() {
   );
 }
 
+interface MoneyReceiptItem {
+  id: string;
+  receiptNo: string;
+  customer: string;
+  date: string;
+  amount: number;
+  mode: string;
+  purpose: string;
+}
+
+const RECEIPTS_STORAGE_KEY = "hr_money_receipts";
+
 export function ReceiptArchiveView() {
-  const receipts = [
-    {
-      id: "rc-1",
-      receiptNo: "MR-2026-901",
-      customer: "Engr. Tanvir Ahmed",
-      date: "2026-06-22",
-      amount: 50000,
-      mode: "bKash Merchant",
-      purpose: "10mm tempered glass installment collection"
-    },
-    {
-      id: "rc-2",
-      receiptNo: "MR-2026-902",
-      customer: "Al-Baraka Commercial Tower",
-      date: "2026-06-21",
-      amount: 150000,
-      mode: "Bank Cheque #77812",
-      purpose: "Curtain wall project progress bill"
-    },
-    {
-      id: "rc-3",
-      receiptNo: "MR-2026-903",
-      customer: "Dr. Nazmul Huda",
-      date: "2026-06-20",
-      amount: 25000,
+  const [receipts, setReceipts] = useState<MoneyReceiptItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(RECEIPTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [form, setForm] = useState({
+    receiptNo: "",
+    customer: "",
+    date: new Date().toISOString().split("T")[0],
+    mode: "Cash",
+    purpose: "",
+    amount: "",
+  });
+
+  const persistReceipts = (next: MoneyReceiptItem[]) => {
+    setReceipts(next);
+    try {
+      localStorage.setItem(RECEIPTS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const handleAddReceipt = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericAmount = Number(form.amount);
+    if (!form.customer.trim() || !numericAmount || numericAmount <= 0) return;
+    const item: MoneyReceiptItem = {
+      id: `rc-${Date.now()}`,
+      receiptNo: form.receiptNo.trim() || `MR-${String(receipts.length + 1).padStart(3, "0")}`,
+      customer: form.customer.trim(),
+      date: form.date || new Date().toISOString().split("T")[0],
+      amount: numericAmount,
+      mode: form.mode.trim() || "Cash",
+      purpose: form.purpose.trim() || "—",
+    };
+    persistReceipts([item, ...receipts]);
+    setForm({
+      receiptNo: "",
+      customer: "",
+      date: new Date().toISOString().split("T")[0],
       mode: "Cash",
-      purpose: "Shower cubicle fittings booking"
-    }
-  ];
+      purpose: "",
+      amount: "",
+    });
+    setShowAddForm(false);
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Archive size={18} className="text-amber-400" />
@@ -3866,46 +4477,147 @@ export function ReceiptArchiveView() {
             Saved register and print copies of all issued digital money receipts
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowAddForm((v) => !v)}
+          className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-md"
+        >
+          <Plus size={14} />
+          <span>{showAddForm ? "Close Form" : "Add Receipt"}</span>
+        </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
-            <tr>
-              <th className="p-3">Receipt No</th>
-              <th className="p-3">Customer</th>
-              <th className="p-3">Date</th>
-              <th className="p-3">Payment Method</th>
-              <th className="p-3">Purpose / Description</th>
-              <th className="p-3 text-right">Amount Collected</th>
-              <th className="p-3 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60 text-slate-200">
-            {receipts.map((r) => (
-              <tr key={r.id} className="hover:bg-slate-800/40 transition-colors">
-                <td className="p-3 font-mono font-bold text-amber-400">{r.receiptNo}</td>
-                <td className="p-3 font-bold text-white">{r.customer}</td>
-                <td className="p-3 font-mono text-slate-400">{r.date}</td>
-                <td className="p-3 text-emerald-400">{r.mode}</td>
-                <td className="p-3 text-slate-300">{r.purpose}</td>
-                <td className="p-3 text-right font-mono font-bold text-emerald-400 text-sm">
-                  ৳{r.amount.toLocaleString()}
-                </td>
-                <td className="p-3 text-center">
-                  <button
-                    onClick={() => window.print()}
-                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center gap-1 mx-auto cursor-pointer"
-                  >
-                    <Printer size={12} />
-                    <span>Print Receipt</span>
-                  </button>
-                </td>
+      {showAddForm && (
+        <form onSubmit={handleAddReceipt} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Receipt No</label>
+              <input
+                type="text"
+                value={form.receiptNo}
+                onChange={(e) => setForm({ ...form, receiptNo: e.target.value })}
+                placeholder="Auto-generated if blank"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-amber-300 font-mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Customer *</label>
+              <input
+                type="text"
+                required
+                value={form.customer}
+                onChange={(e) => setForm({ ...form, customer: e.target.value })}
+                placeholder="Customer or company name"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Date</label>
+              <input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Payment Method</label>
+              <input
+                type="text"
+                value={form.mode}
+                onChange={(e) => setForm({ ...form, mode: e.target.value })}
+                placeholder="Cash, Bank, bKash..."
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Amount (৳) *</label>
+              <input
+                type="number"
+                required
+                min="1"
+                step="any"
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                placeholder="0"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-emerald-300 font-mono font-bold focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Purpose / Description</label>
+              <input
+                type="text"
+                value={form.purpose}
+                onChange={(e) => setForm({ ...form, purpose: e.target.value })}
+                placeholder="Payment description"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl cursor-pointer transition-colors"
+          >
+            Save Receipt
+          </button>
+        </form>
+      )}
+
+      {receipts.length === 0 ? (
+        <div className="p-10 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
+          No money receipts saved yet. Click <strong className="text-amber-300">Add Receipt</strong> when you are ready to record one.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
+              <tr>
+                <th className="p-3">Receipt No</th>
+                <th className="p-3">Customer</th>
+                <th className="p-3">Date</th>
+                <th className="p-3">Payment Method</th>
+                <th className="p-3">Purpose / Description</th>
+                <th className="p-3 text-right">Amount Collected</th>
+                <th className="p-3 text-center">Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              {receipts.map((r) => (
+                <tr key={r.id} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 font-mono font-bold text-amber-400">{r.receiptNo}</td>
+                  <td className="p-3 font-bold text-white">{r.customer}</td>
+                  <td className="p-3 font-mono text-slate-400">{r.date}</td>
+                  <td className="p-3 text-emerald-400">{r.mode}</td>
+                  <td className="p-3 text-slate-300">{r.purpose}</td>
+                  <td className="p-3 text-right font-mono font-bold text-emerald-400 text-sm">
+                    ৳{r.amount.toLocaleString()}
+                  </td>
+                  <td className="p-3 text-center">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Printer size={12} />
+                        <span>Print</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => persistReceipts(receipts.filter((item) => item.id !== r.id))}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
+                        title="Delete receipt"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -4513,87 +5225,267 @@ export function ExpenseDetailsView({
   );
 }
 
+interface StoreTransferItem {
+  id: string;
+  transferNo: string;
+  from: string;
+  to: string;
+  items: string;
+  vehicle: string;
+  driver: string;
+  date: string;
+  status: "In Transit" | "Received";
+}
+
+const STORE_TRANSFERS_STORAGE_KEY = "hr_store_transfers";
+
 export function StoreTransfersView() {
-  const transfers = [
-    {
-      id: "tr-1",
-      transferNo: "TR-2026-031",
-      from: "Tongi Central Factory",
-      to: "Mirpur Showroom Depot",
-      items: "Transferred goods & frames (20 bundles)",
-      vehicle: "Pickup (Dhaka Metro-Na 11-4455)",
-      driver: "Rafiq Driver (01711-889900)",
-      date: "2026-06-22",
-      status: "In Transit"
-    },
-    {
-      id: "tr-2",
-      transferNo: "TR-2026-030",
-      from: "Tongi Central Factory",
-      to: "Uttara Project Site",
-      items: "Project site material panels",
-      vehicle: "Covered Van (Dhaka Metro-Ta 12-3322)",
-      driver: "Karim Mia (01819-223344)",
-      date: "2026-06-20",
-      status: "Received"
-    }
-  ];
+  const [transfers, setTransfers] = useState<StoreTransferItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORE_TRANSFERS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [form, setForm] = useState({
+    transferNo: "",
+    from: "",
+    to: "",
+    items: "",
+    vehicle: "",
+    driver: "",
+    date: new Date().toISOString().split("T")[0],
+    status: "In Transit" as StoreTransferItem["status"],
+  });
+
+  const persistTransfers = (next: StoreTransferItem[]) => {
+    setTransfers(next);
+    try {
+      localStorage.setItem(STORE_TRANSFERS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const handleAddTransfer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.from.trim() || !form.to.trim() || !form.items.trim()) return;
+    const item: StoreTransferItem = {
+      id: `tr-${Date.now()}`,
+      transferNo: form.transferNo.trim() || `TR-${String(transfers.length + 1).padStart(3, "0")}`,
+      from: form.from.trim(),
+      to: form.to.trim(),
+      items: form.items.trim(),
+      vehicle: form.vehicle.trim() || "—",
+      driver: form.driver.trim() || "—",
+      date: form.date || new Date().toISOString().split("T")[0],
+      status: form.status,
+    };
+    persistTransfers([item, ...transfers]);
+    setForm({
+      transferNo: "",
+      from: "",
+      to: "",
+      items: "",
+      vehicle: "",
+      driver: "",
+      date: new Date().toISOString().split("T")[0],
+      status: "In Transit",
+    });
+    setShowAddForm(false);
+  };
+
+  const toggleStatus = (id: string) => {
+    persistTransfers(
+      transfers.map((t) =>
+        t.id === id ? { ...t, status: t.status === "Received" ? "In Transit" : "Received" } : t
+      )
+    );
+  };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Truck size={18} className="text-amber-400" />
             <span>Store Transfers</span>
           </h3>
           <p className="text-xs text-slate-400">
-            Stock movement challans from central factory to showroom or project sites
+            Track stock movement challans between your warehouses, showrooms, or sites
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowAddForm((v) => !v)}
+          className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-md"
+        >
+          <Plus size={14} />
+          <span>{showAddForm ? "Close Form" : "New Transfer"}</span>
+        </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
-            <tr>
-              <th className="p-3">Transfer No</th>
-              <th className="p-3">Origin & Destination Hub</th>
-              <th className="p-3">Items List</th>
-              <th className="p-3">Vehicle & Driver</th>
-              <th className="p-3">Date</th>
-              <th className="p-3 text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60 text-slate-200">
-            {transfers.map((t) => (
-              <tr key={t.id} className="hover:bg-slate-800/40 transition-colors">
-                <td className="p-3 font-mono font-bold text-amber-400">{t.transferNo}</td>
-                <td className="p-3">
-                  <div className="text-white font-bold">{t.to}</div>
-                  <div className="text-[10px] text-slate-400">From: {t.from}</div>
-                </td>
-                <td className="p-3 text-slate-300">{t.items}</td>
-                <td className="p-3">
-                  <div className="text-slate-200 font-mono text-[11px]">{t.vehicle}</div>
-                  <div className="text-[10px] text-slate-400">{t.driver}</div>
-                </td>
-                <td className="p-3 font-mono text-slate-400">{t.date}</td>
-                <td className="p-3 text-center">
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                      t.status === "Received" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300 animate-pulse"
-                    )}
-                  >
-                    {t.status === "Received" ? "Received" : "In Transit"}
-                  </span>
-                </td>
+      {showAddForm && (
+        <form onSubmit={handleAddTransfer} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Transfer No</label>
+              <input
+                type="text"
+                value={form.transferNo}
+                onChange={(e) => setForm({ ...form, transferNo: e.target.value })}
+                placeholder="Auto-generated if blank"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-amber-300 font-mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">From Location *</label>
+              <input
+                type="text"
+                required
+                value={form.from}
+                onChange={(e) => setForm({ ...form, from: e.target.value })}
+                placeholder="Origin warehouse or store"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">To Location *</label>
+              <input
+                type="text"
+                required
+                value={form.to}
+                onChange={(e) => setForm({ ...form, to: e.target.value })}
+                placeholder="Destination showroom or site"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-slate-300 font-semibold block mb-1">Items List *</label>
+              <input
+                type="text"
+                required
+                value={form.items}
+                onChange={(e) => setForm({ ...form, items: e.target.value })}
+                placeholder="Items and quantities being transferred"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Date</label>
+              <input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Vehicle</label>
+              <input
+                type="text"
+                value={form.vehicle}
+                onChange={(e) => setForm({ ...form, vehicle: e.target.value })}
+                placeholder="Pickup / Van number"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Driver</label>
+              <input
+                type="text"
+                value={form.driver}
+                onChange={(e) => setForm({ ...form, driver: e.target.value })}
+                placeholder="Driver name & phone"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as StoreTransferItem["status"] })}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              >
+                <option value="In Transit">In Transit</option>
+                <option value="Received">Received</option>
+              </select>
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl cursor-pointer transition-colors"
+          >
+            Save Transfer
+          </button>
+        </form>
+      )}
+
+      {transfers.length === 0 ? (
+        <div className="p-10 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
+          No store transfers recorded yet. Click <strong className="text-amber-300">New Transfer</strong> when you are ready to add one.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] font-mono border-b border-slate-800">
+              <tr>
+                <th className="p-3">Transfer No</th>
+                <th className="p-3">Origin &amp; Destination Hub</th>
+                <th className="p-3">Items List</th>
+                <th className="p-3">Vehicle &amp; Driver</th>
+                <th className="p-3">Date</th>
+                <th className="p-3 text-center">Status</th>
+                <th className="p-3 text-center">Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              {transfers.map((t) => (
+                <tr key={t.id} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 font-mono font-bold text-amber-400">{t.transferNo}</td>
+                  <td className="p-3">
+                    <div className="text-white font-bold">{t.to}</div>
+                    <div className="text-[10px] text-slate-400">From: {t.from}</div>
+                  </td>
+                  <td className="p-3 text-slate-300">{t.items}</td>
+                  <td className="p-3">
+                    <div className="text-slate-200 font-mono text-[11px]">{t.vehicle}</div>
+                    <div className="text-[10px] text-slate-400">{t.driver}</div>
+                  </td>
+                  <td className="p-3 font-mono text-slate-400">{t.date}</td>
+                  <td className="p-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => toggleStatus(t.id)}
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer",
+                        t.status === "Received"
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-amber-500/20 text-amber-300"
+                      )}
+                      title="Click to toggle status"
+                    >
+                      {t.status}
+                    </button>
+                  </td>
+                  <td className="p-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => persistTransfers(transfers.filter((item) => item.id !== t.id))}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
+                      title="Delete transfer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

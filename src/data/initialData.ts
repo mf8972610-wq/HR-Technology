@@ -52,7 +52,7 @@ export const INITIAL_DATABASES: DatabaseConfig[] = [
     catalog: 'MainDatabase',
     server: 'Jahid\\SQLEXPRESS',
     port: 1433,
-    userId: 'interthaiuser',
+    userId: 'admin',
     isActive: true,
     description: 'Primary Production & Sales DB for Architectural Glass & Aluminium',
   },

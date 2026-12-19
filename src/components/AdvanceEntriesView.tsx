@@ -47,32 +47,62 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAdvance, setEditingAdvance] = useState<SalaryAdvance | null>(null);
 
+  const MONTH_NAMES = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+  ];
+
+  const normalizeMonthKey = (raw: string): string => {
+    const str = (raw || '').trim();
+    if (!str) return '';
+    if (/^\d{4}-\d{2}/.test(str)) return str.slice(0, 7);
+    const parts = str.split(/\s+/);
+    if (parts.length >= 2) {
+      const mIdx = MONTH_NAMES.indexOf(parts[0].toLowerCase());
+      const yr = parts.find((p) => /^\d{4}$/.test(p));
+      if (mIdx >= 0 && yr) {
+        return `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+      }
+    }
+    return str.toLowerCase();
+  };
+
+  const toInputMonth = (raw: string): string => {
+    const key = normalizeMonthKey(raw);
+    return /^\d{4}-\d{2}$/.test(key) ? key : new Date().toISOString().slice(0, 7);
+  };
+
   // Form State
   const [employeeId, setEmployeeId] = useState(employees[0]?.id || '');
-  const [amount, setAmount] = useState<number>(2000);
+  const [amount, setAmount] = useState<number>(0);
   const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [deductionMonth, setDeductionMonth] = useState<string>(selectedMonth);
-  const [reason, setReason] = useState<string>('Emergency family expense');
+  const [deductionMonth, setDeductionMonth] = useState<string>(() => toInputMonth(selectedMonth));
+  const [reason, setReason] = useState<string>('');
   const [paymentMode, setPaymentMode] = useState<'Cash' | 'bKash' | 'Bank Transfer'>('Cash');
-  const [approvedBy, setApprovedBy] = useState<string>('Haji Md. Noor Islam');
+  const [approvedBy, setApprovedBy] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
 
   const selectedEmployee = useMemo(() => {
     return employees.find((e) => e.id === employeeId) || employees[0];
   }, [employees, employeeId]);
 
-  // Filtered advances
+  const selectedMonthKey = normalizeMonthKey(selectedMonth);
+
+  // Filtered advances (matches both "December 2026" and "2026-12" formats)
   const filteredAdvances = useMemo(() => {
     return advances.filter((adv) => {
-      const matchesMonth = !selectedMonth || adv.deductionMonth === selectedMonth || adv.month === selectedMonth;
-      const matchesSearch = 
+      const matchesMonth =
+        !selectedMonthKey ||
+        normalizeMonthKey(adv.deductionMonth) === selectedMonthKey ||
+        normalizeMonthKey(adv.month) === selectedMonthKey;
+      const matchesSearch =
         adv.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         adv.advanceNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        adv.reason.toLowerCase().includes(searchTerm.toLowerCase());
+        (adv.reason || '').toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'All' || adv.status === statusFilter;
       return matchesMonth && matchesSearch && matchesStatus;
     });
-  }, [advances, selectedMonth, searchTerm, statusFilter]);
+  }, [advances, selectedMonthKey, searchTerm, statusFilter]);
 
   // Totals
   const totalAdvancesAmount = useMemo(() => {
@@ -90,12 +120,12 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
     } else if (employees.length > 0) {
       setEmployeeId(employees[0].id);
     }
-    setAmount(2000);
+    setAmount(0);
     setDate(new Date().toISOString().slice(0, 10));
-    setDeductionMonth(selectedMonth);
-    setReason('Emergency family expenses');
+    setDeductionMonth(toInputMonth(selectedMonth));
+    setReason('');
     setPaymentMode('Cash');
-    setApprovedBy('Haji Md. Noor Islam');
+    setApprovedBy('');
     setNotes('');
     setIsModalOpen(true);
   };
@@ -105,7 +135,7 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
     setEmployeeId(adv.employeeId);
     setAmount(adv.amount);
     setDate(adv.date);
-    setDeductionMonth(adv.deductionMonth);
+    setDeductionMonth(toInputMonth(adv.deductionMonth || selectedMonth));
     setReason(adv.reason);
     setPaymentMode(adv.paymentMode);
     setApprovedBy(adv.approvedBy);
@@ -115,21 +145,24 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const emp = employees.find((e) => e.id === employeeId);
-    if (!emp) return;
+    const emp = employees.find((e) => e.id === employeeId) || employees[0];
+    const numericAmount = Number(amount);
+    if (!emp || !numericAmount || numericAmount <= 0) return;
+
+    const normalizedDeductionMonth = toInputMonth(deductionMonth || selectedMonth);
 
     if (editingAdvance) {
       onUpdateAdvance({
         ...editingAdvance,
         employeeId: emp.id,
         employeeName: emp.name,
-        amount: Number(amount),
+        amount: numericAmount,
         date,
-        deductionMonth,
+        deductionMonth: normalizedDeductionMonth,
         month: date.slice(0, 7),
-        reason,
+        reason: reason.trim() || 'Advance',
         paymentMode,
-        approvedBy,
+        approvedBy: approvedBy.trim() || 'Admin',
         notes,
       });
     } else {
@@ -138,13 +171,13 @@ export const AdvanceEntriesView: React.FC<AdvanceEntriesViewProps> = ({
         advanceNo: `ADV-${date.replace(/-/g, '').slice(0, 6)}-${Math.floor(100 + Math.random() * 900)}`,
         employeeId: emp.id,
         employeeName: emp.name,
-        amount: Number(amount),
+        amount: numericAmount,
         date,
-        deductionMonth,
+        deductionMonth: normalizedDeductionMonth,
         month: date.slice(0, 7),
-        reason,
+        reason: reason.trim() || 'Advance',
         paymentMode,
-        approvedBy,
+        approvedBy: approvedBy.trim() || 'Admin',
         status: 'Approved',
         receiptVoucherNo: `V-ADV-${Math.floor(1000 + Math.random() * 9000)}`,
         notes,

@@ -112,17 +112,4 @@ export const TERIZ_LEDGER_ENTRIES: LedgerEntry[] = [];
 
 export const TERIZ_SALES_REGISTER: SalesRegisterItem[] = [];
 
-export const TERIZ_REGIONS = [
-  'Meghna: Zone-28',
-  'Shekherchar: Zone-03',
-  'Kendua: Zone-24',
-  'Companiganj: Zone-09',
-  'Saidpur: Zone-07',
-  'Naogaon: Zone-35',
-  'Noapara: Zone-19',
-  'Narsingdi: Zone-10',
-  'Narayanganj: Zone-41',
-  'Khulna: Zone-15',
-  'Bogura: Zone-02',
-  'Chattogram: Zone-22',
-];
+export const TERIZ_REGIONS: string[] = [];

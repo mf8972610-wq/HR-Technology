@@ -67,19 +67,50 @@ export interface TriCalendarDateTime {
   hj: string;
 }
 
-const HIJRI_MONTHS_EN = [
-  'Muharram',
-  'Safar',
-  'Rabi al-Awwal',
-  'Rabi al-Thani',
-  'Jumada al-Ula',
-  'Jumada al-Thani',
-  'Rajab',
-  'Shaban',
-  'Ramadan',
-  'Shawwal',
-  'Dhu al-Qadah',
-  'Dhu al-Hijjah',
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+function toBanglaDigits(num: number | string): string {
+  return String(num).replace(/[0-9]/g, (d) => BN_DIGITS[parseInt(d, 10)]);
+}
+
+const BN_WEEKDAYS = [
+  'রবিবার',
+  'সোমবার',
+  'মঙ্গলবার',
+  'বুধবার',
+  'বৃহস্পতিবার',
+  'শুক্রবার',
+  'শনিবার',
+];
+
+const BN_MONTHS = [
+  'বৈশাখ',
+  'জ্যৈষ্ঠ',
+  'আষাঢ়',
+  'শ্রাবণ',
+  'ভাদ্র',
+  'আশ্বিন',
+  'কার্তিক',
+  'অগ্রহায়ণ',
+  'পৌষ',
+  'মাঘ',
+  'ফাল্গুন',
+  'চৈত্র',
+];
+
+const HIJRI_MONTHS_BN = [
+  'মুহররম',
+  'সফর',
+  'রবিউল আউয়াল',
+  'রবিউস সানি',
+  'জমাদিউল আউয়াল',
+  'জমাদিউস সানি',
+  'রজব',
+  'শাবান',
+  'রমজান',
+  'শাওয়াল',
+  'জিলকদ',
+  'জিলহজ',
 ];
 
 function computeFallbackHijri(date: Date): { day: number; month: number; year: number } {
@@ -147,20 +178,6 @@ export function getTriCalendarDateTime(now: Date = new Date()): TriCalendarDateT
   const enLine1 = `${enMonthDay},`;
   const en = `${enLine1} ${enYear} | ${enTime}`;
 
-  const bnMonths = [
-    'Baishakh',
-    'Joishtho',
-    'Asharh',
-    'Shrabon',
-    'Bhadro',
-    'Ashwin',
-    'Kartik',
-    'Agrahayan',
-    'Poush',
-    'Magh',
-    'Falgun',
-    'Chaitra',
-  ];
   const y = now.getFullYear();
   const startThisYear = Date.UTC(y, 3, 14);
   const currentUTC = Date.UTC(y, now.getMonth(), now.getDate());
@@ -188,14 +205,14 @@ export function getTriCalendarDateTime(now: Date = new Date()): TriCalendarDateT
     rem -= monthLengths[mIdx];
     mIdx++;
   }
-  const bn = `${toBengaliNumber(rem + 1)} ${bnMonths[mIdx]} ${toBengaliNumber(bnYear)}`;
+  const bn = `${toBanglaDigits(rem + 1)} ${BN_MONTHS[mIdx]} ${toBanglaDigits(bnYear)}`;
 
   // Islamic Hijri day transitions at Maghrib (~6:00 PM local time)
   const hijriEffectiveDate = new Date(now.getTime() + 6 * 60 * 60 * 1000);
   const { day: hjDayNum, month: hjMonthNum, year: hjYearNum } = extractHijriParts(hijriEffectiveDate);
-  const hjWeekday = `${ENGLISH_WEEKDAYS[now.getDay()]},`;
-  const hjMonthName = HIJRI_MONTHS_EN[hjMonthNum - 1] || HIJRI_MONTHS_EN[0];
-  const hjDate = `${hjDayNum} ${hjMonthName}, ${hjYearNum} AH`;
+  const hjWeekday = `${BN_WEEKDAYS[now.getDay()]},`;
+  const hjMonthName = HIJRI_MONTHS_BN[hjMonthNum - 1] || HIJRI_MONTHS_BN[0];
+  const hjDate = `${toBanglaDigits(hjDayNum)} ${hjMonthName}, ${toBanglaDigits(hjYearNum)} হিজরি`;
 
   return {
     enLine1,

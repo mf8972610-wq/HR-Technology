@@ -522,11 +522,35 @@ export function HRApp() {
     }
   }, [showSalaryEmpModal]);
 
-  const rebuildEntriesForEmployees = (empList: Employee[], targetMonth = selectedSalaryMonth) => {
+  const normalizeSalaryMonthKey = (raw: string): string => {
+    const str = (raw || "").trim();
+    if (!str) return "";
+    if (/^\d{4}-\d{2}/.test(str)) return str.slice(0, 7);
+    const months = [
+      "january", "february", "march", "april", "may", "june",
+      "july", "august", "september", "october", "november", "december",
+    ];
+    const parts = str.split(/\s+/);
+    if (parts.length >= 2) {
+      const mIdx = months.indexOf(parts[0].toLowerCase());
+      const yr = parts.find((p) => /^\d{4}$/.test(p));
+      if (mIdx >= 0 && yr) {
+        return `${yr}-${String(mIdx + 1).padStart(2, "0")}`;
+      }
+    }
+    return str.toLowerCase();
+  };
+
+  const rebuildEntriesForEmployees = (
+    empList: Employee[],
+    targetMonth = selectedSalaryMonth,
+    advancesList: SalaryAdvance[] = salaryAdvances
+  ) => {
     const workingDays = 26;
+    const targetKey = normalizeSalaryMonthKey(targetMonth);
     return empList.map((emp) => {
       const existing = salaryEntries.find(
-        (e) => e.employeeId === emp.id && e.month === targetMonth
+        (e) => e.employeeId === emp.id && normalizeSalaryMonthKey(e.month) === targetKey
       );
       const dutyDays = existing ? existing.dutyDays : 26;
       const absentDays = existing ? existing.absentDays : 0;
@@ -540,10 +564,13 @@ export function HRApp() {
       const totalAllowance = emp.houseRent + emp.foodAllowance + emp.conveyance;
       const grossPayable = emp.basicSalary + totalAllowance + overtimeAmount + bonusAmount;
 
-      const empAdvances = salaryAdvances.filter(
-        (a) => a.employeeId === emp.id && (a.deductionMonth === targetMonth || a.month === targetMonth)
+      const empAdvances = advancesList.filter(
+        (a) =>
+          a.employeeId === emp.id &&
+          (normalizeSalaryMonthKey(a.deductionMonth) === targetKey ||
+            normalizeSalaryMonthKey(a.month) === targetKey)
       );
-      const advanceDeduction = empAdvances.reduce((sum, a) => sum + a.amount, 0);
+      const advanceDeduction = empAdvances.reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
       const totalDeductions = absentDeduction + advanceDeduction + otherDeductions;
       const netPayable = grossPayable - totalDeductions;
 
@@ -672,72 +699,20 @@ export function HRApp() {
   };
 
   // Recalculate salary sheet entries when month or advances change
-  const handleRecalculateSheet = () => {
-    const workingDays = 26;
-    const recalculated = salaryEmployees.map((emp) => {
-      const existing = salaryEntries.find(
-        (e) => e.employeeId === emp.id && e.month === selectedSalaryMonth
-      );
-
-      const dutyDays = existing ? existing.dutyDays : 26;
-      const absentDays = existing ? existing.absentDays : 0;
-      const overtimeHours = existing ? existing.overtimeHours : 15;
-      const bonusAmount = existing ? existing.bonusAmount : 0;
-      const otherDeductions = existing ? existing.otherDeductions : 0;
-
-      const perDaySalary = Math.round(emp.basicSalary / workingDays);
-      const absentDeduction = absentDays * perDaySalary;
-      const overtimeAmount = overtimeHours * emp.overtimeHourlyRate;
-      const totalAllowance = emp.houseRent + emp.foodAllowance + emp.conveyance;
-      const grossPayable = emp.basicSalary + totalAllowance + overtimeAmount + bonusAmount;
-
-      const empAdvances = salaryAdvances.filter(
-        (a) => a.employeeId === emp.id && (a.deductionMonth === selectedSalaryMonth || a.month === selectedSalaryMonth)
-      );
-      const advanceDeduction = empAdvances.reduce((sum, a) => sum + a.amount, 0);
-      const totalDeductions = absentDeduction + advanceDeduction + otherDeductions;
-      const netPayable = grossPayable - totalDeductions;
-
-      return {
-        id: `sal-${selectedSalaryMonth.replace(/\s+/g, '-')}-${emp.id}`,
-        month: selectedSalaryMonth,
-        employeeId: emp.id,
-        empCode: emp.empId,
-        employeeName: emp.name,
-        designation: emp.designation,
-        department: emp.department,
-        basicSalary: emp.basicSalary,
-        houseRent: emp.houseRent,
-        foodAllowance: emp.foodAllowance,
-        conveyance: emp.conveyance,
-        totalAllowance,
-        workingDaysInMonth: workingDays,
-        dutyDays,
-        absentDays,
-        absentDeduction,
-        overtimeHours,
-        overtimeHourlyRate: emp.overtimeHourlyRate,
-        overtimeAmount,
-        bonusAmount,
-        grossPayable,
-        advanceDeduction,
-        otherDeductions,
-        totalDeductions,
-        netPayable,
-        paymentStatus: existing ? existing.paymentStatus : ("Unpaid" as const),
-        paymentMode: emp.paymentMethod as any,
-        voucherNo: `V-${emp.empId}`,
-        rowColor: emp.rowColor,
-        remarks: `${selectedSalaryMonth} salary statement`,
-      };
-    });
-
+  const handleRecalculateSheet = (overrideAdvances?: SalaryAdvance[], targetMonth = selectedSalaryMonth) => {
+    const recalculated = rebuildEntriesForEmployees(
+      salaryEmployees,
+      targetMonth,
+      overrideAdvances ?? salaryAdvances
+    );
     setSalaryEntries(recalculated);
-    setCustomAlert({
-      title: "Salary Sheet Updated",
-      message: `Salary and advance calculations refreshed for ${salaryEmployees.length} employee(s) for ${selectedSalaryMonth}.`,
-      type: "success",
-    });
+    if (!overrideAdvances) {
+      setCustomAlert({
+        title: "Salary Sheet Updated",
+        message: `Salary and advance calculations refreshed for ${salaryEmployees.length} employee(s) for ${targetMonth}.`,
+        type: "success",
+      });
+    }
   };
 
   const handleUpdateSalaryEntry = (updatedEntry: SalarySheetEntry) => {
@@ -761,7 +736,7 @@ export function HRApp() {
       date: new Date().toISOString().slice(0, 10),
       category: "Staff Salary",
       amount: totalDisbursed,
-      note: `${companyProfile.name} - ${selectedSalaryMonth} Full Payroll Disbursed (${updated.length} staff)`,
+      note: `${companyProfile.name} - ${selectedSalaryMonth} Full Salary Disbursed (${updated.length} staff)`,
     };
     setExpenses((prev) => [newExpense, ...prev]);
 
@@ -1867,7 +1842,7 @@ export function HRApp() {
                 </button>
               );
             })}
-            {/* Quick link to Salary Sheet for payroll */}
+            {/* Quick link to Salary Sheet */}
             <button
               onClick={() => {
                 setActivePage("miscellaneous");
@@ -1885,7 +1860,7 @@ export function HRApp() {
               )}
             >
               <FileSpreadsheet size={14} />
-              <span className="truncate">Monthly Payroll</span>
+              <span className="truncate">Monthly Salary</span>
             </button>
             {/* Quick trigger for Current Month Salary Sheet Print Preview */}
             <button
@@ -1902,7 +1877,7 @@ export function HRApp() {
               title="Salary sheet print preview for current month"
             >
               <Printer size={14} className="text-indigo-400" />
-              <span className="truncate">Payroll Print Preview</span>
+              <span className="truncate">Salary Print Preview</span>
             </button>
           </div>
 
@@ -2311,7 +2286,7 @@ export function HRApp() {
                         setGlobalMenuDropdown(null);
                         setCustomAlert({
                           title: `${companyProfile.bengaliName} • Version 4.2`,
-                          message: "Integrated sales, purchase, stock, accounting ledger, and payroll management software.",
+                          message: "Integrated sales, purchase, stock, accounting ledger, and salary management software.",
                           type: "info",
                         });
                       }}
@@ -2434,7 +2409,7 @@ export function HRApp() {
                     ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30"
                     : "text-slate-300 hover:text-white hover:bg-slate-800"
                 )}
-                title="Miscellaneous (Payroll, Cash Book, Journal, Ledger)"
+                title="Miscellaneous (Salary, Cash Book, Journal, Ledger)"
               >
                 <Layers size={13} className={(activePage === "miscellaneous" || activePage === "salarySheet" || activePage === "advanceEntries" || activePage === "matchingPrintSheet" || activePage === "staff") ? "text-slate-950" : "text-amber-400"} />
                 <span>Miscellaneous</span>
@@ -3578,7 +3553,7 @@ export function HRApp() {
           )}
 
           {/* ======================================================== */}
-          {/* MODULE: MISCELLANEOUS & PAYROLL */}
+          {/* MODULE: MISCELLANEOUS & SALARY */}
           {/* ======================================================== */}
           {(activePage === "miscellaneous" || activePage === "salarySheet" || activePage === "advanceEntries" || activePage === "matchingPrintSheet" || activePage === "staff") && (
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -3587,7 +3562,7 @@ export function HRApp() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      Miscellaneous &amp; Payroll
+                      Miscellaneous &amp; Salary
                     </span>
                     <span className="text-[11px] text-slate-400 font-mono">Accounts &amp; Staff</span>
                   </div>
@@ -3597,7 +3572,7 @@ export function HRApp() {
                   </h2>
                 </div>
 
-                {/* Sub-Tabs for Miscellaneous & Payroll */}
+                {/* Sub-Tabs for Miscellaneous & Salary */}
                 <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs flex-wrap">
                   {[
                     { tab: "salarySheet" as const, label: "Salary Sheet", icon: FileSpreadsheet },
@@ -3719,7 +3694,7 @@ export function HRApp() {
                   selectedMonth={selectedSalaryMonth}
                   setSelectedMonth={(m) => {
                     setSelectedSalaryMonth(m);
-                    const recalculated = generateInitialSalarySheet(m);
+                    const recalculated = rebuildEntriesForEmployees(salaryEmployees, m, salaryAdvances);
                     setSalaryEntries(recalculated);
                   }}
                   onUpdateEntry={handleUpdateSalaryEntry}
@@ -3765,22 +3740,26 @@ export function HRApp() {
                   advances={salaryAdvances}
                   employees={salaryEmployees}
                   selectedMonth={selectedSalaryMonth}
-                  setSelectedMonth={(m) => setSelectedSalaryMonth(m)}
+                  setSelectedMonth={(m) => {
+                    setSelectedSalaryMonth(m);
+                    setSalaryEntries(rebuildEntriesForEmployees(salaryEmployees, m, salaryAdvances));
+                  }}
                   onAddAdvance={(newAdv) => {
-                    setSalaryAdvances((prev) => [newAdv, ...prev]);
-                    handleRecalculateSheet();
+                    const nextAdvances = [newAdv, ...salaryAdvances];
+                    setSalaryAdvances(nextAdvances);
+                    setSalaryEntries(rebuildEntriesForEmployees(salaryEmployees, selectedSalaryMonth, nextAdvances));
                   }}
                   onUpdateAdvance={(updated) => {
-                    setSalaryAdvances((prev) =>
-                      prev.map((a) => (a.id === updated.id ? updated : a))
-                    );
-                    handleRecalculateSheet();
+                    const nextAdvances = salaryAdvances.map((a) => (a.id === updated.id ? updated : a));
+                    setSalaryAdvances(nextAdvances);
+                    setSalaryEntries(rebuildEntriesForEmployees(salaryEmployees, selectedSalaryMonth, nextAdvances));
                   }}
                   onDeleteAdvance={(id) => {
-                    setSalaryAdvances((prev) => prev.filter((a) => a.id !== id));
-                    handleRecalculateSheet();
+                    const nextAdvances = salaryAdvances.filter((a) => a.id !== id);
+                    setSalaryAdvances(nextAdvances);
+                    setSalaryEntries(rebuildEntriesForEmployees(salaryEmployees, selectedSalaryMonth, nextAdvances));
                   }}
-                  onSyncWithSalarySheet={handleRecalculateSheet}
+                  onSyncWithSalarySheet={() => handleRecalculateSheet()}
                   onGoToSalarySheet={() => {
                     setActivePage("miscellaneous");
                     setMiscViewMode("subtab");
@@ -4381,7 +4360,7 @@ export function HRApp() {
                     <div className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
                       <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm">
                         <RotateCcw size={18} />
-                        <span>Reset Employees &amp; Payroll</span>
+                        <span>Reset Employees &amp; Salary</span>
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
                         Clear the employee directory, advances, and salary sheets if you want to start over cleanly.
