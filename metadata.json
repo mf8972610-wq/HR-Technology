@@ -1,0 +1,6 @@
+{
+  "name": "Inter Thai Salary Sheet",
+  "description": "Comprehensive salary sheet management system for Inter Thai Aluminium & Glass House, featuring employee management, advance entries, and matching custom print-styled salary sheet.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

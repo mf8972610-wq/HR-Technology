@@ -1,0 +1,41 @@
+appId: com.hrtechnology.erp
+productName: HR Technology
+copyright: Copyright © HR Technology
+
+directories:
+  output: release
+  buildResources: resources
+
+files:
+  - main.cjs
+  - preload.cjs
+  - package.json
+  - resources/icon.png
+  - resources/icon.ico
+  - from: ../dist
+    to: dist
+    filter:
+      - "**/*"
+      - "!assets/aistudio/**/*"
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName}-Setup-${version}.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+
+# অটো-আপডেট চালু করতে নিচে আপনার GitHub owner এবং repo নাম বসিয়ে কমেন্ট (#) খুলে দিন:
+# publish:
+#   provider: github
+#   owner: YOUR_GITHUB_USERNAME
+#   repo: YOUR_REPO_NAME

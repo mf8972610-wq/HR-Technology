@@ -1,0 +1,19 @@
+{
+  "name": "hr-technology-desktop",
+  "version": "1.0.0",
+  "description": "HR Technology — Windows Desktop App (.exe) with Auto-Update",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:web": "npm --prefix .. run build",
+    "dist:win": "electron-builder --win --x64 --config electron-builder.yml",
+    "release:win": "npm run build:web && electron-builder --win --x64 --publish always --config electron-builder.yml"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8"
+  }
+}

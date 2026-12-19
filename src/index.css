@@ -1,0 +1,522 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply antialiased select-none text-slate-800 bg-slate-900;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Calibri, Helvetica, Arial, sans-serif;
+  }
+  
+  /* Smooth theme transitions */
+  * {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 400ms;
+  }
+}
+
+/* DevExpress 'The Bezier' Dynamic Custom Accent & Surface Palette */
+.theme-bezier {
+  --bezier-accent: #d97706;
+  --bezier-accent-hover: #b45309;
+  --bezier-accent-active: #92400e;
+  --bezier-accent-light: #fef3c7;
+  --bezier-accent-light-border: #fde68a;
+  --bezier-accent-text: #92400e;
+  --bezier-accent-glow: rgba(217, 119, 6, 0.25);
+  --bezier-surface-dark: #18181b;
+  --bezier-surface-header: #27272a;
+  --bezier-surface-card: #3f3f46;
+  --bezier-surface-border: #52525b;
+}
+
+/* Primary Accent Replacements for Blue Tones when Bezier Skin is active */
+.theme-bezier .bg-blue-600,
+.theme-bezier .bg-blue-700,
+.theme-bezier [class*="bg-blue-600"]:not(.preserve-color),
+.theme-bezier [class*="bg-blue-700"]:not(.preserve-color) {
+  background-color: var(--bezier-accent) !important;
+}
+
+.theme-bezier button.bg-blue-600:hover,
+.theme-bezier button.bg-blue-700:hover,
+.theme-bezier [class*="hover:bg-blue-700"]:hover:not(.preserve-color),
+.theme-bezier [class*="hover:bg-blue-800"]:hover:not(.preserve-color) {
+  background-color: var(--bezier-accent-hover) !important;
+}
+
+.theme-bezier .text-blue-600,
+.theme-bezier [class*="text-blue-600"]:not(.preserve-color) {
+  color: var(--bezier-accent) !important;
+}
+
+.theme-bezier .text-blue-700,
+.theme-bezier .text-blue-800,
+.theme-bezier .text-blue-900,
+.theme-bezier [class*="text-blue-700"]:not(.preserve-color),
+.theme-bezier [class*="text-blue-800"]:not(.preserve-color) {
+  color: var(--bezier-accent-text) !important;
+}
+
+.theme-bezier .bg-blue-50,
+.theme-bezier [class*="bg-blue-50"]:not(.preserve-color) {
+  background-color: var(--bezier-accent-light) !important;
+}
+
+.theme-bezier .bg-blue-100,
+.theme-bezier [class*="bg-blue-100"]:not(.preserve-color) {
+  background-color: var(--bezier-accent-light) !important;
+}
+
+.theme-bezier .border-blue-400,
+.theme-bezier .border-blue-500,
+.theme-bezier .border-blue-600,
+.theme-bezier [class*="border-blue-400"]:not(.preserve-color),
+.theme-bezier [class*="border-blue-500"]:not(.preserve-color),
+.theme-bezier [class*="border-blue-600"]:not(.preserve-color) {
+  border-color: var(--bezier-accent) !important;
+}
+
+.theme-bezier .border-blue-200,
+.theme-bezier .border-blue-300,
+.theme-bezier [class*="border-blue-200"]:not(.preserve-color),
+.theme-bezier [class*="border-blue-300"]:not(.preserve-color) {
+  border-color: var(--bezier-accent-light-border) !important;
+}
+
+.theme-bezier [class*="ring-blue-400"],
+.theme-bezier [class*="ring-blue-500"],
+.theme-bezier [class*="focus:ring-blue-500"]:focus {
+  --tw-ring-color: var(--bezier-accent) !important;
+}
+
+/* Surface / Tone Replacements for Default Slate Tones when Bezier Skin is active */
+.theme-bezier.bg-slate-900,
+.theme-bezier [class*="bg-slate-900"]:not(.preserve-slate),
+.theme-bezier header.bg-slate-900 {
+  background-color: var(--bezier-surface-dark) !important;
+}
+
+.theme-bezier .bg-slate-850,
+.theme-bezier [class*="bg-slate-850"]:not(.preserve-slate) {
+  background-color: var(--bezier-surface-header) !important;
+}
+
+.theme-bezier .bg-slate-800:not(button),
+.theme-bezier [class*="bg-slate-800"]:not(button):not(input):not(.preserve-slate) {
+  background-color: var(--bezier-surface-header) !important;
+}
+
+.theme-bezier .border-slate-700,
+.theme-bezier [class*="border-slate-700"]:not(.preserve-slate) {
+  border-color: var(--bezier-surface-border) !important;
+}
+
+.theme-bezier .border-slate-800,
+.theme-bezier [class*="border-slate-800"]:not(.preserve-slate) {
+  border-color: var(--bezier-surface-border) !important;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 6mm 6mm 15mm 6mm;
+  }
+  
+  html, body, #root, #root > div {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-voucher, #printable-voucher * {
+    visibility: visible;
+  }
+
+  /* Flexbox transformation for #printable-voucher: Positioned at top of Page 1 and horizontally centered */
+  #printable-voucher {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 6mm 6mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    font-variant-numeric: tabular-nums !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ensure child containers and tables center cleanly without left-alignment clipping */
+  #printable-voucher > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    align-self: center !important;
+  }
+
+  /* Prevent horizontal scrolling or clipping on table containers */
+  #printable-voucher div,
+  #printable-voucher .overflow-x-auto {
+    overflow: visible !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  /* Table borders rendered perfectly in print */
+  #printable-voucher table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    border: 1.5px solid #1e293b !important;
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #printable-voucher th,
+  #printable-voucher td {
+    border: 1px solid #475569 !important;
+    padding: 3px 4px !important;
+    font-size: 8.2px !important;
+    line-height: 1.2 !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* =========================================================================
+     CSS MEDIA QUERY RULES: A4 VS LETTER PRINT PAGE SIZE AUTO-ADJUSTMENT
+     ========================================================================= */
+
+  /* 
+   * A4 Landscape:
+   * Width 297mm (11.69in / ~1122.5px), aspect-ratio ~1.414.
+   * Generous horizontal room accommodates standard 8.5px font and 3.5px/5px padding.
+   */
+  @media (min-width: 286mm) and (orientation: landscape), 
+         (min-aspect-ratio: 136/100) and (orientation: landscape) {
+    #printable-voucher {
+      padding: 6mm 8mm !important;
+    }
+    #printable-voucher table {
+      width: 100% !important;
+      max-width: 100% !important;
+      font-size: 8.5px !important;
+      table-layout: auto !important;
+    }
+    #printable-voucher th,
+    #printable-voucher td {
+      padding: 3px 5px !important;
+      font-size: 8.5px !important;
+      line-height: 1.25 !important;
+    }
+    #printable-voucher th {
+      font-size: 8.5px !important;
+      padding: 3.5px 5px !important;
+    }
+    #printable-voucher .text-\[11px\],
+    #printable-voucher .text-\[10px\] {
+      font-size: 9px !important;
+    }
+    #printable-voucher .text-\[9px\] {
+      font-size: 7.5px !important;
+    }
+    #printable-voucher .text-\[8px\],
+    #printable-voucher .text-\[8\.5px\] {
+      font-size: 7px !important;
+    }
+    #printable-voucher .signature-section,
+    #printable-voucher [data-signatures-footer="true"] {
+      margin-top: 22px !important;
+      padding-top: 12px !important;
+      gap: 16px !important;
+    }
+    #printable-voucher .sig-line {
+      height: 36px !important;
+    }
+  }
+
+  /* 
+   * Letter Landscape:
+   * Width 279.4mm (11.0in / ~1056px), aspect-ratio ~1.294.
+   * 17.6mm (~66.5px) narrower than A4 landscape.
+   * Automatically scales down table font sizes and cell padding to ensure 
+   * the full 14-column salary sheet fits without horizontal scrolling or clipping.
+   */
+  @media (max-width: 285mm) and (orientation: landscape),
+         (max-width: 11.05in) and (orientation: landscape),
+         (max-aspect-ratio: 135/100) and (orientation: landscape) {
+    #printable-voucher {
+      padding: 4mm 5mm !important;
+    }
+    #printable-voucher table {
+      width: 100% !important;
+      max-width: 100% !important;
+      font-size: 7.2px !important;
+      table-layout: auto !important;
+    }
+    #printable-voucher th,
+    #printable-voucher td {
+      padding: 2px 2.5px !important;
+      font-size: 7.2px !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.15px !important;
+    }
+    #printable-voucher th {
+      font-size: 7.2px !important;
+      padding: 2.5px 2px !important;
+    }
+    #printable-voucher .text-\[11px\],
+    #printable-voucher .text-\[10px\] {
+      font-size: 7.5px !important;
+    }
+    #printable-voucher .text-\[9px\] {
+      font-size: 6.2px !important;
+    }
+    #printable-voucher .text-\[8px\],
+    #printable-voucher .text-\[8\.5px\] {
+      font-size: 5.8px !important;
+    }
+    #printable-voucher .signature-section,
+    #printable-voucher [data-signatures-footer="true"] {
+      margin-top: 14px !important;
+      padding-top: 8px !important;
+      gap: 10px !important;
+    }
+    #printable-voucher .sig-line {
+      height: 28px !important;
+    }
+  }
+
+  /* 
+   * Portrait Media Query Rules (A4 Portrait ~210mm vs Letter Portrait ~215.9mm):
+   * Tighter column constraints in vertical page orientation.
+   */
+  @media (orientation: portrait) {
+    #printable-voucher {
+      padding: 3mm 4mm !important;
+    }
+    #printable-voucher table {
+      width: 100% !important;
+      max-width: 100% !important;
+      font-size: 6.5px !important;
+      table-layout: auto !important;
+    }
+    #printable-voucher th,
+    #printable-voucher td {
+      padding: 1.5px 2px !important;
+      font-size: 6.5px !important;
+      line-height: 1.1 !important;
+      letter-spacing: -0.2px !important;
+    }
+    #printable-voucher th {
+      font-size: 6.5px !important;
+    }
+    #printable-voucher .text-\[11px\],
+    #printable-voucher .text-\[10px\] {
+      font-size: 6.8px !important;
+    }
+    #printable-voucher .text-\[9px\],
+    #printable-voucher .text-\[8\.5px\] {
+      font-size: 5.5px !important;
+    }
+    #printable-voucher .signature-section,
+    #printable-voucher [data-signatures-footer="true"] {
+      margin-top: 12px !important;
+      padding-top: 6px !important;
+      gap: 8px !important;
+    }
+    #printable-voucher .sig-line {
+      height: 22px !important;
+    }
+  }
+
+  /* A4 Portrait: ~210mm width (narrower than Letter portrait 215.9mm by ~6mm) */
+  @media (orientation: portrait) and (max-width: 212mm),
+         (orientation: portrait) and (max-aspect-ratio: 74/100) {
+    #printable-voucher table {
+      font-size: 6px !important;
+    }
+    #printable-voucher th,
+    #printable-voucher td {
+      padding: 1px 1.5px !important;
+      font-size: 6px !important;
+      letter-spacing: -0.25px !important;
+    }
+  }
+
+  /* Letter Portrait: 215.9mm (8.5in) width */
+  @media (orientation: portrait) and (min-width: 213mm) and (max-width: 225mm),
+         (orientation: portrait) and (min-aspect-ratio: 75/100) {
+    #printable-voucher table {
+      font-size: 6.6px !important;
+    }
+    #printable-voucher th,
+    #printable-voucher td {
+      padding: 1.5px 2px !important;
+      font-size: 6.6px !important;
+    }
+  }
+
+  /* Attribute & Class fallbacks when toggled in the parent component */
+  #printable-voucher.paper-size-letter table,
+  #printable-voucher.voucher-size-letter table,
+  #printable-voucher[data-paper-size="Letter"] table,
+  #printable-voucher[data-paper-size="letter"] table,
+  #printable-voucher[data-size="Letter"] table,
+  [data-paper-size="Letter"] #printable-voucher table,
+  [data-size="Letter"] #printable-voucher table {
+    font-size: 7.2px !important;
+  }
+  #printable-voucher.paper-size-letter th,
+  #printable-voucher.paper-size-letter td,
+  #printable-voucher.voucher-size-letter th,
+  #printable-voucher.voucher-size-letter td,
+  #printable-voucher[data-paper-size="Letter"] th,
+  #printable-voucher[data-paper-size="Letter"] td,
+  #printable-voucher[data-paper-size="letter"] th,
+  #printable-voucher[data-paper-size="letter"] td,
+  #printable-voucher[data-size="Letter"] th,
+  #printable-voucher[data-size="Letter"] td,
+  [data-paper-size="Letter"] #printable-voucher th,
+  [data-paper-size="Letter"] #printable-voucher td {
+    padding: 2px 2.5px !important;
+    font-size: 7.2px !important;
+  }
+
+  #printable-voucher.paper-size-a4 table,
+  #printable-voucher.voucher-size-a4 table,
+  #printable-voucher[data-paper-size="A4"] table,
+  #printable-voucher[data-paper-size="a4"] table,
+  #printable-voucher[data-size="A4"] table,
+  [data-paper-size="A4"] #printable-voucher table,
+  [data-size="A4"] #printable-voucher table {
+    font-size: 8.5px !important;
+  }
+  #printable-voucher.paper-size-a4 th,
+  #printable-voucher.paper-size-a4 td,
+  #printable-voucher.voucher-size-a4 th,
+  #printable-voucher.voucher-size-a4 td,
+  #printable-voucher[data-paper-size="A4"] th,
+  #printable-voucher[data-paper-size="A4"] td,
+  #printable-voucher[data-paper-size="a4"] th,
+  #printable-voucher[data-paper-size="a4"] td,
+  #printable-voucher[data-size="A4"] th,
+  #printable-voucher[data-size="A4"] td,
+  [data-paper-size="A4"] #printable-voucher th,
+  [data-paper-size="A4"] #printable-voucher td {
+    padding: 3px 5px !important;
+    font-size: 8.5px !important;
+  }
+
+  /* Table headers repeated cleanly on each printed page */
+  #printable-voucher thead {
+    display: table-header-group !important;
+  }
+
+  #printable-voucher thead tr,
+  #printable-voucher thead th {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Avoid row cut-offs across pages */
+  #printable-voucher tbody tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Table footer and total sums */
+  #printable-voucher tfoot {
+    display: table-footer-group !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #printable-voucher tfoot tr,
+  #printable-voucher tfoot td {
+    background-color: #f1f5f9 !important;
+    font-weight: 800 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Signatures section at footer */
+  #printable-voucher .signature-section,
+  #printable-voucher [data-signatures-footer="true"] {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 16px !important;
+    text-align: center !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    margin-top: 24px !important;
+    padding-top: 14px !important;
+    border-top: 1.5px solid #475569 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #printable-voucher .sig-line {
+    border-bottom: 1.5px dashed #475569 !important;
+    height: 36px !important;
+    margin-bottom: 4px !important;
+  }
+
+  /* Print-only Legal Warranty & Business Branding Footer (styled at the very bottom of every page) */
+  #printable-voucher .print-only-footer-disclaimer,
+  #printable-voucher [data-print-footer="true"] {
+    display: block !important;
+    visibility: visible !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-top: 1.5px solid #334155 !important;
+    padding: 2.5mm 6mm 1.5mm 6mm !important;
+    box-sizing: border-box !important;
+    z-index: 99999 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+@media screen {
+  .print-only-footer-disclaimer {
+    display: none;
+  }
+}

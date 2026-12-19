@@ -1,0 +1,23 @@
+{
+  "employees": [],
+  "advances": [],
+  "sign_paid_notes": {},
+  "custom_months": [
+    "May 2026",
+    "June 2026",
+    "July 2026",
+    "August 2026",
+    "September 2026"
+  ],
+  "khata": [],
+  "settings": {
+    "company_name": "Inter Thai Aluminium & Glass House",
+    "bengali_name": "ইন্টার থাই অ্যালুমিনিয়াম অ্যান্ড গ্লাস হাউস",
+    "slogan": "Architectural Aluminium Fabrication, Glass Curtain Wall & Interior Fittings",
+    "address": "Plot # 14/B, Main Commercial Road, Tongi Industrial Zone, Gazipur, Dhaka",
+    "phone": "01711-234567, 01819-876543",
+    "company_logo": null,
+    "password": "12345"
+  },
+  "devices": []
+}
