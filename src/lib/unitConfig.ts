@@ -6,7 +6,7 @@ export interface UnitOption {
 }
 
 export const UNIT_OPTIONS: UnitOption[] = [
-  { value: 'Yard', label: 'Yard' },
+  { value: 'Yard', label: 'Yard / Goj' },
   { value: 'Sft', label: 'Sft (Sq. Ft.)' },
   { value: 'Pcs', label: 'Pcs (Pieces)' },
   { value: 'Kg', label: 'Kg (Kilogram)' },

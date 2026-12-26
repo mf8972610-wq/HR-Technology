@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { UNIT_OPTIONS } from "../lib/unitConfig";
 import {
   FilePlus2,
   X,
@@ -2579,12 +2580,21 @@ export const SellRecordDetailModal: React.FC<SellRecordDetailModalProps> = ({
               <label className="col-span-5 text-[11.5px]">Measurement Unit:</label>
               <input
                 type="text"
+                list="sell-record-unit-options"
+                placeholder="e.g. Yard / Goj, Sft, Pcs, Ft"
                 value={form.measurementUnit}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, measurementUnit: e.target.value }))
                 }
                 className="col-span-7 h-[22px] px-1.5 bg-white border border-[#9ebce0] focus:outline-none"
               />
+              <datalist id="sell-record-unit-options">
+                {UNIT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </datalist>
             </div>
 
             <div className="grid grid-cols-12 items-center gap-2">

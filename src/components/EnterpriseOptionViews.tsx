@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   FileText,
   FileSpreadsheet,
@@ -69,6 +70,7 @@ export interface BookingRecord {
   siteAddress: string;
   itemDescription: string;
   sqftTotal: number;
+  unit?: string;
   ratePerSqft: number;
   totalEstimated: number;
   advancePaid: number;
@@ -171,6 +173,18 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
   });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [activeReceipt, setActiveReceipt] = useState<MoneyReceiptItem | null>(null);
+
+  useEffect(() => {
+    const syncBookings = () => {
+      try {
+        const saved = localStorage.getItem("astgd_bookings");
+        if (saved) setBookings(JSON.parse(saved));
+      } catch {}
+    };
+    window.addEventListener("storage", syncBookings);
+    return () => window.removeEventListener("storage", syncBookings);
+  }, []);
 
   const filtered = useMemo(() => {
     return bookings.filter((b) => {
@@ -271,6 +285,7 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
               <th className="p-3 text-right">Due</th>
               <th className="p-3">Delivery Date</th>
               <th className="p-3 text-center">Status</th>
+              <th className="p-3 text-center">Receipt</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -285,7 +300,9 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
                   <div className="text-slate-300 truncate">{b.itemDescription}</div>
                   <div className="text-[10px] text-slate-400 truncate">{b.siteAddress}</div>
                 </td>
-                <td className="p-3 text-right font-mono font-bold">{b.sqftTotal}{getDefaultUnit() ? ` ${getDefaultUnit()}` : ""}</td>
+                <td className="p-3 text-right font-mono font-bold">
+                  {b.sqftTotal}{(b.unit || getDefaultUnit()) ? ` ${b.unit || getDefaultUnit()}` : ""}
+                </td>
                 <td className="p-3 text-right font-mono font-bold">৳{b.totalEstimated.toLocaleString()}</td>
                 <td className="p-3 text-right font-mono text-emerald-400 font-bold">
                   ৳{b.advancePaid.toLocaleString()}
@@ -312,11 +329,49 @@ export function SalesBookingListView({ companyProfile }: { companyProfile: Compa
                     <option value="Delivered">Delivered</option>
                   </select>
                 </td>
+                <td className="p-3 text-center">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveReceipt({
+                        id: `bk-rc-${b.id}`,
+                        receiptNo: `BR-${b.bookingNo.replace(/^BK-/i, "")}`,
+                        bookingNo: b.bookingNo,
+                        customer: b.customerName,
+                        customerPhone: b.phone,
+                        siteAddress: b.siteAddress,
+                        itemDescription: b.itemDescription,
+                        qtyLabel: `${b.sqftTotal}${(b.unit || getDefaultUnit()) ? ` ${b.unit || getDefaultUnit()}` : ""}`,
+                        deliveryDate: b.deliveryDate,
+                        date: b.bookingDate || new Date().toISOString().split("T")[0],
+                        totalEstimated: b.totalEstimated,
+                        previousDue: b.totalEstimated,
+                        amount: b.advancePaid,
+                        remainingDue: b.dueAmount,
+                        mode: "Advance Booking",
+                        purpose: `Advance booking receipt (${b.bookingNo})`,
+                        receiptType: "Advance Booking",
+                      })
+                    }
+                    className="px-2.5 py-1 bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white rounded-lg text-[10px] font-bold border border-slate-700 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    title="Print booking receipt"
+                  >
+                    <Printer size={12} />
+                    <span>Print</span>
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {activeReceipt && (
+        <MoneyReceiptPrintModal
+          receipt={activeReceipt}
+          companyProfile={companyProfile}
+          onClose={() => setActiveReceipt(null)}
+        />
+      )}
     </div>
   );
 }
@@ -333,10 +388,13 @@ export function NewBookingFormView({
   const [siteAddress, setSiteAddress] = useState("");
   const [itemDescription, setItemDescription] = useState("");
   const [sqftTotal, setSqftTotal] = useState<number>(200);
+  const [bookingUnit, setBookingUnit] = useState<string>(() => getDefaultUnit());
   const [ratePerSqft, setRatePerSqft] = useState<number>(450);
   const [advancePaid, setAdvancePaid] = useState<number>(30000);
   const [deliveryDate, setDeliveryDate] = useState("2026-06-30");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [isSuccess, setIsSuccess] = useState(false);
+  const [printedReceipt, setPrintedReceipt] = useState<MoneyReceiptItem | null>(null);
 
   const totalEstimated = sqftTotal * ratePerSqft;
   const dueAmount = Math.max(0, totalEstimated - advancePaid);
@@ -345,19 +403,23 @@ export function NewBookingFormView({
     e.preventDefault();
     if (!customerName || !phone) return;
 
+    const todayIso = new Date().toISOString().split("T")[0];
+    const bookingNo = "BK-" + new Date().getFullYear() + "-" + Math.floor(100 + Math.random() * 900);
+
     const newBooking: BookingRecord = {
       id: "bk-" + Date.now(),
-      bookingNo: "BK-" + new Date().getFullYear() + "-" + Math.floor(100 + Math.random() * 900),
+      bookingNo,
       customerName,
       phone,
       siteAddress: siteAddress || "Dhaka",
       itemDescription: itemDescription || "10mm Clear Tempered Glass & Window Frame",
       sqftTotal,
+      unit: bookingUnit,
       ratePerSqft,
       totalEstimated,
       advancePaid,
       dueAmount,
-      bookingDate: new Date().toISOString().split("T")[0],
+      bookingDate: todayIso,
       deliveryDate,
       status: "Confirmed"
     };
@@ -367,11 +429,29 @@ export function NewBookingFormView({
     const updated = [newBooking, ...existing];
     localStorage.setItem("astgd_bookings", JSON.stringify(updated));
 
+    const receipt: MoneyReceiptItem = {
+      id: `bk-rc-${newBooking.id}`,
+      receiptNo: `BR-${bookingNo.replace(/^BK-/i, "")}`,
+      bookingNo,
+      customer: newBooking.customerName,
+      customerPhone: newBooking.phone,
+      siteAddress: newBooking.siteAddress,
+      itemDescription: newBooking.itemDescription,
+      qtyLabel: `${newBooking.sqftTotal}${newBooking.unit ? ` ${newBooking.unit}` : ""}`,
+      deliveryDate: newBooking.deliveryDate,
+      date: todayIso,
+      totalEstimated: newBooking.totalEstimated,
+      previousDue: newBooking.totalEstimated,
+      amount: newBooking.advancePaid,
+      remainingDue: newBooking.dueAmount,
+      mode: paymentMethod,
+      purpose: `Advance booking receipt (${bookingNo})`,
+      receiptType: "Advance Booking",
+    };
+
+    saveMoneyReceipt(receipt);
+    setPrintedReceipt(receipt);
     setIsSuccess(true);
-    setTimeout(() => {
-      setIsSuccess(false);
-      onBookingCreated();
-    }, 1200);
   };
 
   return (
@@ -443,10 +523,10 @@ export function NewBookingFormView({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-              Total Quantity{getDefaultUnit() ? ` (${getDefaultUnit()})` : ""}
+              Total Quantity{bookingUnit ? ` (${bookingUnit})` : ""}
             </label>
             <input
               type="number"
@@ -458,7 +538,25 @@ export function NewBookingFormView({
 
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-              Rate{getDefaultUnit() ? ` / per ${getDefaultUnit()}` : ""} (৳)
+              Unit
+            </label>
+            <select
+              value={bookingUnit}
+              onChange={(e) => setBookingUnit(e.target.value)}
+              className="w-full px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-white"
+            >
+              <option value="">— Select —</option>
+              {UNIT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+              Rate{bookingUnit ? ` / per ${bookingUnit}` : ""} (৳)
             </label>
             <input
               type="number"
@@ -493,15 +591,37 @@ export function NewBookingFormView({
           </div>
         </div>
 
-        {/* Calculation summary bar */}
-        <div className="flex items-center justify-between p-3 rounded-xl bg-teal-950/40 border border-teal-800/40 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <span className="text-slate-400">Estimated Total: </span>
-            <strong className="text-white font-mono text-sm">৳{totalEstimated.toLocaleString()}</strong>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              Payment Method
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
+            >
+              <option value="Cash">Cash (Counter)</option>
+              <option value="Bank Cheque / Deposit">Bank Cheque / Direct Deposit</option>
+              <option value="bKash / Nagad (Merchant)">bKash / Nagad (Merchant)</option>
+              <option value="Online Fund Transfer">Online Fund Transfer</option>
+            </select>
           </div>
-          <div>
-            <span className="text-slate-400">Remaining Due: </span>
-            <strong className="text-rose-400 font-mono text-sm">৳{dueAmount.toLocaleString()}</strong>
+          <div className="flex items-end">
+            <div className="w-full grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-teal-950/40 border border-teal-800/40 text-[11px]">
+              <div>
+                <span className="text-slate-400 block text-[10px]">Total Bill</span>
+                <strong className="text-white font-mono">৳{totalEstimated.toLocaleString()}</strong>
+              </div>
+              <div>
+                <span className="text-emerald-400 block text-[10px]">Advance</span>
+                <strong className="text-emerald-400 font-mono">৳{advancePaid.toLocaleString()}</strong>
+              </div>
+              <div>
+                <span className="text-rose-400 block text-[10px]">Due (বাকি)</span>
+                <strong className="text-rose-400 font-mono">৳{dueAmount.toLocaleString()}</strong>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -512,16 +632,28 @@ export function NewBookingFormView({
           {isSuccess ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>Booking saved successfully!</span>
+              <span>Booking saved! Receipt ready to print</span>
             </>
           ) : (
             <>
-              <Calendar size={16} />
-              <span>Confirm Booking & Save Memo</span>
+              <Printer size={16} />
+              <span>Confirm Booking & Print Receipt</span>
             </>
           )}
         </button>
       </form>
+
+      {printedReceipt && (
+        <MoneyReceiptPrintModal
+          receipt={printedReceipt}
+          companyProfile={companyProfile}
+          onClose={() => {
+            setPrintedReceipt(null);
+            setIsSuccess(false);
+            onBookingCreated();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1993,37 +2125,95 @@ export function SetupCloudSyncView() {
 
 export function CustomerPaymentEntryView({
   customers,
+  companyProfile,
   onRecordPayment
 }: {
   customers: CustomerItem[];
+  companyProfile?: CompanyProfile;
   onRecordPayment: (customerId: string, amount: number, method: string, note: string) => void;
 }) {
-  const [selectedCustId, setSelectedCustId] = useState(customers[0]?.id || "");
-  const [amount, setAmount] = useState<number>(5000);
+  const defaultCust = customers.find((c) => c.dueAmount > 0) || customers[0];
+  const [entryMode, setEntryMode] = useState<"existing" | "new">(customers.length > 0 ? "existing" : "new");
+  const [selectedCustId, setSelectedCustId] = useState(defaultCust?.id || "");
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [newCustomerPhone, setNewCustomerPhone] = useState("");
+  const [newCustomerPrevDue, setNewCustomerPrevDue] = useState<string>("");
+  const [amountInput, setAmountInput] = useState<string>(defaultCust && defaultCust.dueAmount > 0 ? String(defaultCust.dueAmount) : "");
   const [method, setMethod] = useState("Cash");
-  const [note, setNote] = useState("Installment payment received");
+  const [note, setNote] = useState("Payment received");
   const [success, setSuccess] = useState(false);
+  const [activeReceipt, setActiveReceipt] = useState<MoneyReceiptItem | null>(null);
 
   const selectedCust = customers.find((c) => c.id === selectedCustId);
+  const numericAmount = Math.max(0, Number(amountInput) || 0);
+  const previousDue =
+    entryMode === "existing"
+      ? selectedCust?.dueAmount || 0
+      : Math.max(0, Number(newCustomerPrevDue) || 0);
+  const remainingDue = Math.max(0, previousDue - numericAmount);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustId || amount <= 0) return;
-    onRecordPayment(selectedCustId, amount, method, note);
+    if (numericAmount <= 0) return;
+
+    const todayIso = new Date().toISOString().split("T")[0];
+    const receiptNo = `MR-${todayIso.slice(2).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
+
+    if (entryMode === "existing") {
+      if (!selectedCust) return;
+      onRecordPayment(selectedCust.id, numericAmount, method, note);
+      const receipt: MoneyReceiptItem = {
+        id: `rc-${Date.now()}`,
+        receiptNo,
+        customer: selectedCust.name,
+        customerPhone: selectedCust.phone,
+        date: todayIso,
+        previousDue,
+        amount: numericAmount,
+        remainingDue,
+        mode: method,
+        purpose: note.trim() || "Due payment received",
+        receiptType: previousDue > 0 ? "Due Payment" : "New Payment",
+      };
+      saveMoneyReceipt(receipt);
+      setActiveReceipt(receipt);
+    } else {
+      if (!newCustomerName.trim()) return;
+      const receipt: MoneyReceiptItem = {
+        id: `rc-${Date.now()}`,
+        receiptNo,
+        customer: newCustomerName.trim(),
+        customerPhone: newCustomerPhone.trim(),
+        date: todayIso,
+        previousDue,
+        amount: numericAmount,
+        remainingDue,
+        mode: method,
+        purpose: note.trim() || "New payment received",
+        receiptType: previousDue > 0 ? "Due Payment" : "New Payment",
+      };
+      saveMoneyReceipt(receipt);
+      setActiveReceipt(receipt);
+      setNewCustomerName("");
+      setNewCustomerPhone("");
+      setNewCustomerPrevDue("");
+    }
+
+    setAmountInput("");
     setSuccess(true);
-    setTimeout(() => setSuccess(false), 2000);
+    setTimeout(() => setSuccess(false), 2500);
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-6 shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto space-y-5 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <CreditCard size={18} className="text-teal-400" />
-            <span>Customer Payments & Money Receipt Entry</span>
+            <span>Customer Payments & Money Receipt</span>
           </h3>
           <p className="text-xs text-slate-400">
-            Record customer due payments and issue an official money receipt
+            পূর্বের বাকি ও নতুন জমা গ্রহণ করে সরাসরি Money Receipt প্রিন্ট করুন
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono">
@@ -2031,41 +2221,116 @@ export function CustomerPaymentEntryView({
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="text-xs font-semibold text-slate-300 block mb-1">
-            Select Customer *
-          </label>
-          <select
-            value={selectedCustId}
-            onChange={(e) => {
-              setSelectedCustId(e.target.value);
-              const c = customers.find((cust) => cust.id === e.target.value);
-              if (c && c.dueAmount > 0) setAmount(c.dueAmount);
-            }}
-            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
-          >
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} {c.bengaliName ? `(${c.bengaliName})` : ""} — Due: ৳{c.dueAmount.toLocaleString()}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Mode toggle: Existing Due vs New Customer Payment */}
+      <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-bold">
+        <button
+          type="button"
+          onClick={() => setEntryMode("existing")}
+          className={cn(
+            "py-2 rounded-lg transition-all cursor-pointer",
+            entryMode === "existing"
+              ? "bg-teal-600 text-white shadow"
+              : "text-slate-400 hover:text-white"
+          )}
+        >
+          Existing Customer (পূর্বের বাকি)
+        </button>
+        <button
+          type="button"
+          onClick={() => setEntryMode("new")}
+          className={cn(
+            "py-2 rounded-lg transition-all cursor-pointer",
+            entryMode === "new"
+              ? "bg-amber-500 text-slate-950 shadow"
+              : "text-slate-400 hover:text-white"
+          )}
+        >
+          New / Direct Payment (নতুন জমা)
+        </button>
+      </div>
 
-        {selectedCust && (
-          <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {entryMode === "existing" ? (
+          <>
             <div>
-              <span className="text-[10px] text-slate-400 block font-bold">Total Sales Billed</span>
-              <strong className="text-white font-mono">৳{selectedCust.totalBilled.toLocaleString()}</strong>
+              <label className="text-xs font-semibold text-slate-300 block mb-1">
+                Select Customer *
+              </label>
+              <select
+                value={selectedCustId}
+                onChange={(e) => {
+                  setSelectedCustId(e.target.value);
+                  const c = customers.find((cust) => cust.id === e.target.value);
+                  setAmountInput(c && c.dueAmount > 0 ? String(c.dueAmount) : "");
+                }}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
+              >
+                {customers.length === 0 && <option value="">No customers found</option>}
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {c.bengaliName ? `(${c.bengaliName})` : ""} — পূর্বের বাকি: ৳{c.dueAmount.toLocaleString()}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedCust && (
+              <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 text-xs">
+                <div>
+                  <span className="text-[10px] text-slate-400 block font-bold">Total Sales Billed</span>
+                  <strong className="text-white font-mono">৳{selectedCust.totalBilled.toLocaleString()}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] text-emerald-400 block font-bold">Total Paid</span>
+                  <strong className="text-emerald-400 font-mono">৳{selectedCust.totalPaid.toLocaleString()}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] text-rose-400 block font-bold">Previous Due (পূর্বের বাকি)</span>
+                  <strong className="text-rose-400 font-mono text-sm">৳{selectedCust.dueAmount.toLocaleString()}</strong>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-slate-300 block mb-1">
+                Customer Name *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Customer / party name"
+                value={newCustomerName}
+                onChange={(e) => setNewCustomerName(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+              />
             </div>
             <div>
-              <span className="text-[10px] text-emerald-400 block font-bold">Paid</span>
-              <strong className="text-emerald-400 font-mono">৳{selectedCust.totalPaid.toLocaleString()}</strong>
+              <label className="text-xs font-semibold text-slate-300 block mb-1">
+                Mobile Number
+              </label>
+              <input
+                type="text"
+                placeholder="017xxxxxxxx"
+                value={newCustomerPhone}
+                onChange={(e) => setNewCustomerPhone(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+              />
             </div>
             <div>
-              <span className="text-[10px] text-rose-400 block font-bold">Current Due</span>
-              <strong className="text-rose-400 font-mono text-sm">৳{selectedCust.dueAmount.toLocaleString()}</strong>
+              <label className="text-xs font-semibold text-rose-300 block mb-1">
+                Previous Due (যদি থাকে)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                placeholder="0"
+                value={newCustomerPrevDue}
+                onChange={(e) => setNewCustomerPrevDue(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono text-rose-300 focus:outline-none focus:border-amber-400"
+              />
             </div>
           </div>
         )}
@@ -2073,14 +2338,16 @@ export function CustomerPaymentEntryView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              Payment Amount (৳) *
+              Payment / Deposit Amount (আজকের জমা ৳) *
             </label>
             <input
               type="number"
               required
               min={1}
-              value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              step="any"
+              placeholder="0"
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm font-mono font-bold text-emerald-400 focus:outline-none focus:border-teal-400"
             />
           </div>
@@ -2108,11 +2375,29 @@ export function CustomerPaymentEntryView({
           </label>
           <input
             type="text"
-            placeholder="e.g., Cheque #78423 or Receipt #094"
+            placeholder="e.g., Cheque #78423 or Invoice #094"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-teal-400"
           />
+        </div>
+
+        {/* Live Balance Summary Box */}
+        <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-950 border border-teal-500/30 text-xs">
+          <div>
+            <span className="text-[10px] text-slate-400 block font-bold">পূর্বের বাকি (Prev Due)</span>
+            <strong className="text-amber-300 font-mono text-sm">৳{previousDue.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span className="text-[10px] text-emerald-400 block font-bold">আজকের জমা (Paid)</span>
+            <strong className="text-emerald-400 font-mono text-sm">৳{numericAmount.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span className="text-[10px] text-rose-400 block font-bold">অবশিষ্ট বাকি (Balance)</span>
+            <strong className={cn("font-mono text-sm", remainingDue > 0 ? "text-rose-400" : "text-emerald-400")}>
+              {remainingDue > 0 ? `৳${remainingDue.toLocaleString()}` : "৳0 (Paid)"}
+            </strong>
+          </div>
         </div>
 
         <button
@@ -2122,16 +2407,24 @@ export function CustomerPaymentEntryView({
           {success ? (
             <>
               <CheckCircle2 size={16} className="text-emerald-300" />
-              <span>Payment saved and posted to ledger!</span>
+              <span>Payment saved & Money Receipt ready!</span>
             </>
           ) : (
             <>
-              <Coins size={16} />
+              <Printer size={16} />
               <span>Confirm Payment & Print Money Receipt</span>
             </>
           )}
         </button>
       </form>
+
+      {activeReceipt && (
+        <MoneyReceiptPrintModal
+          receipt={activeReceipt}
+          companyProfile={companyProfile}
+          onClose={() => setActiveReceipt(null)}
+        />
+      )}
     </div>
   );
 }
@@ -3803,6 +4096,7 @@ export function NewPurchaseMemoFormView({
   const [memoNo, setMemoNo] = useState("MEMO-" + Math.floor(1000 + Math.random() * 9000));
   const [material, setMaterial] = useState("");
   const [totalQty, setTotalQty] = useState("");
+  const [purchaseUnit, setPurchaseUnit] = useState<string>(() => getDefaultUnit());
   const [grandTotal, setGrandTotal] = useState<number>(0);
   const [advancePaid, setAdvancePaid] = useState<number>(0);
   const [success, setSuccess] = useState(false);
@@ -3817,13 +4111,19 @@ export function NewPurchaseMemoFormView({
     const paymentStatus: "Paid" | "Partial" | "Unpaid" =
       due <= 0 && total > 0 ? "Paid" : paid > 0 ? "Partial" : "Unpaid";
 
+    const qtyDisplay = totalQty.trim()
+      ? purchaseUnit && !totalQty.toLowerCase().includes(purchaseUnit.toLowerCase())
+        ? `${totalQty.trim()} ${purchaseUnit}`
+        : totalQty.trim()
+      : purchaseUnit || "—";
+
     const newMemo: PurchaseMemoRecord = {
       id: `memo-${Date.now()}`,
       memoNo: cleanMemoNo,
       dealerName: dealerName.trim() || "Supplier",
       date: today,
       materialCategory: material.trim() || "Purchase Item",
-      totalQuantity: totalQty.trim() || "—",
+      totalQuantity: qtyDisplay,
       grandTotal: total,
       paidAmount: paid,
       dueBalance: due,
@@ -3855,6 +4155,7 @@ export function NewPurchaseMemoFormView({
           {
             description: newMemo.materialCategory,
             quantity: qtyNum,
+            unit: purchaseUnit || undefined,
             unitPrice: qtyNum > 0 ? total / qtyNum : total,
           },
         ],
@@ -3937,18 +4238,36 @@ export function NewPurchaseMemoFormView({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
             <label className="text-xs font-semibold text-slate-300 block mb-1">
-              Quantity & Weight
+              Quantity
             </label>
             <input
               type="text"
               value={totalQty}
               onChange={(e) => setTotalQty(e.target.value)}
-              placeholder="e.g. 50 pcs / 200 kg"
+              placeholder="e.g. 50"
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
             />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-amber-300 block mb-1">
+              Unit (Goj/Sft/Ft/Pcs)
+            </label>
+            <select
+              value={purchaseUnit}
+              onChange={(e) => setPurchaseUnit(e.target.value)}
+              className="w-full px-2.5 py-2 bg-slate-800 border border-amber-500/40 rounded-xl text-xs font-semibold text-white focus:outline-none focus:border-amber-400"
+            >
+              <option value="">— Select —</option>
+              {UNIT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -4400,20 +4719,239 @@ export function LedgerTransferView() {
   );
 }
 
-interface MoneyReceiptItem {
+export interface MoneyReceiptItem {
   id: string;
   receiptNo: string;
   customer: string;
+  customerPhone?: string;
   date: string;
   amount: number;
+  previousDue?: number;
+  remainingDue?: number;
+  totalEstimated?: number;
   mode: string;
   purpose: string;
+  receiptType?: "Due Payment" | "New Payment" | "Advance Booking";
+  bookingNo?: string;
+  itemDescription?: string;
+  deliveryDate?: string;
+  siteAddress?: string;
+  qtyLabel?: string;
 }
 
-const RECEIPTS_STORAGE_KEY = "hr_money_receipts";
+export const RECEIPTS_STORAGE_KEY = "hr_money_receipts";
 
-export function ReceiptArchiveView() {
-  const [receipts, setReceipts] = useState<MoneyReceiptItem[]>(() => {
+export function saveMoneyReceipt(item: MoneyReceiptItem) {
+  try {
+    const raw = localStorage.getItem(RECEIPTS_STORAGE_KEY);
+    const parsed: MoneyReceiptItem[] = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+    const next = [item, ...list.filter((r) => r.id !== item.id)];
+    localStorage.setItem(RECEIPTS_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("storage"));
+  } catch {}
+}
+
+export function MoneyReceiptPrintModal({
+  receipt,
+  companyProfile,
+  onClose,
+}: {
+  receipt: MoneyReceiptItem;
+  companyProfile?: CompanyProfile;
+  onClose: () => void;
+}) {
+  const isBooking = receipt.receiptType === "Advance Booking";
+  const prevDue =
+    typeof receipt.previousDue === "number"
+      ? receipt.previousDue
+      : typeof receipt.totalEstimated === "number"
+        ? receipt.totalEstimated
+        : 0;
+  const remaining =
+    typeof receipt.remainingDue === "number"
+      ? receipt.remainingDue
+      : Math.max(0, prevDue - receipt.amount);
+  const compName = companyProfile?.name || "HR Technology";
+  const compBn = companyProfile?.bengaliName || "";
+  const compAddr = companyProfile?.address || "";
+  const compPhone = companyProfile?.phone || "";
+
+  const modalContent = (
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto print:bg-white print:p-0">
+      <div className="w-full max-w-[700px] bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-300 print:rounded-none print:shadow-none print:border-0">
+        {/* Printable Area */}
+        <div id="printable-money-receipt" className="p-6 sm:p-8 bg-white text-slate-900 space-y-5 font-sans">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
+            <div className="min-w-0">
+              <h2 className="text-xl font-black tracking-tight text-slate-900 uppercase">
+                {compName}
+              </h2>
+              {compBn && (
+                <div className="text-sm font-bold text-slate-700 mt-0.5">{compBn}</div>
+              )}
+              {compAddr && <div className="text-xs text-slate-600 mt-1">{compAddr}</div>}
+              {compPhone && <div className="text-xs text-slate-600 font-mono">Tel: {compPhone}</div>}
+            </div>
+            <div className="text-right shrink-0">
+              <div className="inline-block px-3 py-1 rounded-md bg-slate-900 text-white text-xs font-black tracking-widest uppercase">
+                {isBooking ? "BOOKING RECEIPT" : "MONEY RECEIPT"}
+              </div>
+              <div className="text-[11px] font-mono text-slate-700 mt-2">
+                <div><strong>Receipt No:</strong> {receipt.receiptNo}</div>
+                {receipt.bookingNo && (
+                  <div><strong>Booking No:</strong> {receipt.bookingNo}</div>
+                )}
+                <div><strong>Date:</strong> {receipt.date}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Customer / Booking Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-300 rounded-lg p-3.5 text-xs">
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Received From (গ্রাহক)
+              </div>
+              <div className="text-sm font-bold text-slate-900">{receipt.customer}</div>
+              {receipt.customerPhone && (
+                <div className="font-mono text-slate-700">Phone: {receipt.customerPhone}</div>
+              )}
+              {receipt.siteAddress && (
+                <div className="text-slate-700">Site: {receipt.siteAddress}</div>
+              )}
+            </div>
+            <div className="space-y-1 sm:text-right">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Payment Details
+              </div>
+              <div className="text-slate-800">
+                <strong>Method:</strong> {receipt.mode}
+              </div>
+              <div className="text-slate-800">
+                <strong>Type:</strong> {receipt.receiptType || "Payment Receipt"}
+              </div>
+              {receipt.deliveryDate && (
+                <div className="font-mono text-slate-800">
+                  <strong>Delivery Date:</strong> {receipt.deliveryDate}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Booking Specification (if booking receipt) */}
+          {isBooking && (receipt.itemDescription || receipt.qtyLabel) && (
+            <div className="border border-slate-300 rounded-lg p-3 text-xs bg-white">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Booking Description / কাজের বিবরণ
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-slate-900 font-semibold">{receipt.itemDescription || "—"}</span>
+                {receipt.qtyLabel && (
+                  <span className="font-mono font-bold text-slate-800">Qty: {receipt.qtyLabel}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Due / Payment / Balance Breakdown Table */}
+          <div className="border border-slate-800 rounded-lg overflow-hidden">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="bg-slate-100 border-b border-slate-800 text-xs uppercase text-slate-700">
+                  <th className="py-2 px-3 text-left font-bold">Description (বিবরণ)</th>
+                  <th className="py-2 px-3 text-right font-bold w-40">Amount (৳)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-slate-300">
+                  <td className="py-2.5 px-3 text-slate-800 font-medium">
+                    {isBooking ? "Total Estimated Bill (মোট আনুমানিক বিল)" : "Previous Due (পূর্বের বকেয়া)"}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                    ৳{prevDue.toLocaleString()}
+                  </td>
+                </tr>
+                <tr className="border-b border-slate-300 bg-emerald-50/70">
+                  <td className="py-2.5 px-3 text-emerald-900 font-bold">
+                    {isBooking ? "Advance Paid Today (অগ্রিম জমা)" : "Amount Received Today (আজকের জমা)"}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 text-base">
+                    ৳{receipt.amount.toLocaleString()}
+                  </td>
+                </tr>
+                <tr className={remaining > 0 ? "bg-rose-50/80" : "bg-emerald-50/40"}>
+                  <td className="py-2.5 px-3 text-slate-900 font-black">
+                    Remaining Due (অবশিষ্ট বাকি)
+                  </td>
+                  <td
+                    className={cn(
+                      "py-2.5 px-3 text-right font-mono font-black text-base",
+                      remaining > 0 ? "text-rose-700" : "text-emerald-700"
+                    )}
+                  >
+                    ৳{remaining.toLocaleString()}
+                    {remaining === 0 && (
+                      <span className="ml-1.5 text-[10px] font-bold uppercase">(Paid)</span>
+                    )}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Note / Purpose */}
+          <div className="text-xs text-slate-700 border border-dashed border-slate-400 rounded-lg px-3 py-2">
+            <strong>Remarks / নোট:</strong> {receipt.purpose || "—"}
+          </div>
+
+          {/* Signatures */}
+          <div className="pt-10 grid grid-cols-2 gap-12 text-center text-xs text-slate-700">
+            <div>
+              <div className="border-t border-slate-700 pt-1.5 font-semibold">
+                Customer Signature (গ্রাহকের স্বাক্ষর)
+              </div>
+            </div>
+            <div>
+              <div className="border-t border-slate-700 pt-1.5 font-semibold">
+                Authorized Signature (কর্তৃপক্ষের স্বাক্ষর)
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-200">
+            Thank you for your payment • Official computer-generated receipt
+          </div>
+        </div>
+
+        {/* Action Bar (hidden when printing) */}
+        <div className="px-6 py-3 bg-slate-100 border-t border-slate-300 flex items-center justify-end gap-2.5 print:hidden">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer transition-colors"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md transition-colors"
+          >
+            <Printer size={15} />
+            <span>Print Receipt</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(modalContent, document.body);
+}
+
+export function ReceiptArchiveView({ companyProfile }: { companyProfile?: CompanyProfile }) {
+  const loadReceipts = (): MoneyReceiptItem[] => {
     try {
       const raw = localStorage.getItem(RECEIPTS_STORAGE_KEY);
       if (raw) {
@@ -4422,16 +4960,27 @@ export function ReceiptArchiveView() {
       }
     } catch {}
     return [];
-  });
+  };
+
+  const [receipts, setReceipts] = useState<MoneyReceiptItem[]>(loadReceipts);
+  const [printingReceipt, setPrintingReceipt] = useState<MoneyReceiptItem | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [form, setForm] = useState({
     receiptNo: "",
     customer: "",
+    customerPhone: "",
     date: new Date().toISOString().split("T")[0],
     mode: "Cash",
     purpose: "",
+    previousDue: "",
     amount: "",
   });
+
+  useEffect(() => {
+    const onStorage = () => setReceipts(loadReceipts());
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const persistReceipts = (next: MoneyReceiptItem[]) => {
     setReceipts(next);
@@ -4443,23 +4992,31 @@ export function ReceiptArchiveView() {
   const handleAddReceipt = (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Number(form.amount);
+    const prevDue = Math.max(0, Number(form.previousDue) || 0);
     if (!form.customer.trim() || !numericAmount || numericAmount <= 0) return;
     const item: MoneyReceiptItem = {
       id: `rc-${Date.now()}`,
       receiptNo: form.receiptNo.trim() || `MR-${String(receipts.length + 1).padStart(3, "0")}`,
       customer: form.customer.trim(),
+      customerPhone: form.customerPhone.trim(),
       date: form.date || new Date().toISOString().split("T")[0],
+      previousDue: prevDue,
       amount: numericAmount,
+      remainingDue: Math.max(0, prevDue - numericAmount),
       mode: form.mode.trim() || "Cash",
       purpose: form.purpose.trim() || "—",
+      receiptType: prevDue > 0 ? "Due Payment" : "New Payment",
     };
     persistReceipts([item, ...receipts]);
+    setPrintingReceipt(item);
     setForm({
       receiptNo: "",
       customer: "",
+      customerPhone: "",
       date: new Date().toISOString().split("T")[0],
       mode: "Cash",
       purpose: "",
+      previousDue: "",
       amount: "",
     });
     setShowAddForm(false);
@@ -4474,7 +5031,7 @@ export function ReceiptArchiveView() {
             <span>Money Receipt Archive</span>
           </h3>
           <p className="text-xs text-slate-400">
-            Saved register and print copies of all issued digital money receipts
+            Saved register and print copies of all customer payment & booking money receipts
           </p>
         </div>
         <button
@@ -4512,6 +5069,16 @@ export function ReceiptArchiveView() {
               />
             </div>
             <div>
+              <label className="text-slate-300 font-semibold block mb-1">Phone</label>
+              <input
+                type="text"
+                value={form.customerPhone}
+                onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                placeholder="017xxxxxxxx"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
               <label className="text-slate-300 font-semibold block mb-1">Date</label>
               <input
                 type="date"
@@ -4531,7 +5098,19 @@ export function ReceiptArchiveView() {
               />
             </div>
             <div>
-              <label className="text-slate-300 font-semibold block mb-1">Amount (৳) *</label>
+              <label className="text-rose-300 font-semibold block mb-1">Previous Due (পূর্বের বাকি)</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={form.previousDue}
+                onChange={(e) => setForm({ ...form, previousDue: e.target.value })}
+                placeholder="0"
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-rose-300 font-mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label className="text-slate-300 font-semibold block mb-1">Amount Paid (জমা ৳) *</label>
               <input
                 type="number"
                 required
@@ -4543,7 +5122,7 @@ export function ReceiptArchiveView() {
                 className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-emerald-300 font-mono font-bold focus:outline-none focus:border-amber-400"
               />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className="text-slate-300 font-semibold block mb-1">Purpose / Description</label>
               <input
                 type="text"
@@ -4558,14 +5137,14 @@ export function ReceiptArchiveView() {
             type="submit"
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl cursor-pointer transition-colors"
           >
-            Save Receipt
+            Save & Print Receipt
           </button>
         </form>
       )}
 
       {receipts.length === 0 ? (
         <div className="p-10 text-center rounded-xl border border-dashed border-slate-700 bg-slate-950/40 text-slate-400 text-xs">
-          No money receipts saved yet. Click <strong className="text-amber-300">Add Receipt</strong> when you are ready to record one.
+          No money receipts saved yet. Record a customer payment, booking, or click <strong className="text-amber-300">Add Receipt</strong>.
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-800">
@@ -4575,48 +5154,73 @@ export function ReceiptArchiveView() {
                 <th className="p-3">Receipt No</th>
                 <th className="p-3">Customer</th>
                 <th className="p-3">Date</th>
-                <th className="p-3">Payment Method</th>
-                <th className="p-3">Purpose / Description</th>
-                <th className="p-3 text-right">Amount Collected</th>
+                <th className="p-3">Method</th>
+                <th className="p-3">Type</th>
+                <th className="p-3 text-right">Prev Due</th>
+                <th className="p-3 text-right">Paid (জমা)</th>
+                <th className="p-3 text-right">Remaining (বাকি)</th>
                 <th className="p-3 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-200">
-              {receipts.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="p-3 font-mono font-bold text-amber-400">{r.receiptNo}</td>
-                  <td className="p-3 font-bold text-white">{r.customer}</td>
-                  <td className="p-3 font-mono text-slate-400">{r.date}</td>
-                  <td className="p-3 text-emerald-400">{r.mode}</td>
-                  <td className="p-3 text-slate-300">{r.purpose}</td>
-                  <td className="p-3 text-right font-mono font-bold text-emerald-400 text-sm">
-                    ৳{r.amount.toLocaleString()}
-                  </td>
-                  <td className="p-3 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center gap-1 cursor-pointer"
-                      >
-                        <Printer size={12} />
-                        <span>Print</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => persistReceipts(receipts.filter((item) => item.id !== r.id))}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
-                        title="Delete receipt"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {receipts.map((r) => {
+                const prevVal = typeof r.previousDue === "number" ? r.previousDue : 0;
+                const remVal = typeof r.remainingDue === "number" ? r.remainingDue : Math.max(0, prevVal - r.amount);
+                return (
+                  <tr key={r.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="p-3 font-mono font-bold text-amber-400">{r.receiptNo}</td>
+                    <td className="p-3">
+                      <div className="font-bold text-white">{r.customer}</div>
+                      {r.customerPhone && <div className="text-[10px] font-mono text-slate-400">{r.customerPhone}</div>}
+                    </td>
+                    <td className="p-3 font-mono text-slate-400">{r.date}</td>
+                    <td className="p-3 text-teal-300">{r.mode}</td>
+                    <td className="p-3 text-[11px] text-slate-300">{r.receiptType || "Payment"}</td>
+                    <td className="p-3 text-right font-mono text-amber-300">
+                      ৳{prevVal.toLocaleString()}
+                    </td>
+                    <td className="p-3 text-right font-mono font-bold text-emerald-400 text-sm">
+                      ৳{r.amount.toLocaleString()}
+                    </td>
+                    <td className="p-3 text-right font-mono font-bold">
+                      <span className={remVal > 0 ? "text-rose-400" : "text-emerald-400"}>
+                        ৳{remVal.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="p-3 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPrintingReceipt(r)}
+                          className="px-2.5 py-1 bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white rounded-lg text-[10px] font-bold border border-slate-700 flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Printer size={12} />
+                          <span>Print</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => persistReceipts(receipts.filter((item) => item.id !== r.id))}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
+                          title="Delete receipt"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+      )}
+
+      {printingReceipt && (
+        <MoneyReceiptPrintModal
+          receipt={printingReceipt}
+          companyProfile={companyProfile}
+          onClose={() => setPrintingReceipt(null)}
+        />
       )}
     </div>
   );

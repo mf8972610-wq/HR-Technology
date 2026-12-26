@@ -17,6 +17,8 @@ export function DeviceWidget() {
     downlink: null,
     rtt: null,
     effectiveType: null,
+    appVersion: null,
+    isDesktopApp: false,
   });
 
   useEffect(() => {
@@ -47,11 +49,17 @@ export function DeviceWidget() {
       if (match) osVersion = match[1].replace(/_/g, ".");
     }
 
+    const electronApi = (window as unknown as {
+      electronApp?: { getVersion?: () => Promise<string> };
+    }).electronApp;
+    const isDesktopApp = Boolean(electronApi) || /Electron/i.test(ua);
+
     let browser = "Unknown Browser";
-    if (navigator.userAgent.indexOf("Chrome") !== -1) browser = "Chrome";
-    else if (navigator.userAgent.indexOf("Safari") !== -1) browser = "Safari";
-    else if (navigator.userAgent.indexOf("Firefox") !== -1) browser = "Firefox";
-    else if (navigator.userAgent.indexOf("Edge") !== -1) browser = "Edge";
+    if (isDesktopApp) browser = "Desktop App";
+    else if (ua.indexOf("Edg/") !== -1 || ua.indexOf("Edge") !== -1) browser = "Edge";
+    else if (ua.indexOf("Chrome") !== -1) browser = "Chrome";
+    else if (ua.indexOf("Safari") !== -1) browser = "Safari";
+    else if (ua.indexOf("Firefox") !== -1) browser = "Firefox";
 
     let deviceType = "Desktop";
     if (/Mobi|Android|iPhone/i.test(navigator.userAgent)) {
@@ -68,6 +76,9 @@ export function DeviceWidget() {
     window.addEventListener('offline', updateOnlineStatus);
 
     let connRef: any = null;
+    let updateNetworkInfo: (() => void) | null = null;
+    let batteryRef: any = null;
+    let updateBatteryInfo: (() => void) | null = null;
 
     const getHardwareInfo = async () => {
       if ((navigator as any).userAgentData) {
@@ -82,7 +93,14 @@ export function DeviceWidget() {
         } catch (e) {}
       }
 
-      const info: any = { os, osVersion, browser, deviceType };
+      const info: any = { os, osVersion, browser, deviceType, isDesktopApp };
+
+      if (electronApi?.getVersion) {
+        try {
+          const ver = await electronApi.getVersion();
+          if (ver) info.appVersion = ver;
+        } catch (e) {}
+      }
 
       info.screenResolution = `${window.screen.width}x${window.screen.height}`;
 
@@ -97,7 +115,7 @@ export function DeviceWidget() {
         info.rtt = conn.rtt;
         info.effectiveType = conn.effectiveType;
 
-        const updateNetworkInfo = () => {
+        updateNetworkInfo = () => {
           setDeviceInfo((prev: any) => ({
             ...prev,
             downlink: conn.downlink,
@@ -111,11 +129,12 @@ export function DeviceWidget() {
       if ('getBattery' in navigator) {
         try {
           const battery: any = await (navigator as any).getBattery();
+          batteryRef = battery;
           info.battery = Math.round(battery.level * 100);
-          
-          battery.addEventListener('levelchange', () => {
+          updateBatteryInfo = () => {
             setDeviceInfo((prev: any) => ({ ...prev, battery: Math.round(battery.level * 100) }));
-          });
+          };
+          battery.addEventListener('levelchange', updateBatteryInfo);
         } catch (e) {}
       }
 
@@ -127,8 +146,11 @@ export function DeviceWidget() {
     return () => {
       window.removeEventListener('online', updateOnlineStatus);
       window.removeEventListener('offline', updateOnlineStatus);
-      if (connRef) {
-        connRef.removeEventListener('change', () => {});
+      if (connRef && updateNetworkInfo) {
+        connRef.removeEventListener('change', updateNetworkInfo);
+      }
+      if (batteryRef && updateBatteryInfo) {
+        batteryRef.removeEventListener('levelchange', updateBatteryInfo);
       }
     };
   }, []);
@@ -147,72 +169,79 @@ export function DeviceWidget() {
       <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-200/40 rounded-full blur-2xl -ml-10 -mb-10 pointer-events-none"></div>
       
       {showDetails && (
-        <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-xl flex flex-col p-6 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-          <div className="flex justify-between items-center mb-5 pb-3 border-b border-indigo-100/50">
-            <h4 className="font-extrabold text-indigo-950 flex items-center gap-2 text-sm uppercase tracking-widest">
-              <Activity size={16} className="text-indigo-600" /> System Specs
+        <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-xl flex flex-col p-4 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+          <div className="flex justify-between items-center mb-2.5 pb-2 border-b border-indigo-100/70 shrink-0">
+            <h4 className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs uppercase tracking-widest">
+              <Activity size={14} className="text-indigo-600" /> System Specs
             </h4>
             <button 
               onClick={() => setShowDetails(false)} 
-              className="bg-indigo-50/80 p-2 rounded-full hover:bg-indigo-100 text-indigo-900 border border-indigo-100 transition-colors shadow-sm cursor-pointer"
+              className="bg-indigo-50/80 p-1.5 rounded-full hover:bg-indigo-100 text-indigo-900 border border-indigo-100 transition-colors shadow-sm cursor-pointer"
             >
-              <X size={14} strokeWidth={2.5} />
+              <X size={13} strokeWidth={2.5} />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3 pb-2 text-sm text-slate-600 font-medium">
-            <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-              <span className="text-slate-400">OS</span>
-              <span className="font-bold text-slate-800">{deviceInfo.os} {deviceInfo.osVersion}</span>
-            </div>
-            <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-              <span className="text-slate-400">Browser</span>
-              <span className="font-bold text-slate-800">{deviceInfo.browser}</span>
-            </div>
-            <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-              <span className="text-slate-400">Resolution</span>
-              <span className="font-bold text-slate-800">{deviceInfo.screenResolution}</span>
-            </div>
-            <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-              <span className="text-slate-400">Language</span>
-              <span className="font-bold text-slate-800 uppercase">{deviceInfo.language}</span>
-            </div>
-            {deviceInfo.memory && (
-              <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-                <span className="text-slate-400">RAM</span>
-                <span className="font-bold text-slate-800">~{deviceInfo.memory} GB</span>
+          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 text-[11px] text-slate-600 font-medium">
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">OS</div>
+                <div className="font-bold text-slate-800 truncate">{deviceInfo.os} {deviceInfo.osVersion}</div>
               </div>
-            )}
-            {deviceInfo.battery !== null && (
-              <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-                <span className="text-slate-400">Battery</span>
-                <span className="font-bold text-slate-800">{deviceInfo.battery}%</span>
-              </div>
-            )}
-            
-            <div className="pt-2 border-t border-indigo-100/50 mt-2">
-              <div className="flex items-center gap-1.5 mb-2 text-xs font-bold text-indigo-400 uppercase tracking-widest px-1">
-                <Globe size={12} /> Network
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-                  <span className="text-slate-400">Status</span>
-                  <span className={cn("font-bold", deviceInfo.online ? "text-emerald-500" : "text-rose-500")}>
-                    {deviceInfo.online ? "Online" : "Offline"}
-                  </span>
+              <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">
+                  {deviceInfo.isDesktopApp ? "App" : "Browser"}
                 </div>
-                {deviceInfo.downlink !== null && (
-                  <div className="flex justify-between items-center bg-emerald-50/80 px-3 py-2 rounded-xl border border-emerald-100">
-                    <span className="text-emerald-600/80">Speed</span>
-                    <span className="font-black text-emerald-600">{deviceInfo.downlink} Mbps</span>
+                <div className="font-bold text-slate-800 truncate">
+                  {deviceInfo.browser}
+                  {deviceInfo.appVersion ? ` v${deviceInfo.appVersion}` : ""}
+                </div>
+              </div>
+              <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Resolution</div>
+                <div className="font-bold text-slate-800 truncate">{deviceInfo.screenResolution}</div>
+              </div>
+              <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Language</div>
+                <div className="font-bold text-slate-800 uppercase truncate">{deviceInfo.language}</div>
+              </div>
+              {deviceInfo.memory && (
+                <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">RAM</div>
+                  <div className="font-bold text-slate-800 truncate">~{deviceInfo.memory} GB</div>
+                </div>
+              )}
+              {deviceInfo.battery !== null && (
+                <div className="bg-indigo-50/60 px-2.5 py-1.5 rounded-lg border border-indigo-100/60">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Battery</div>
+                  <div className="font-bold text-slate-800 truncate">{deviceInfo.battery}%</div>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-1.5 border-t border-indigo-100/70">
+              <div className="flex items-center gap-1 mb-1.5 text-[10px] font-bold text-indigo-400 uppercase tracking-widest px-0.5">
+                <Globe size={11} /> Network
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <div className="bg-indigo-50/60 px-2 py-1.5 rounded-lg border border-indigo-100/60">
+                  <div className="text-[9px] uppercase text-slate-400 font-bold">Status</div>
+                  <div className={cn("font-bold truncate", deviceInfo.online ? "text-emerald-600" : "text-rose-500")}>
+                    {deviceInfo.online ? "Online" : "Offline"}
                   </div>
-                )}
-                {deviceInfo.rtt !== null && (
-                  <div className="flex justify-between items-center bg-indigo-50/50 px-3 py-2 rounded-xl border border-indigo-50">
-                    <span className="text-slate-400">Latency</span>
-                    <span className="font-bold text-slate-800">{deviceInfo.rtt} ms</span>
+                </div>
+                <div className="bg-emerald-50/80 px-2 py-1.5 rounded-lg border border-emerald-100">
+                  <div className="text-[9px] uppercase text-emerald-600/80 font-bold">Speed</div>
+                  <div className="font-black text-emerald-700 truncate">
+                    {deviceInfo.downlink !== null ? `${deviceInfo.downlink} Mbps` : "—"}
                   </div>
-                )}
+                </div>
+                <div className="bg-indigo-50/60 px-2 py-1.5 rounded-lg border border-indigo-100/60">
+                  <div className="text-[9px] uppercase text-slate-400 font-bold">Latency</div>
+                  <div className="font-bold text-slate-800 truncate">
+                    {deviceInfo.rtt !== null ? `${deviceInfo.rtt} ms` : "—"}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

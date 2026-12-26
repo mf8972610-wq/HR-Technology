@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -209,6 +209,21 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    if (session && session.defaultSession) {
+      session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+        if (permission === 'geolocation') {
+          callback(true);
+          return;
+        }
+        callback(false);
+      });
+      if (typeof session.defaultSession.setPermissionCheckHandler === 'function') {
+        session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
+          if (permission === 'geolocation') return true;
+          return false;
+        });
+      }
+    }
     await createWindow();
     setupAutoUpdater();
 

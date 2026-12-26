@@ -68,6 +68,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Eye,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { PWAInstallButton } from "../PWAInstallButton";
@@ -147,7 +149,10 @@ import {
   SetupDepartmentsView,
   SetupMultiProductsBatchView,
   SetupWarehousesView,
-  SetupCloudSyncView
+  SetupCloudSyncView,
+  MoneyReceiptPrintModal,
+  saveMoneyReceipt,
+  type MoneyReceiptItem,
 } from "../EnterpriseOptionViews";
 import { CustomerLedgerView } from "../CustomerLedgerView";
 import { ServerInvoiceControlPanel } from "../ServerInvoiceControlPanel";
@@ -224,7 +229,7 @@ export function HRApp() {
   const [setupOption, setSetupOption] = useState<SetupOptionKey>("newProducts");
   const [salesSubTab, setSalesSubTab] = useState<'invoices' | 'salesEntry' | 'salesRegister' | 'customerDue'>('invoices');
   const [purchaseSubTab, setPurchaseSubTab] = useState<'invoices' | 'purchaseEntry' | 'supplierDue'>('invoices');
-  const [miscSubTab, setMiscSubTab] = useState<'salarySheet' | 'advanceEntries' | 'matchingPrintSheet' | 'staff' | 'cashBook' | 'journalBook' | 'ledgerBook' | 'stockReport'>('salarySheet');
+  const [miscSubTab, setMiscSubTab] = useState<'salarySheet' | 'advanceEntries' | 'matchingPrintSheet' | 'staff'>('salarySheet');
   const [setupSubTab, setSetupSubTab] = useState<'companyProfile' | 'chartOfAccounts' | 'databaseBackup'>('companyProfile');
   const [purchaseViewMode, setPurchaseViewMode] = useState<'option' | 'subtab'>('option');
   const [miscViewMode, setMiscViewMode] = useState<'option' | 'subtab'>('subtab');
@@ -233,6 +238,23 @@ export function HRApp() {
   const [invoiceListTrigger, setInvoiceListTrigger] = useState<number>(0);
   const [globalMenuDropdown, setGlobalMenuDropdown] = useState<string | null>(null);
   const [terizTrigger, setTerizTrigger] = useState<number>(0);
+  const [isLeftSidebarCollapsed, setIsLeftSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("hr_left_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [receiptPreview, setReceiptPreview] = useState<MoneyReceiptItem | null>(null);
+  const toggleLeftSidebar = () => {
+    setIsLeftSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("hr_left_sidebar_collapsed", String(next));
+      } catch {}
+      return next;
+    });
+  };
   const topMenuBarRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -1500,53 +1522,102 @@ export function HRApp() {
   return (
     <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
       {/* Sidebar Navigation */}
-      <div className="w-64 bg-slate-900 text-slate-300 flex flex-col z-10 shrink-0 border-r border-slate-800 shadow-2xl h-full font-sans select-none">
+      <div
+        className={cn(
+          "bg-slate-900 text-slate-300 flex flex-col z-10 shrink-0 border-r border-slate-800 shadow-2xl h-full font-sans select-none transition-all duration-200",
+          isLeftSidebarCollapsed ? "w-14" : "w-64"
+        )}
+      >
         {/* Unified Enterprise Header - ONLY ONE SINGLE NAME */}
-        <div className="p-4 border-b border-slate-800 bg-slate-950/80">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-amber-500/20 shrink-0">
-              <Building size={22} className="text-white" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black tracking-wide text-white uppercase leading-none font-sans truncate" title={companyProfile.name}>
-                {companyProfile.name}
-              </div>
-              <div className="text-[10px] font-bold text-amber-400 tracking-wider mt-1 truncate" title={companyProfile.bengaliName}>
-                {companyProfile.bengaliName}
-              </div>
-            </div>
-          </div>
-          <div className="mt-2 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 flex items-center justify-between">
-            <span className="text-emerald-400 font-semibold">
-              Unified Business Suite
-            </span>
-            <button 
-              onClick={() => {
-                setActivePage("setup");
-                setSetupViewMode("subtab");
-                setSetupSubTab("companyProfile");
-              }} 
-              className="text-amber-400 hover:text-white underline cursor-pointer text-[10px]"
-              title="Edit company name and profile"
+        <div
+          className={cn(
+            "border-b border-slate-800 bg-slate-950/80",
+            isLeftSidebarCollapsed ? "p-2 flex flex-col items-center gap-2" : "p-4"
+          )}
+        >
+          <div className={cn("flex items-center", isLeftSidebarCollapsed ? "justify-center" : "gap-2.5")}>
+            <div
+              className={cn(
+                "rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-amber-500/20 shrink-0",
+                isLeftSidebarCollapsed ? "w-9 h-9" : "w-10 h-10"
+              )}
+              title={`${companyProfile.name} — ${companyProfile.bengaliName}`}
             >
-              Edit Name
-            </button>
+              <Building size={isLeftSidebarCollapsed ? 18 : 22} className="text-white" />
+            </div>
+            {!isLeftSidebarCollapsed && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black tracking-wide text-white uppercase leading-none font-sans truncate" title={companyProfile.name}>
+                    {companyProfile.name}
+                  </div>
+                  <div className="text-[10px] font-bold text-amber-400 tracking-wider mt-1 truncate" title={companyProfile.bengaliName}>
+                    {companyProfile.bengaliName}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleLeftSidebar}
+                  className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 cursor-pointer shrink-0 transition-colors"
+                  title="বাম বার ছোট করুন (Collapse sidebar)"
+                >
+                  <ChevronsLeft size={14} />
+                </button>
+              </>
+            )}
           </div>
+          {isLeftSidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={toggleLeftSidebar}
+              className="w-9 h-7 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 hover:text-white border border-slate-700 cursor-pointer transition-colors"
+              title="বাম বার বড় করুন (Expand sidebar)"
+            >
+              <ChevronsRight size={14} />
+            </button>
+          ) : (
+            <div className="mt-2 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 flex items-center justify-between">
+              <span className="text-emerald-400 font-semibold">
+                Unified Business Suite
+              </span>
+              <button
+                onClick={() => {
+                  setActivePage("setup");
+                  setSetupViewMode("subtab");
+                  setSetupSubTab("companyProfile");
+                }}
+                className="text-amber-400 hover:text-white underline cursor-pointer text-[10px]"
+                title="Edit company name and profile"
+              >
+                Edit Name
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Core Enterprise Modules Navigation */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3.5 custom-scrollbar text-xs">
-          
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto py-3 custom-scrollbar text-xs",
+            isLeftSidebarCollapsed
+              ? "px-1.5 space-y-2 [&_button]:justify-center [&_button]:px-0 [&_button_span.truncate]:hidden"
+              : "px-3 space-y-3.5"
+          )}
+        >
+
           {/* Dashboard */}
           <div className="space-y-1">
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => setActivePage("dashboard")}
+                className="w-full text-[9px] font-bold text-indigo-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-indigo-300 transition-colors cursor-pointer text-left"
+              >
+                <span>Dashboard</span>
+              </button>
+            )}
             <button
               onClick={() => setActivePage("dashboard")}
-              className="w-full text-[9px] font-bold text-indigo-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-indigo-300 transition-colors cursor-pointer text-left"
-            >
-              <span>Dashboard</span>
-            </button>
-            <button
-              onClick={() => setActivePage("dashboard")}
+              title="Overview"
               className={cn(
                 "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px]",
                 activePage === "dashboard"
@@ -1561,17 +1632,19 @@ export function HRApp() {
 
           {/* Sales */}
           <div className="space-y-1">
-            <button
-              onClick={() => {
-                setActivePage("sales");
-                setSalesOption("newInvoice");
-                setSalesSubTab("invoices");
-                setIsAutoSellInvoiceOpen(false);
-              }}
-              className="w-full text-[9px] font-bold text-teal-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-teal-300 transition-colors cursor-pointer text-left"
-            >
-              <span>Sales</span>
-            </button>
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => {
+                  setActivePage("sales");
+                  setSalesOption("newInvoice");
+                  setSalesSubTab("invoices");
+                  setIsAutoSellInvoiceOpen(false);
+                }}
+                className="w-full text-[9px] font-bold text-teal-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-teal-300 transition-colors cursor-pointer text-left"
+              >
+                <span>Sales</span>
+              </button>
+            )}
             {SALES_OPTIONS.map((item) => {
               const isActive =
                 (activePage === "sales" || activePage === "salesHistory" || activePage === "customer") &&
@@ -1580,6 +1653,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.key}
+                  title={item.title}
                   onClick={() => {
                     setActivePage("sales");
                     setSalesOption(item.key);
@@ -1609,21 +1683,24 @@ export function HRApp() {
 
           {/* Return */}
           <div className="space-y-1">
-            <button
-              onClick={() => {
-                setActivePage("returns");
-                setReturnOption("newProductReturn");
-              }}
-              className="w-full text-[9px] font-bold text-rose-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-rose-300 transition-colors cursor-pointer text-left"
-            >
-              <span>Customer Return</span>
-            </button>
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => {
+                  setActivePage("returns");
+                  setReturnOption("newProductReturn");
+                }}
+                className="w-full text-[9px] font-bold text-rose-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-rose-300 transition-colors cursor-pointer text-left"
+              >
+                <span>Customer Return</span>
+              </button>
+            )}
             {RETURN_OPTIONS.map((item) => {
               const isActive = activePage === "returns" && returnOption === item.key;
               const Icon = item.icon;
               return (
                 <button
                   key={item.key}
+                  title={item.title}
                   onClick={() => {
                     setActivePage("returns");
                     setReturnOption(item.key);
@@ -1644,16 +1721,18 @@ export function HRApp() {
 
           {/* Purchase */}
           <div className="space-y-1">
-            <button
-              onClick={() => {
-                setActivePage("purchases");
-                setPurchaseViewMode("option");
-                setPurchaseOption("newPurchaseMemo");
-              }}
-              className="w-full text-[9px] font-bold text-emerald-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-emerald-300 transition-colors cursor-pointer text-left"
-            >
-              <span>Purchase</span>
-            </button>
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => {
+                  setActivePage("purchases");
+                  setPurchaseViewMode("option");
+                  setPurchaseOption("newPurchaseMemo");
+                }}
+                className="w-full text-[9px] font-bold text-emerald-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-emerald-300 transition-colors cursor-pointer text-left"
+              >
+                <span>Purchase</span>
+              </button>
+            )}
             {PURCHASE_OPTIONS.map((item) => {
               const isActive =
                 (activePage === "purchases" || activePage === "supplier") &&
@@ -1663,6 +1742,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.key}
+                  title={item.title}
                   onClick={() => {
                     setActivePage("purchases");
                     setPurchaseViewMode("option");
@@ -1684,10 +1764,12 @@ export function HRApp() {
 
           {/* 1. Purchase & Sales Entry */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-rose-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-              <span className="truncate">Purchase &amp; Sales Entry</span>
-            </div>
+            {!isLeftSidebarCollapsed && (
+              <div className="w-full text-[9px] font-bold text-rose-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                <span className="truncate">Purchase &amp; Sales Entry</span>
+              </div>
+            )}
             {[
               { view: "purchaseEntry" as TerizActiveView, label: "Purchase Entry", icon: ShoppingCart },
               { view: "salesEntry" as TerizActiveView, label: "Sales Entry", icon: TrendingUp },
@@ -1697,6 +1779,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.view}
+                  title={item.label}
                   onClick={() => openTerizView(item.view)}
                   className={cn(
                     "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px]",
@@ -1714,10 +1797,12 @@ export function HRApp() {
 
           {/* 2. Voucher Entry */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-sky-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
-              <span className="truncate">Voucher Entry</span>
-            </div>
+            {!isLeftSidebarCollapsed && (
+              <div className="w-full text-[9px] font-bold text-sky-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                <span className="truncate">Voucher Entry</span>
+              </div>
+            )}
             {[
               { view: "depositEntry" as TerizActiveView, label: "Deposit Entry", icon: ArrowDownLeft },
               { view: "expenseEntry" as TerizActiveView, label: "Expense Entry", icon: ArrowUpRight },
@@ -1727,6 +1812,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.view}
+                  title={item.label}
                   onClick={() => openTerizView(item.view)}
                   className={cn(
                     "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px]",
@@ -1744,10 +1830,12 @@ export function HRApp() {
 
           {/* 3. Inventory Reports */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-emerald-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="truncate">Inventory Reports</span>
-            </div>
+            {!isLeftSidebarCollapsed && (
+              <div className="w-full text-[9px] font-bold text-emerald-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="truncate">Inventory Reports</span>
+              </div>
+            )}
             {[
               { view: "stockReport" as TerizActiveView, label: "Stock Ledger", icon: Package },
               { view: "salesReport" as TerizActiveView, label: "Purchase & Sales Register", icon: History },
@@ -1757,6 +1845,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.view}
+                  title={item.label}
                   onClick={() => openTerizView(item.view)}
                   className={cn(
                     "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px]",
@@ -1774,10 +1863,12 @@ export function HRApp() {
 
           {/* 4. Accounts Reports */}
           <div className="space-y-1">
-            <div className="w-full text-[9px] font-bold text-purple-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
-              <span className="truncate">Accounts Reports</span>
-            </div>
+            {!isLeftSidebarCollapsed && (
+              <div className="w-full text-[9px] font-bold text-purple-400 tracking-wider px-2 mb-1 flex items-center gap-1.5 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
+                <span className="truncate">Accounts Reports</span>
+              </div>
+            )}
             {[
               { view: "cashBook" as TerizActiveView, label: "Cash Book", icon: BookOpen },
               { view: "journalBook" as TerizActiveView, label: "Journal Book", icon: FileText },
@@ -1789,6 +1880,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.view}
+                  title={item.label}
                   onClick={() => openTerizView(item.view)}
                   className={cn(
                     "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all font-semibold cursor-pointer text-[11px]",
@@ -1806,16 +1898,18 @@ export function HRApp() {
 
           {/* Miscellaneous */}
           <div className="space-y-1">
-            <button
-              onClick={() => {
-                setActivePage("miscellaneous");
-                setMiscViewMode("option");
-                setMiscOption("addExpense");
-              }}
-              className="w-full text-[9px] font-bold text-amber-300 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-200 transition-colors cursor-pointer text-left"
-            >
-              <span>Miscellaneous</span>
-            </button>
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => {
+                  setActivePage("miscellaneous");
+                  setMiscViewMode("option");
+                  setMiscOption("addExpense");
+                }}
+                className="w-full text-[9px] font-bold text-amber-300 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-200 transition-colors cursor-pointer text-left"
+              >
+                <span>Miscellaneous</span>
+              </button>
+            )}
             {MISC_OPTIONS.map((item) => {
               const isActive =
                 activePage === "miscellaneous" &&
@@ -1825,6 +1919,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.key}
+                  title={item.title}
                   onClick={() => {
                     setActivePage("miscellaneous");
                     setMiscViewMode("option");
@@ -1844,6 +1939,7 @@ export function HRApp() {
             })}
             {/* Quick link to Salary Sheet */}
             <button
+              title="Monthly Salary"
               onClick={() => {
                 setActivePage("miscellaneous");
                 setMiscViewMode("subtab");
@@ -1883,16 +1979,18 @@ export function HRApp() {
 
           {/* Setup */}
           <div className="space-y-1">
-            <button
-              onClick={() => {
-                setActivePage("setup");
-                setSetupViewMode("option");
-                setSetupOption("newProducts");
-              }}
-              className="w-full text-[9px] font-bold text-amber-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-300 transition-colors cursor-pointer text-left"
-            >
-              <span>Setup</span>
-            </button>
+            {!isLeftSidebarCollapsed && (
+              <button
+                onClick={() => {
+                  setActivePage("setup");
+                  setSetupViewMode("option");
+                  setSetupOption("newProducts");
+                }}
+                className="w-full text-[9px] font-bold text-amber-400 tracking-widest uppercase px-2 mb-1 flex items-center justify-between hover:text-amber-300 transition-colors cursor-pointer text-left"
+              >
+                <span>Setup</span>
+              </button>
+            )}
             {SETUP_OPTIONS.map((item) => {
               const isActive =
                 (activePage === "setup" || activePage === "settings") &&
@@ -1902,6 +2000,7 @@ export function HRApp() {
               return (
                 <button
                   key={item.key}
+                  title={item.title}
                   onClick={() => {
                     setActivePage("setup");
                     setSetupViewMode("option");
@@ -1920,6 +2019,7 @@ export function HRApp() {
               );
             })}
             <button
+              title="Company Profile"
               onClick={() => {
                 setActivePage("setup");
                 setSetupViewMode("subtab");
@@ -1941,11 +2041,18 @@ export function HRApp() {
         </div>
 
         {/* Footer info */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
-          <div className="truncate">
-            <span className="text-white font-bold block truncate">{companyProfile.bengaliName}</span>
-            <span className="text-[9px] text-emerald-400 font-mono">{salaryEmployees.length} Staff • Synced</span>
-          </div>
+        <div
+          className={cn(
+            "border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center",
+            isLeftSidebarCollapsed ? "p-2 justify-center" : "p-3 justify-between"
+          )}
+        >
+          {!isLeftSidebarCollapsed && (
+            <div className="truncate">
+              <span className="text-white font-bold block truncate">{companyProfile.bengaliName}</span>
+              <span className="text-[9px] text-emerald-400 font-mono">{salaryEmployees.length} Staff • Synced</span>
+            </div>
+          )}
           <button
             onClick={() => setShowWeatherModal(true)}
             className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-amber-400 cursor-pointer"
@@ -3000,6 +3107,7 @@ export function HRApp() {
               {salesOption === "customerPayments" && (
                 <CustomerPaymentEntryView
                   customers={customers}
+                  companyProfile={companyProfile}
                   onRecordPayment={handleRecordCustomerPayment}
                 />
               )}
@@ -3568,7 +3676,7 @@ export function HRApp() {
                   </div>
                   <h2 className="text-xl font-black text-white mt-1 flex items-center gap-2">
                     <Layers size={22} className="text-amber-400" />
-                    <span>Salary Sheets, Advances, Cash Book &amp; Ledgers</span>
+                    <span>Salary Sheets, Advances &amp; Staff</span>
                   </h2>
                 </div>
 
@@ -3579,10 +3687,6 @@ export function HRApp() {
                     { tab: "advanceEntries" as const, label: "Advances", icon: CreditCard },
                     { tab: "matchingPrintSheet" as const, label: "Print Sheet", icon: Printer },
                     { tab: "staff" as const, label: "Staff Directory", icon: Users },
-                    { tab: "cashBook" as const, label: "Cash Book", icon: BookOpen },
-                    { tab: "journalBook" as const, label: "Journal Book", icon: FileText },
-                    { tab: "ledgerBook" as const, label: "Ledger Book", icon: Layers },
-                    { tab: "stockReport" as const, label: "Stock Report", icon: Package },
                   ].map((item) => {
                     const isSubTabActive = miscViewMode === "subtab" && miscSubTab === item.tab;
                     return (
@@ -3641,7 +3745,9 @@ export function HRApp() {
               {/* Unique Miscellaneous Option Views */}
               {miscViewMode === "option" && miscOption === "ledgerTransfer" && <LedgerTransferView />}
 
-              {miscViewMode === "option" && miscOption === "receiptArchive" && <ReceiptArchiveView />}
+              {miscViewMode === "option" && miscOption === "receiptArchive" && (
+                <ReceiptArchiveView companyProfile={companyProfile} />
+              )}
 
               {miscViewMode === "option" && miscOption === "checkSmsBalance" && <CheckSmsBalanceView />}
 
@@ -3874,25 +3980,6 @@ export function HRApp() {
                   )}
                 </div>
               )}
-
-              {/* Sub-Tabs: Cash Book, Journal Book, Ledger Book, Stock Report */}
-              {miscViewMode === "subtab" &&
-                (miscSubTab === "cashBook" ||
-                  miscSubTab === "journalBook" ||
-                  miscSubTab === "ledgerBook" ||
-                  miscSubTab === "stockReport") && (
-                  <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg min-h-[760px] flex flex-col">
-                    <TerizApp 
-                      initialView={miscSubTab as TerizActiveView}
-                      onBackToMain={() => {
-                        setMiscViewMode("subtab");
-                        setMiscSubTab("salarySheet");
-                      }}
-                      companyName={companyProfile.name}
-                      bengaliCompanyName={companyProfile.bengaliName}
-                    />
-                  </div>
-                )}
             </div>
           )}
 
@@ -4247,7 +4334,7 @@ export function HRApp() {
 
                     <div className="space-y-1 md:col-span-2">
                       <label className="text-amber-300 font-bold block">
-                        Default Measurement Unit (Yard / Sft / Pcs / Kg):
+                        Optional Fallback Unit (Per-Material Unit is selected during entry):
                       </label>
                       <select
                         value={defaultUnit}
@@ -4258,7 +4345,7 @@ export function HRApp() {
                         }}
                         className="w-full md:w-1/2 bg-slate-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white font-bold text-xs focus:border-amber-400 focus:outline-none"
                       >
-                        <option value="">— Not set yet (leave blank) —</option>
+                        <option value="">— No fallback (choose per material) —</option>
                         {UNIT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -4266,7 +4353,7 @@ export function HRApp() {
                         ))}
                       </select>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        The unit selected here (Yard, Sft, Pcs, Kg, etc.) will be used as the default in new product, booking, and sales forms.
+                        Units (Yard/Goj, Sft, Pcs, Ft, Kg, etc.) can be chosen individually for each material during product, purchase, booking, and sales entry.
                       </p>
                     </div>
                   </div>
@@ -4489,9 +4576,21 @@ export function HRApp() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
-                <span className="text-slate-400">Current Due:</span>
-                <strong className="text-rose-400 font-mono text-sm">৳{selectedCustomerForPayment.dueAmount.toLocaleString()}</strong>
+              <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 block">পূর্বের বাকি</span>
+                  <strong className="text-amber-300 font-mono">৳{selectedCustomerForPayment.dueAmount.toLocaleString()}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] text-emerald-400 block">আজকের জমা</span>
+                  <strong className="text-emerald-400 font-mono">৳{(paymentAmountReceived || 0).toLocaleString()}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] text-rose-400 block">অবশিষ্ট বাকি</span>
+                  <strong className="text-rose-400 font-mono">
+                    ৳{Math.max(0, selectedCustomerForPayment.dueAmount - (paymentAmountReceived || 0)).toLocaleString()}
+                  </strong>
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -4527,16 +4626,20 @@ export function HRApp() {
                 onClick={() => {
                   if (paymentAmountReceived <= 0) return;
                   const todayIso = new Date().toISOString().slice(0, 10);
+                  const voucherNo = `MR-${todayIso.slice(2).replace(/-/g, "")}-${Math.floor(10 + Math.random() * 90)}`;
+                  const prevDue = selectedCustomerForPayment.dueAmount;
+                  const remainingDue = Math.max(0, prevDue - paymentAmountReceived);
+                  const noteText = customerPaymentNote.trim() || "Due payment receipt";
                   const paymentEntry = {
                     id: `cpay-${Date.now()}`,
-                    voucherNo: `MR-${todayIso.slice(2).replace(/-/g, "")}-${Math.floor(10 + Math.random() * 90)}`,
+                    voucherNo,
                     customerId: selectedCustomerForPayment.id,
                     customerName: selectedCustomerForPayment.name,
                     customerPhone: selectedCustomerForPayment.phone,
                     date: todayIso,
                     amount: paymentAmountReceived,
                     method: "Cash / Bank",
-                    note: customerPaymentNote.trim() || "Due payment receipt",
+                    note: noteText,
                   };
                   setCustomerPayments((prev) => {
                     const nextPayments = [paymentEntry, ...prev];
@@ -4562,23 +4665,42 @@ export function HRApp() {
                   });
                   setCustomers(updated);
                   localStorage.setItem("astgd_customers", JSON.stringify(updated));
+                  const receipt: MoneyReceiptItem = {
+                    id: paymentEntry.id,
+                    receiptNo: voucherNo,
+                    customer: selectedCustomerForPayment.name,
+                    customerPhone: selectedCustomerForPayment.phone,
+                    date: todayIso,
+                    previousDue: prevDue,
+                    amount: paymentAmountReceived,
+                    remainingDue,
+                    mode: "Cash / Bank",
+                    purpose: noteText,
+                    receiptType: prevDue > 0 ? "Due Payment" : "New Payment",
+                  };
+                  saveMoneyReceipt(receipt);
+                  setReceiptPreview(receipt);
                   window.dispatchEvent(new Event("storage"));
                   setSelectedCustomerForPayment(null);
                   setPaymentAmountReceived(0);
                   setCustomerPaymentNote("");
-                  setCustomAlert({
-                    title: "Payment Recorded",
-                    message: `Received ৳${paymentAmountReceived.toLocaleString()} from ${selectedCustomerForPayment.name}.`,
-                    type: "success",
-                  });
                 }}
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-emerald-600/30"
+                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-emerald-600/30 inline-flex items-center gap-1.5"
               >
-                Confirm Payment
+                <Printer size={14} />
+                <span>Confirm & Print Receipt</span>
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {receiptPreview && (
+        <MoneyReceiptPrintModal
+          receipt={receiptPreview}
+          companyProfile={companyProfile}
+          onClose={() => setReceiptPreview(null)}
+        />
       )}
 
       {/* Add New Customer Modal */}

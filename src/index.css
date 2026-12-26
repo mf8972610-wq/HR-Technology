@@ -137,8 +137,26 @@
     visibility: hidden;
   }
 
-  #printable-voucher, #printable-voucher * {
+  #printable-voucher, #printable-voucher *,
+  #printable-money-receipt, #printable-money-receipt * {
     visibility: visible;
+  }
+
+  #printable-money-receipt {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 190mm !important;
+    margin: 0 auto !important;
+    padding: 8mm 10mm !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   /* Flexbox transformation for #printable-voucher: Positioned at top of Page 1 and horizontally centered */

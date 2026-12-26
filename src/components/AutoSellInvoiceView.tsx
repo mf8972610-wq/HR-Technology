@@ -3866,14 +3866,42 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
               />
             </div>
 
-            {/* Grid Bottom Summary Strip: SUM=0.00৳ */}
+            {/* Grid Bottom Summary Strip: SUM, Discount/Less, Net Payable, Due */}
             <div
               onContextMenu={(e) => handleOpenContextMenu(e)}
-              className="h-[32px] px-1.5 flex items-center justify-end bg-gradient-to-b from-[#dfecfb] via-[#c7dcf5] to-[#b8d2f0] border-t border-[#8db2e3] shrink-0"
+              className="min-h-[34px] py-1 px-1.5 flex flex-wrap items-center justify-end gap-1.5 bg-gradient-to-b from-[#dfecfb] via-[#c7dcf5] to-[#b8d2f0] border-t border-[#8db2e3] shrink-0"
             >
-              <div className="min-w-[140px] h-[24px] px-2.5 flex items-center justify-end bg-[#e8f1fc] border border-[#8db2e3] text-[13px] font-bold text-[#0d2b5e] tabular-nums">
+              {(discountAmount > 0 || lessAmount > 0 || extraDiscountTotal > 0) && (
+                <div className="h-[24px] px-2 flex items-center bg-[#fff1f2] border border-[#fda4af] text-[12px] font-semibold text-[#be123c] tabular-nums">
+                  Disc/Less: -{(discountAmount + lessAmount + extraDiscountTotal).toFixed(2)}৳
+                </div>
+              )}
+              <div className="h-[24px] px-2.5 flex items-center bg-[#e8f1fc] border border-[#8db2e3] text-[12.5px] font-bold text-[#0d2b5e] tabular-nums">
                 SUM={sumTotal.toFixed(2)}৳
               </div>
+              <div className="h-[24px] px-2.5 flex items-center bg-[#dbeafe] border border-[#60a5fa] text-[12.5px] font-bold text-[#1e3a8a] tabular-nums">
+                Net={totalWithVatComputed.toFixed(2)}৳
+              </div>
+              {(() => {
+                const barCashApplied = Math.min(netPayableBeforeCash, currentDraft.totalCashPaid);
+                const barDue = Math.max(0, netPayableBeforeCash - barCashApplied);
+                return (
+                  <div
+                    className={cn(
+                      "h-[24px] px-2.5 flex items-center border text-[12.5px] font-bold tabular-nums",
+                      barDue > 0
+                        ? "bg-[#ffe4e6] border-[#fb7185] text-[#9f1239]"
+                        : "bg-[#d1fae5] border-[#34d399] text-[#065f46]"
+                    )}
+                  >
+                    {barDue > 0
+                      ? `Due=${barDue.toFixed(2)}৳`
+                      : changeCalculated > 0
+                        ? `Change=${changeCalculated.toFixed(2)}৳`
+                        : "Due=0.00৳"}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -4778,14 +4806,12 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                         updateCurrentDraft((d) => ({ ...d, notes: e.target.value }))
                       }
                       className={cn(
-                        "w-full flex-1 min-w-0 px-1.5 py-1 bg-white border border-[#9ebce0] focus:border-[#4b89dc] text-[12px] text-[#111827] resize-none focus:outline-none overflow-y-scroll",
+                        "w-full flex-none min-w-0 px-1.5 py-1 bg-white border border-[#9ebce0] focus:border-[#4b89dc] text-[12px] text-[#111827] resize-none focus:outline-none overflow-y-scroll",
                         isSideBySide ||
                           effectiveTextPos === "left" ||
                           effectiveTextPos === "right"
                           ? "h-[28px]"
-                          : !hasActiveLedgersOrReferrals
-                            ? "min-h-[140px]"
-                            : "h-[54px]"
+                          : "h-[48px]"
                       )}
                     />
                   );
@@ -4820,33 +4846,87 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
 
                 // 9b. Less (৳):
                 if (fieldId === "lessAmount") {
+                  const totalDeduction = discountAmount + lessAmount + extraDiscountTotal;
                   return (
-                    <CurrencySpinnerField
-                      value={currentDraft.lessAmount || 0}
-                      onChange={(val) =>
-                        updateCurrentDraft((d) => ({ ...d, lessAmount: val }))
-                      }
-                      step={10}
-                      readOnly={isCustomizingLayout}
-                      formatMode="currency"
-                      ariaLabel="Less (৳)"
-                    />
+                    <div className="space-y-0.5 w-full">
+                      <CurrencySpinnerField
+                        value={currentDraft.lessAmount || 0}
+                        onChange={(val) =>
+                          updateCurrentDraft((d) => ({ ...d, lessAmount: val }))
+                        }
+                        step={10}
+                        readOnly={isCustomizingLayout}
+                        formatMode="currency"
+                        ariaLabel="Less (৳)"
+                      />
+                      {totalDeduction > 0 && (
+                        <div className="text-right text-[10.5px] font-mono font-bold text-[#1e3a8a]">
+                          Net Payable: {totalWithVatComputed.toFixed(2)}৳
+                        </div>
+                      )}
+                    </div>
                   );
                 }
 
                 // 10. Deposit:
                 if (fieldId === "deposit") {
+                  const cashApplied = Math.min(netPayableBeforeCash, currentDraft.totalCashPaid);
+                  const totalPaidAll =
+                    currentDraft.deposit + ledgerPaidTotal + extraDigitalPaidTotal + cashApplied;
+                  const liveDue = Math.max(0, netPayableBeforeCash - cashApplied);
+                  const totalDeduction = discountAmount + lessAmount + extraDiscountTotal;
+
                   return (
-                    <CurrencySpinnerField
-                      value={currentDraft.deposit}
-                      onChange={(val) =>
-                        updateCurrentDraft((d) => ({ ...d, deposit: val }))
-                      }
-                      step={50}
-                      readOnly={isCustomizingLayout}
-                      formatMode="integer"
-                      ariaLabel="Deposit"
-                    />
+                    <div className="space-y-1.5 w-full">
+                      <CurrencySpinnerField
+                        value={currentDraft.deposit}
+                        onChange={(val) =>
+                          updateCurrentDraft((d) => ({ ...d, deposit: val }))
+                        }
+                        step={50}
+                        readOnly={isCustomizingLayout}
+                        formatMode="integer"
+                        ariaLabel="Deposit"
+                      />
+                      <div className="rounded border border-[#8db2e3] bg-[#f0f6fd] px-2 py-1.5 text-[11px] font-mono space-y-0.5">
+                        <div className="flex justify-between text-[#334155]">
+                          <span>Sub Total:</span>
+                          <span className="tabular-nums font-semibold">{sumTotal.toFixed(2)}৳</span>
+                        </div>
+                        {totalDeduction > 0 && (
+                          <div className="flex justify-between text-[#be123c]">
+                            <span>Disc / Less:</span>
+                            <span className="tabular-nums font-semibold">-{totalDeduction.toFixed(2)}৳</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-[#0d2b5e] font-bold border-t border-[#c3d9f3] pt-0.5">
+                          <span>Net Payable:</span>
+                          <span className="tabular-nums">{totalWithVatComputed.toFixed(2)}৳</span>
+                        </div>
+                        {totalPaidAll > 0 && (
+                          <div className="flex justify-between text-[#047857]">
+                            <span>Total Paid:</span>
+                            <span className="tabular-nums font-semibold">{totalPaidAll.toFixed(2)}৳</span>
+                          </div>
+                        )}
+                        {liveDue > 0 ? (
+                          <div className="flex justify-between text-[#9f1239] bg-[#ffe4e6] border border-[#fda4af] rounded px-1.5 py-0.5 font-extrabold mt-1">
+                            <span>Due:</span>
+                            <span className="tabular-nums">{liveDue.toFixed(2)}৳</span>
+                          </div>
+                        ) : changeCalculated > 0 ? (
+                          <div className="flex justify-between text-[#065f46] bg-[#d1fae5] border border-[#6ee7b7] rounded px-1.5 py-0.5 font-extrabold mt-1">
+                            <span>Return / Change:</span>
+                            <span className="tabular-nums">{changeCalculated.toFixed(2)}৳</span>
+                          </div>
+                        ) : sumTotal > 0 ? (
+                          <div className="flex justify-between text-[#065f46] bg-[#d1fae5] border border-[#6ee7b7] rounded px-1.5 py-0.5 font-extrabold mt-1">
+                            <span>Status:</span>
+                            <span>Paid (0.00৳ Due)</span>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
                   );
                 }
 
@@ -5041,11 +5121,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                 const isRenamingThis =
                   renamingCellId === cell.cellId && !cell.groupWrapperTitle;
 
-                const stretchNotes =
-                  cell.fieldId === "notes" &&
-                  !isSideBySide &&
-                  !hasActiveLedgersOrReferrals &&
-                  !hasTallTabbedGroup;
+                const stretchNotes = false;
 
                 const controlNode = renderPureControl(
                   cell.fieldId,
@@ -5183,7 +5259,7 @@ export const AutoSellInvoiceView: React.FC<AutoSellInvoiceViewProps> = ({
                     key={row.rowId}
                     className={cn(
                       "flex items-stretch gap-1.5 min-w-0",
-                      (isSingleEmptyTabbedGroup || isSingleStretchNotes) && "flex-1"
+                      isSingleEmptyTabbedGroup && "flex-1"
                     )}
                   >
                     {row.cells.map((cell) => {

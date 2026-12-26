@@ -127,11 +127,17 @@ export function LocationPickerModal({
         lat: latitude,
         lon: longitude,
         accuracyMeters: Math.round(accuracy),
-        isLiveGps: true,
+        isLiveGps: !pos.isApproximateIp,
       };
-      persistAndBroadcastLocation(exactLoc, "live-gps");
-      onLocationSelected(exactLoc, "live-gps");
-      onClose();
+      persistAndBroadcastLocation(exactLoc, pos.isApproximateIp ? "manual" : "live-gps");
+      onLocationSelected(exactLoc, pos.isApproximateIp ? "manual" : "live-gps");
+      if (pos.isApproximateIp) {
+        setGpsError(
+          "Approximate location detected via internet network (desktop GPS unavailable). Search or click the map to refine."
+        );
+      } else {
+        onClose();
+      }
     } catch (err: any) {
       const code = err?.code;
       if (code === 1) {
@@ -349,12 +355,30 @@ export function LocationPickerModal({
                   </Map>
                 </APIProvider>
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-slate-300">
-                  <MapPin size={32} className="text-amber-400 mb-2" />
-                  <p className="text-sm font-bold">Google Maps API Key is not configured</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Please configure VITE_GOOGLE_MAPS_API_KEY to load the interactive Google Map.
-                  </p>
+                <div className="w-full h-full flex flex-col bg-slate-950">
+                  <div className="px-3 py-1.5 bg-amber-500/10 border-b border-amber-500/25 text-[11px] text-amber-300 flex items-center justify-between gap-2 shrink-0">
+                    <span>
+                      Showing OpenStreetMap preview (Google Maps key not bundled in this build).
+                    </span>
+                    <span className="font-mono text-amber-200/80 hidden sm:inline">
+                      Add VITE_GOOGLE_MAPS_API_KEY secret for Google Maps
+                    </span>
+                  </div>
+                  <iframe
+                    title="Exact Location Map"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${(
+                      currentLocation.lon - 0.012
+                    ).toFixed(5)}%2C${(currentLocation.lat - 0.012).toFixed(5)}%2C${(
+                      currentLocation.lon + 0.012
+                    ).toFixed(5)}%2C${(currentLocation.lat + 0.012).toFixed(
+                      5
+                    )}&layer=mapnik&marker=${currentLocation.lat.toFixed(
+                      6
+                    )}%2C${currentLocation.lon.toFixed(6)}`}
+                    className="w-full flex-1 border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
                 </div>
               )}
             </div>

@@ -276,13 +276,89 @@ export async function searchAnyLocation(query: string): Promise<SavedWeatherLoca
   return results.slice(0, 10);
 }
 
+export interface ResolvedGeolocationPosition extends GeolocationPosition {
+  isApproximateIp?: boolean;
+}
+
+async function getIpFallbackPosition(): Promise<ResolvedGeolocationPosition> {
+  // 1. Primary HTTPS IP lookup (CORS-friendly)
+  try {
+    const res = await fetch("https://ipwho.is/");
+    if (res.ok) {
+      const data = await res.json();
+      const lat = Number(data?.latitude);
+      const lon = Number(data?.longitude);
+      if (data?.success !== false && !isNaN(lat) && !isNaN(lon)) {
+        return {
+          isApproximateIp: true,
+          timestamp: Date.now(),
+          toJSON() {
+            return this;
+          },
+          coords: {
+            latitude: lat,
+            longitude: lon,
+            accuracy: 5000,
+            altitude: null,
+            altitudeAccuracy: null,
+            heading: null,
+            speed: null,
+            toJSON() {
+              return this;
+            },
+          },
+        };
+      }
+    }
+  } catch {
+    // Try secondary fallback below
+  }
+
+  // 2. Secondary HTTPS IP lookup
+  const res2 = await fetch("https://get.geojs.io/v1/ip/geo.json");
+  if (res2.ok) {
+    const data2 = await res2.json();
+    const lat = Number(data2?.latitude);
+    const lon = Number(data2?.longitude);
+    if (!isNaN(lat) && !isNaN(lon)) {
+      return {
+        isApproximateIp: true,
+        timestamp: Date.now(),
+        toJSON() {
+          return this;
+        },
+        coords: {
+          latitude: lat,
+          longitude: lon,
+          accuracy: 5000,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading: null,
+          speed: null,
+          toJSON() {
+            return this;
+          },
+        },
+      };
+    }
+  }
+
+  throw new Error("Could not determine location from GPS or network.");
+}
+
 /**
- * Acquires current real-time exact GPS position (High Accuracy first, then network fallback)
+ * Acquires current real-time exact GPS position (High Accuracy first, then network fallback, then IP fallback for desktop apps)
  */
-export function getExactCurrentPosition(): Promise<GeolocationPosition> {
+export function getExactCurrentPosition(): Promise<ResolvedGeolocationPosition> {
   return new Promise((resolve, reject) => {
+    const fallbackToIp = () => {
+      getIpFallbackPosition()
+        .then((pos) => resolve(pos))
+        .catch((err) => reject(err));
+    };
+
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("Your browser does not support GPS geolocation."));
+      fallbackToIp();
       return;
     }
 
@@ -292,11 +368,14 @@ export function getExactCurrentPosition(): Promise<GeolocationPosition> {
         // Retry with network-level positioning if hardware GPS times out on desktop
         navigator.geolocation.getCurrentPosition(
           (posFallback) => resolve(posFallback),
-          (errFallback) => reject(errFallback),
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 }
+          () => {
+            // Final desktop/Electron fallback via approximate IP location
+            fallbackToIp();
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 15000 }
         );
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   });
 }

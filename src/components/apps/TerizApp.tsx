@@ -33,7 +33,7 @@ import {
   SalesRegisterItem
 } from '../../data/terizData';
 import { archiveInvoiceToServerAndMaster } from '../../lib/invoiceStore';
-import { getDefaultUnit } from '../../lib/unitConfig';
+import { getDefaultUnit, UNIT_OPTIONS } from '../../lib/unitConfig';
 
 export type TerizActiveView = 
   | 'desktop'
@@ -700,18 +700,31 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Quantity{purchaseForm.unit ? ` (Unit: ${purchaseForm.unit})` : ''}
                 </label>
-                <input 
-                  type="text" 
-                  value={purchaseForm.qty} 
-                  onChange={e => {
-                    const nextQty = e.target.value;
-                    const q = Number(String(nextQty).replace(/[^\d.]/g, '')) || 0;
-                    const r = Number(String(purchaseForm.rate).replace(/[^\d.]/g, '')) || 0;
-                    const total = q > 0 && r > 0 ? String(q * r) : '';
-                    setPurchaseForm({...purchaseForm, qty: nextQty, totalPrice: total, grandTotal: total});
-                  }}
-                  className="w-full bg-white border border-slate-300 px-3 py-2 rounded text-sm" 
-                />
+                <div className="flex gap-1.5">
+                  <input 
+                    type="text" 
+                    value={purchaseForm.qty} 
+                    onChange={e => {
+                      const nextQty = e.target.value;
+                      const q = Number(String(nextQty).replace(/[^\d.]/g, '')) || 0;
+                      const r = Number(String(purchaseForm.rate).replace(/[^\d.]/g, '')) || 0;
+                      const total = q > 0 && r > 0 ? String(q * r) : '';
+                      setPurchaseForm({...purchaseForm, qty: nextQty, totalPrice: total, grandTotal: total});
+                    }}
+                    className="w-full min-w-0 bg-white border border-slate-300 px-3 py-2 rounded text-sm" 
+                  />
+                  <select
+                    aria-label="Unit"
+                    value={purchaseForm.unit}
+                    onChange={e => setPurchaseForm({...purchaseForm, unit: e.target.value})}
+                    className="shrink-0 bg-white border border-slate-300 px-2 py-2 rounded text-xs font-semibold text-slate-700"
+                  >
+                    <option value="">Unit</option>
+                    {UNIT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Rate (৳)</label>
@@ -852,12 +865,25 @@ export const TerizApp: React.FC<TerizAppProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Quantity{salesForm.unit ? ` (Unit: ${salesForm.unit})` : ''}
                 </label>
-                <input 
-                  type="text" 
-                  value={salesForm.qty} 
-                  onChange={e => setSalesForm({...salesForm, qty: e.target.value})}
-                  className="w-full bg-white border border-slate-300 px-3 py-2 rounded text-sm" 
-                />
+                <div className="flex gap-1.5">
+                  <input 
+                    type="text" 
+                    value={salesForm.qty} 
+                    onChange={e => setSalesForm({...salesForm, qty: e.target.value})}
+                    className="w-full min-w-0 bg-white border border-slate-300 px-3 py-2 rounded text-sm" 
+                  />
+                  <select
+                    aria-label="Unit"
+                    value={salesForm.unit}
+                    onChange={e => setSalesForm({...salesForm, unit: e.target.value})}
+                    className="shrink-0 bg-white border border-slate-300 px-2 py-2 rounded text-xs font-semibold text-slate-700"
+                  >
+                    <option value="">Unit</option>
+                    {UNIT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
